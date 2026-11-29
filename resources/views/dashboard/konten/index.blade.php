@@ -110,7 +110,7 @@
         ];
     @endphp
 
-    <div class="max-w-6xl mx-auto pb-24 space-y-5"
+    <div class="max-w-6xl mx-auto pb-24 space-y-6"
         x-data="{
             tab: ['sejarah', 'visi', 'pembelajaran', 'fasilitas'].includes(localStorage.getItem('kontenTab')) ? localStorage.getItem('kontenTab') : 'sejarah',
             setTab(name) {
@@ -120,26 +120,45 @@
         }">
 
         <!-- Header -->
-        <div
-            class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm transition-colors">
-            <div class="flex items-center gap-4">
-                <div
-                    class="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center text-xl shrink-0 shadow-inner">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                </div>
-                <div>
-                    <h1 class="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">Pengelolaan Konten</h1>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pilih halaman, ubah teks atau foto, lalu
-                        klik Simpan.</p>
-                </div>
+        <section
+            class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6">
+            <div class="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/5 blur-2xl"></div>
+            <div class="pointer-events-none absolute -bottom-28 left-24 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-8 bottom-2 text-[140px] leading-none text-white/5">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
             </div>
 
-            <div
-                class="inline-flex items-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                <i class="fa-solid fa-lightbulb"></i>
-                Tidak perlu mengetik kode.
+            <div class="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div class="flex items-start gap-4">
+                    <span
+                        class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-lg ring-1 ring-white/20 backdrop-blur">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-100">
+                                Sistem
+                            </span>
+                            <span
+                                class="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] font-black text-emerald-100">
+                                <i class="fa-solid fa-file-lines mr-1"></i> {{ count($rows) }} konten
+                            </span>
+                        </div>
+                        <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Profile Pesantren</h1>
+                        <p class="mt-2 max-w-2xl text-xs leading-relaxed text-emerald-50/80">
+                            Kelola teks dan foto halaman publik pesantren. Pilih halaman, ubah isi bagian, lalu klik <b class="text-white">Simpan perubahan</b> — semua tab disimpan sekaligus.
+                        </p>
+                    </div>
+                </div>
+
+                <div
+                    class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-[11px] font-bold text-emerald-50 backdrop-blur sm:self-auto">
+                    <i class="fa-solid fa-lightbulb text-amber-200"></i>
+                    Tidak perlu mengetik kode.
+                </div>
             </div>
-        </div>
+        </section>
 
         @if (session('success'))
             <div
@@ -165,21 +184,21 @@
         @endif
 
         <!-- Tab Navigasi -->
-        <div class="flex flex-wrap items-center gap-2">
+        <nav class="flex flex-wrap items-center gap-2 rounded-3xl border border-slate-100 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <span class="hidden px-1 text-[10px] font-black uppercase tracking-wider text-slate-400 sm:inline">Halaman:</span>
             @foreach ($pages as $pageKey => $page)
                 @php $count = ($pageRows[$page['group']] ?? collect())->count(); @endphp
                 <button type="button" @click="setTab('{{ $pageKey }}')"
                     :class="tab === '{{ $pageKey }}' ?
-                        'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-900/10' :
-                        'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition">
+                        'bg-emerald-700 text-white border-emerald-700 shadow-sm shadow-emerald-900/20' :
+                        'bg-slate-50 text-slate-600 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'"
+                    class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[11px] font-black transition sm:text-xs">
                     <i class="fa-solid {{ $page['icon'] }}"></i>
                     {{ $page['label'] }}
-                    <span
-                        class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] bg-black/10 dark:bg-white/10">{{ $count }}</span>
+                    <span class="inline-flex items-center rounded-full bg-black/10 px-1.5 py-0.5 text-[9px] dark:bg-white/10">{{ $count }}</span>
                 </button>
             @endforeach
-        </div>
+        </nav>
 
         <!-- Form Utama -->
         <form id="konten-form" action="{{ route('admin.konten.update') }}" method="POST" enctype="multipart/form-data"
@@ -201,21 +220,20 @@
                 <div x-show="tab === '{{ $pageKey }}'" x-cloak class="space-y-5">
                     <!-- Panel Header -->
                     <div
-                        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm">
-                        <div class="flex items-center gap-3">
-                            <div
-                                class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        class="flex flex-col gap-3 rounded-3xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex min-w-0 items-start gap-3">
+                            <span
+                                class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
                                 <i class="fa-solid {{ $page['icon'] }}"></i>
-                            </div>
-                            <div>
-                                <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Halaman
-                                    {{ $page['label'] }}</h2>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $page['desc'] }}</p>
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="text-sm font-black text-slate-900 dark:text-white">Halaman {{ $page['label'] }}</h2>
+                                <p class="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">{{ $page['desc'] }}</p>
                             </div>
                         </div>
                         <a href="{{ $page['url'] }}" target="_blank"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold hover:bg-slate-200 dark:hover:bg-slate-600 transition">
-                            Lihat halaman <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                            class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl bg-emerald-50 px-3.5 py-2 text-[11px] font-black text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 sm:self-auto">
+                            Lihat Publik <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
                         </a>
                     </div>
 
@@ -496,6 +514,7 @@
                         @foreach ($sections as $sectionName => $fields)
                             @php
                                 $sectionKeys = $fields->pluck('key')->all();
+                                $ringkas = $babRingkas[$sectionName] ?? null;
 
                                 $listRow = $fields->first(fn ($f) => in_array($f['key'], $listKeys, true)
                                     || str_ends_with($f['key'], '_items'));
@@ -507,28 +526,29 @@
                             @endphp
 
                             <details data-kb-box
-                                class="group bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm overflow-hidden"
+                                class="group overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
                                 {{ $loop->first ? 'open' : '' }}>
                                 <summary
-                                    class="cursor-pointer list-none p-4 sm:p-5 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-700/20 transition">
-                                    <div class="flex items-center gap-3 min-w-0">
+                                    class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 transition hover:bg-emerald-50/60 dark:hover:bg-slate-800/60 sm:p-5">
+                                    <div class="flex min-w-0 items-center gap-3">
                                         <div
-                                            class="w-9 h-9 shrink-0 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center">
+                                            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
                                             <i
                                                 class="fa-solid {{ $sectionIcons[$sectionName] ?? 'fa-folder-open' }} text-xs"></i>
                                         </div>
                                         <div class="min-w-0">
-                                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ $sectionName }}
+                                            <h3 class="text-sm font-black text-slate-900 dark:text-white">{{ $sectionName }}
                                             </h3>
-                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                            <p class="truncate text-[11px] text-slate-500 dark:text-slate-400">
                                                 {{ $sectionNotes[$sectionName] ?? 'Konten halaman ini.' }}</p>
                                         </div>
                                     </div>
 
                                     <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
                                         <span
-                                            class="hidden sm:inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-300">{{ $fields->count() }}
-                                            kolom</span>
+                                            class="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-500 dark:bg-slate-800 dark:text-slate-300 sm:inline-flex">
+                                            {{ $ringkas ? '1 kartu' : $fields->count().' kolom' }}
+                                        </span>
 
                                         {{-- Aksi bagian: Edit / Tambah / Hapus --}}
                                         <button type="button" onclick="kb.edit(event, this)"
@@ -538,7 +558,9 @@
                                             <span class="hidden md:inline">Edit</span>
                                         </button>
 
-                                        @if ($addType)
+                                        @if ($ringkas)
+                                            {{-- Satu kartu: tambah paragraf cukup dari dalam textarea. --}}
+                                        @elseif ($addType)
                                             <button type="button" onclick="kb.add(event, this)"
                                                 data-add-type="{{ $addType }}" data-add-target="{{ $addTarget }}"
                                                 title="{{ $addType === 'list' ? 'Tambah item baru pada daftar ini' : 'Tambah paragraf baru' }}"
@@ -568,8 +590,15 @@
                                     </div>
                                 </summary>
 
-                                <div class="p-4 sm:p-5 border-t border-slate-100 dark:border-slate-700/60">
-                                    @include('dashboard.konten._fields', ['fields' => $fields, 'listKeys' => $listKeys])
+                                <div class="border-t border-slate-100 bg-slate-50/40 p-4 dark:border-slate-800 dark:bg-slate-800/30 sm:p-5">
+                                    @if ($ringkas)
+                                        @include('dashboard.konten._bab-ringkas', [
+                                            'ringkas' => $ringkas,
+                                            'sectionName' => $sectionName,
+                                        ])
+                                    @else
+                                        @include('dashboard.konten._fields', ['fields' => $fields, 'listKeys' => $listKeys])
+                                    @endif
                                 </div>
                             </details>
                         @endforeach
@@ -579,13 +608,13 @@
 
             <!-- Save Bar -->
             <div
-                class="sticky bottom-0 z-20 p-4 sm:p-5 bg-white/95 dark:bg-slate-800/95 backdrop-blur rounded-2xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-info"></i>
+                class="sticky bottom-0 z-20 flex flex-col gap-3 rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-xl backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/95 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <p class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <i class="fa-solid fa-circle-info text-emerald-600 dark:text-emerald-400"></i>
                     Perubahan di semua tab akan disimpan sekaligus.
                 </p>
                 <button type="submit"
-                    class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-lg shadow-emerald-900/10 flex items-center justify-center gap-2">
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-2.5 text-xs font-black text-white shadow-lg shadow-emerald-900/20 transition hover:bg-emerald-800">
                     <i class="fa-solid fa-floppy-disk"></i> Simpan perubahan
                 </button>
             </div>

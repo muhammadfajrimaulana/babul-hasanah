@@ -10,6 +10,15 @@ use Illuminate\Support\Str;
 
 class KontenController extends Controller
 {
+    /**
+     * Bagian yang cukup dikelola sebagai satu paragraf panjang.
+     * Key hasil edit dipakai langsung oleh halaman publik, tanpa dipecah lagi.
+     */
+    private const BAB_RINGKAS = [
+        'BAB II' => ['key' => 'sejarah_bab2_teks', 'awal' => 'sejarah_bab2'],
+        'BAB III' => ['key' => 'sejarah_bab3_teks', 'awal' => 'sejarah_bab3'],
+    ];
+
     public function index()
     {
         $stored = Konten::query()->get()->keyBy('key');
@@ -53,7 +62,23 @@ class KontenController extends Controller
         $fasilitasCards = Konten::fasilitasCards();
         $fasilitasNext = ($fasilitasCards ? max(array_column($fasilitasCards, 'index')) : 0) + 1;
 
-        return view('dashboard.konten.index', compact('rows', 'foto', 'caption', 'fasilitasCards', 'fasilitasNext'));
+        // BAB II & BAB III disederhanakan jadi satu kartu teks di admin.
+        $babRingkas = [];
+        foreach (self::BAB_RINGKAS as $nama => $bagian) {
+            $tersimpan = $stored->get($bagian['key']);
+
+            $babRingkas[$nama] = [
+                'field' => $bagian['key'],
+                'text' => $tersimpan
+                    ? (string) $tersimpan->value
+                    : $this->rangkaiBab($rows, $bagian['awal']),
+                'keys' => [$bagian['key']],
+            ];
+        }
+
+        return view('dashboard.konten.index', compact(
+            'rows', 'foto', 'caption', 'fasilitasCards', 'fasilitasNext', 'babRingkas'
+        ));
     }
 
     public function updateProfil(Request $request)
@@ -236,6 +261,21 @@ class KontenController extends Controller
         }
 
         return redirect()->back()->with('success', 'Perubahan konten berhasil disimpan.');
+    }
+
+    /** Isi awal textarea: seluruh teks bab lama digabung jadi satu paragraf. */
+    private function rangkaiBab(array $rows, string $prefix): string
+    {
+        $nilai = fn (string $key) => trim((string) ($rows[$key]['value'] ?? ''));
+
+        $potongan = [$nilai($prefix.'_title')];
+
+        foreach (['a', 'b', 'c'] as $huruf) {
+            $potongan[] = $nilai($prefix.'_'.$huruf.'_title');
+            $potongan[] = $nilai($prefix.'_'.$huruf.'_body');
+        }
+
+        return implode(' ', array_filter($potongan, fn ($teks) => $teks !== ''));
     }
 
     public function store(Request $request)

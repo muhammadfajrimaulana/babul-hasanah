@@ -111,13 +111,21 @@ class PenggunaController extends Controller
             $kategoriAktif = $bolehSemua ? 'semua' : 'wali_santri';
         }
 
-        $dasar = $this->queryTerlihat($user)
-            ->when($request->q, fn ($q, $s) => $q->where(function ($w) use ($s) {
-                $w->where('name', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%");
-            }))
-            ->when($request->jenjang, fn ($q, $j) => $q->where('jenjang', $j));
+        $filter = $this->filterIndex($request, $kategoriAktif, $tabs[$kategoriAktif]);
 
-        // Jumlah per tab (mengikuti pencarian/filter jenjang yang aktif).
+        $dasar = $this->queryTerlihat($user)
+            ->when($filter['q'] !== '', fn ($q) => $q->where(function ($w) use ($filter) {
+                $w->where('name', 'like', "%{$filter['q']}%")
+                    ->orWhere('email', 'like', "%{$filter['q']}%")
+                    ->orWhere('phone', 'like', "%{$filter['q']}%");
+            }))
+            ->when($filter['jenjang'] !== '', fn ($q) => $q->where('jenjang', $filter['jenjang']))
+            ->when($filter['status'] !== '', fn ($q) => $q->where('is_active', $filter['status'] === 'aktif'))
+            ->when($filter['tautan'] !== '', fn ($q) => $filter['tautan'] === 'tertaut'
+                ? $q->whereHas('anak')
+                : $q->whereDoesntHave('anak'));
+
+        // Jumlah per tab (mengikuti pencarian dan filter yang aktif).
         $hitung = [];
         foreach ($tabs as $key => $tab) {
             $hitung[$key] = $key === 'semua'
@@ -125,10 +133,19 @@ class PenggunaController extends Controller
                 : (clone $dasar)->whereIn('role', $tab['roles'])->count();
         }
 
+        [$kolomUrut, $arahUrut] = match ($filter['urut']) {
+            'terlama' => ['created_at', 'asc'],
+            'nama' => ['name', 'asc'],
+            'nama_terbalik' => ['name', 'desc'],
+            default => ['created_at', 'desc'],
+        };
+
         $penggunas = (clone $dasar)
             ->when($kategoriAktif !== 'semua', fn ($q) => $q->whereIn('role', $tabs[$kategoriAktif]['roles']))
+            ->when($filter['role'] !== '', fn ($q) => $q->where('role', $filter['role']))
             ->withCount('anak as santri_count')
-            ->latest()
+            ->orderBy($kolomUrut, $arahUrut)
+            ->orderBy('id')
             ->paginate(10)
             ->withQueryString();
 
@@ -140,7 +157,64 @@ class PenggunaController extends Controller
             'hitung' => $hitung,
             'kategoriAktif' => $kategoriAktif,
             'bolehSemua' => $bolehSemua,
+            'bolehKelola' => Akses::bisa($user, 'pengguna'),
+            'filter' => $filter,
+            'bisaFilterRole' => count($tabs[$kategoriAktif]['roles']) > 1,
+            'bisaFilterTautan' => $kategoriAktif === 'wali_santri',
+            'statusList' => ['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif'],
+            'urutList' => [
+                'terbaru' => 'Terbaru',
+                'terlama' => 'Terlama',
+                'nama' => 'Nama A–Z',
+                'nama_terbalik' => 'Nama Z–A',
+            ],
         ]);
+    }
+
+    /**
+     * Bersihkan filter daftar pengguna dan sesuaikan dengan tab yang aktif.
+     * Filter peran hanya berlaku pada tab "Semua Pengguna", sedangkan filter
+     * tautan anak hanya relevan untuk tab "Wali Santri".
+     */
+    private function filterIndex(Request $request, string $kategoriAktif, array $tab): array
+    {
+        $user = auth()->user();
+
+        $q = trim((string) $request->q);
+
+        $jenjang = (string) $request->jenjang;
+        if (! Akses::superAdmin($user) || ! array_key_exists($jenjang, self::jenjangOptions())) {
+            $jenjang = '';
+        }
+
+        $role = (string) $request->role;
+        if (! in_array($role, $tab['roles'], true)) {
+            $role = '';
+        }
+
+        $status = (string) $request->status;
+        if (! in_array($status, ['aktif', 'nonaktif'], true)) {
+            $status = '';
+        }
+
+        $tautan = (string) $request->tautan;
+        if ($kategoriAktif !== 'wali_santri' || ! in_array($tautan, ['tertaut', 'belum'], true)) {
+            $tautan = '';
+        }
+
+        $urut = (string) $request->urut;
+        if (! in_array($urut, ['terbaru', 'terlama', 'nama', 'nama_terbalik'], true)) {
+            $urut = 'terbaru';
+        }
+
+        return [
+            'q' => $q,
+            'jenjang' => $jenjang,
+            'role' => $role,
+            'status' => $status,
+            'tautan' => $tautan,
+            'urut' => $urut,
+        ];
     }
 
     public function create()

@@ -64,6 +64,12 @@ class Berita extends Model
             && $this->tanggal_terbit->gt(now()->subDays(3));
     }
 
+    /** Isi berita siap tampil: URL gambar disesuaikan dengan host yang aktif. */
+    public function getIsiTampilAttribute(): string
+    {
+        return GambarPublik::normalisasiIsi($this->isi);
+    }
+
     public function getGambarUrlAttribute(): string
     {
         $tersimpan = GambarPublik::dariStorage($this->gambar);

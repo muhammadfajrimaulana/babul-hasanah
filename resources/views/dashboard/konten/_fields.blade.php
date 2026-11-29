@@ -52,7 +52,7 @@
         @endphp
 
         <div
-            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/30 p-4 space-y-2">
+            class="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-900/30">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <label class="block text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">

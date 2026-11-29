@@ -2390,6 +2390,107 @@
                 font-size: 16px;
             }
         }
+
+        /* =========================================================
+           THEME EMERALD — override paling akhir, selaras dengan
+           halaman admin lainnya. Tidak mengubah data/JS dashboard.
+           ========================================================= */
+        .db-header {
+            position: relative;
+            overflow: hidden;
+            padding: 22px 24px;
+            border: 1px solid rgba(6, 78, 59, .3);
+            border-radius: 24px;
+            background: linear-gradient(135deg, #064e3b 0%, #065f46 55%, #0f172a 100%);
+            box-shadow: 0 18px 36px -18px rgba(6, 78, 59, .7);
+            color: #fff;
+        }
+
+        .db-header::before,
+        .db-header::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .db-header::before {
+            width: 240px;
+            height: 240px;
+            right: -70px;
+            top: -140px;
+            background: rgba(255, 255, 255, .07);
+        }
+
+        .db-header::after {
+            width: 180px;
+            height: 180px;
+            right: 90px;
+            bottom: -130px;
+            background: rgba(52, 211, 153, .18);
+        }
+
+        .db-header > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .db-title,
+        .db-title span {
+            color: #fff;
+        }
+
+        .db-title span {
+            color: #6ee7b7;
+        }
+
+        .db-sub {
+            color: rgba(236, 253, 245, .82);
+        }
+
+        .db-sub strong {
+            color: #fff;
+        }
+
+        .db-greeting > div:first-child > span {
+            background: rgba(255, 255, 255, .14) !important;
+            border-color: rgba(255, 255, 255, .28) !important;
+            color: #ecfdf5 !important;
+        }
+
+        .db-date,
+        .db-cal-jump {
+            background: rgba(255, 255, 255, .12) !important;
+            border-color: rgba(255, 255, 255, .25) !important;
+            color: #ecfdf5 !important;
+            backdrop-filter: blur(6px);
+        }
+
+        .db-avatar-wrap {
+            border-color: rgba(255, 255, 255, .55);
+        }
+
+        .db-stat {
+            border-radius: 22px;
+        }
+
+        .db-cal-header,
+        .db-modal-head {
+            background: linear-gradient(135deg, #064e3b 0%, #065f46 55%, #0f172a 100%) !important;
+        }
+
+        .db-cal-add-btn,
+        .db-btn-primary,
+        .db-cal-fab-btn.primary {
+            background: linear-gradient(135deg, #047857, #065f46) !important;
+        }
+
+        @media (max-width: 560px) {
+            .db-header {
+                padding: 18px 16px;
+                border-radius: 20px;
+            }
+        }
     </style>
 
     <div class="db-page">

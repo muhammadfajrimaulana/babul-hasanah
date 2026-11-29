@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 /**
  * Pengumuman per jenjang.
  *
- * - Superadmin & Pengurus boleh membuat untuk semua jenjang.
+ * - Superadmin, Pengurus & Pembina boleh membuat untuk semua jenjang.
  * - Admin Jenjang hanya untuk jenjangnya sendiri (dipaksa sistem).
  * - Wali Santri & Alumni hanya membaca dari portalnya.
  */

@@ -24,39 +24,60 @@
         $labelCls = 'block text-[11px] font-black text-slate-600 dark:text-slate-300 mb-1.5';
     @endphp
 
-    <div class="space-y-6">
-        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-            <div>
-                <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                    <i class="fa-solid fa-book-open-reader"></i> Akademik
-                </div>
-                <h2 class="mt-1 text-xl font-black text-slate-900 dark:text-white">Manajemen Nilai Santri</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 max-w-2xl">
-                    Satu halaman untuk input massal per kelas (draft → terbit), import nilai CSV, input cepat satu santri, dan unggah rapor PDF.
-                </p>
+    <div class="space-y-6 pb-8">
+        {{-- HEADER --}}
+        <section
+            class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6">
+            <div class="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/5 blur-2xl"></div>
+            <div class="pointer-events-none absolute -bottom-28 left-24 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-10 bottom-4 text-[150px] leading-none text-white/5">
+                <i class="fa-solid fa-book-open-reader"></i>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                @if ($bisaUbah && $filter['jenjang'])
-                    <a href="#input-cepat"
-                        class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                        <i class="fa-solid fa-bolt"></i> Input Cepat
-                    </a>
-                    <a href="#import-nilai"
-                        class="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300">
-                        <i class="fa-solid fa-file-arrow-up"></i> Import CSV
-                    </a>
-                @endif
-                <span class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-                    <i class="fa-solid fa-building-columns"></i>
-                    {{ $user->namaJenjang() }}
-                </span>
-                @if (! $bisaUbah)
-                    <span class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                        <i class="fa-solid fa-eye"></i> Mode monitoring (hanya baca)
+
+            <div class="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div class="flex items-start gap-4">
+                    <span
+                        class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-lg ring-1 ring-white/20 backdrop-blur">
+                        <i class="fa-solid fa-book-open-reader"></i>
                     </span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-100">
+                                Akademik
+                            </span>
+                            <span
+                                class="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] font-black text-emerald-100">
+                                <i class="fa-solid fa-building-columns mr-1"></i>{{ $user->namaJenjang() }}
+                            </span>
+                            @unless ($bisaUbah)
+                                <span
+                                    class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
+                                    <i class="fa-solid fa-eye mr-1"></i> Mode monitoring
+                                </span>
+                            @endunless
+                        </div>
+                        <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Manajemen Nilai Santri</h1>
+                        <p class="mt-2 max-w-2xl text-xs leading-relaxed text-emerald-50/80">
+                            Satu halaman untuk input massal per kelas (draft → terbit), import nilai CSV, input cepat satu santri, dan unggah rapor PDF.
+                        </p>
+                    </div>
+                </div>
+
+                @if ($bisaUbah && $filter['jenjang'])
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="#input-cepat"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-xs font-bold text-white/90 transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/30">
+                            <i class="fa-solid fa-bolt"></i> Input Cepat
+                        </a>
+                        <a href="#import-nilai"
+                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-white/50">
+                            <i class="fa-solid fa-file-arrow-up"></i> Import CSV
+                        </a>
+                    </div>
                 @endif
             </div>
-        </div>
+        </section>
 
         @include('dashboard.akademik._tabs')
 
@@ -428,20 +449,24 @@
             <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
                 @php
                     $kartu = [
-                        ['label' => 'Santri di kelas', 'nilai' => $ringkasan['total'], 'ikon' => 'fa-users', 'warna' => 'text-slate-700 dark:text-slate-200'],
-                        ['label' => 'Sudah diisi', 'nilai' => $ringkasan['terisi'], 'ikon' => 'fa-pen-nib', 'warna' => 'text-sky-700 dark:text-sky-300'],
-                        ['label' => 'Draft', 'nilai' => $ringkasan['draft'], 'ikon' => 'fa-clock', 'warna' => 'text-amber-700 dark:text-amber-300'],
-                        ['label' => 'Terbit', 'nilai' => $ringkasan['terbit'], 'ikon' => 'fa-circle-check', 'warna' => 'text-emerald-700 dark:text-emerald-300'],
-                        ['label' => 'Rata-rata', 'nilai' => Akademik::formatNilai($ringkasan['rata']), 'ikon' => 'fa-chart-simple', 'warna' => 'text-violet-700 dark:text-violet-300'],
+                        ['label' => 'Santri di kelas', 'nilai' => $ringkasan['total'], 'ikon' => 'fa-users', 'warna' => 'text-emerald-700 dark:text-emerald-400', 'tile' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'],
+                        ['label' => 'Sudah diisi', 'nilai' => $ringkasan['terisi'], 'ikon' => 'fa-pen-nib', 'warna' => 'text-sky-700 dark:text-sky-300', 'tile' => 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400'],
+                        ['label' => 'Draft', 'nilai' => $ringkasan['draft'], 'ikon' => 'fa-clock', 'warna' => 'text-amber-700 dark:text-amber-300', 'tile' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400'],
+                        ['label' => 'Terbit', 'nilai' => $ringkasan['terbit'], 'ikon' => 'fa-circle-check', 'warna' => 'text-emerald-700 dark:text-emerald-300', 'tile' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'],
+                        ['label' => 'Rata-rata', 'nilai' => Akademik::formatNilai($ringkasan['rata']), 'ikon' => 'fa-chart-simple', 'warna' => 'text-violet-700 dark:text-violet-300', 'tile' => 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400'],
                     ];
                 @endphp
                 @foreach ($kartu as $k)
-                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ $k['label'] }}</span>
-                            <i class="fa-solid {{ $k['ikon'] }} text-xs text-slate-300"></i>
+                    <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">{{ $k['label'] }}</p>
+                                <p class="mt-1 truncate text-xl font-black {{ $k['warna'] }}">{{ $k['nilai'] }}</p>
+                            </div>
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs {{ $k['tile'] }}">
+                                <i class="fa-solid {{ $k['ikon'] }}"></i>
+                            </span>
                         </div>
-                        <p class="mt-2 text-xl font-black {{ $k['warna'] }}">{{ $k['nilai'] }}</p>
                     </div>
                 @endforeach
             </div>

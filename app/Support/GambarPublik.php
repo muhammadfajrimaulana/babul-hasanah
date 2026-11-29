@@ -123,4 +123,38 @@ class GambarPublik
     {
         return self::dariStorage($path) ?? asset($fallback ?? self::FALLBACK_LOGO);
     }
+
+    /**
+     * Tulis ulang URL gambar `/storage/...` di dalam HTML agar selalu menunjuk
+     * ke host yang sedang dipakai.
+     *
+     * Gambar yang disisipkan lewat editor disimpan sebagai URL absolut, sehingga
+     * bisa "mati" ketika berita diunggah dari domain lain (mis. ngrok) lalu
+     * dibuka dari localhost. Hanya URL yang berkasnya benar-benar ada di server
+     * ini yang ditulis ulang; URL eksternal dibiarkan apa adanya.
+     */
+    public static function normalisasiIsi(?string $html): string
+    {
+        $html = (string) $html;
+
+        return (string) preg_replace_callback(
+            '#(<img\b[^>]*\bsrc\s*=\s*)(["\'])([^"\']+)\2#i',
+            static function (array $cocok): string {
+                $url = html_entity_decode($cocok[3], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+                if (! preg_match('#/storage/(.+)$#', $url, $bagian)) {
+                    return $cocok[0];
+                }
+
+                $relatif = ltrim((string) strtok($bagian[1], '?'), '/');
+
+                if ($relatif === '' || str_contains($relatif, '..') || ! self::ada('storage/'.$relatif)) {
+                    return $cocok[0];
+                }
+
+                return $cocok[1].$cocok[2].asset('storage/'.$relatif).$cocok[2];
+            },
+            $html
+        );
+    }
 }

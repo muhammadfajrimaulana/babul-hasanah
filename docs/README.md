@@ -54,7 +54,7 @@ dalam satu proyek Laravel monolitik.
 |------|-------|------|
 | `super_admin` | Superadmin | `/admin/*` (semua modul), `/super/pengguna`, log aktivitas |
 | `pengurus` | Pengurus | `/admin/dashboard-pengurus` + monitoring & pengumuman (juga `/admin/dashboard-jenjang` baca-saja) |
-| `pembina` | Pembina | `/admin/dashboard-pembina` + pembinaan, izin, monitoring (juga `/admin/dashboard-jenjang` baca-saja) |
+| `pembina` | Pembina | `/admin/dashboard-pembina` + pembinaan, izin, monitoring, konten/galeri/prestasi, PPDB, santri/alumni, pengumuman, struktur, info harian, log baca, daftar pengguna baca (juga `/admin/dashboard-jenjang` baca-saja) |
 | `admin` | Admin Jenjang | `/admin/dashboard-jenjang` + operasional **satu jenjang** |
 | `wali_santri` | Wali Santri | `/portal/*` (hanya anak sendiri) |
 | `alumni` | Alumni | `/alumni/*` (hanya data sendiri) |

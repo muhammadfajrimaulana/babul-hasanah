@@ -4,22 +4,37 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Album;
+use App\Models\AlbumMedia;
 use App\Support\GambarPublik;
 use Illuminate\Http\Request;
 
 class GaleriController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $cari = trim((string) $request->input('q', ''));
+
         $albums = Album::with('media')
             ->withCount([
                 'media as foto_count'  => fn ($q) => $q->where('tipe', 'foto'),
                 'media as video_count' => fn ($q) => $q->where('tipe', '!=', 'foto'),
             ])
+            ->when($cari !== '', fn ($q) => $q->where(function ($w) use ($cari) {
+                $w->where('judul', 'like', "%{$cari}%")
+                    ->orWhere('kategori', 'like', "%{$cari}%");
+            }))
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('dashboard.galeri.index', compact('albums'));
+        $statistik = [
+            'album' => Album::count(),
+            'foto' => AlbumMedia::query()->where('tipe', 'foto')->count(),
+            'video' => AlbumMedia::query()->where('tipe', '!=', 'foto')->count(),
+            'kategori' => Album::query()->whereNotNull('kategori')->distinct()->count('kategori'),
+        ];
+
+        return view('dashboard.galeri.index', compact('albums', 'cari', 'statistik'));
     }
 
     public function create()

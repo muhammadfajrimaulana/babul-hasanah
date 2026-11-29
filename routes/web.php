@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\DokumenAlumniController;
 use App\Http\Controllers\Admin\GaleriController as AdminGaleriController;
 use App\Http\Controllers\Admin\InfoHarianController as AdminInfoHarianController;
 use App\Http\Controllers\Admin\IzinController as AdminIzinController;
+use App\Http\Controllers\Admin\JenjangController as AdminJenjangController;
 use App\Http\Controllers\Admin\KegiatanController as AdminKegiatanController;
 use App\Http\Controllers\Admin\KelasController as AdminKelasController;
 use App\Http\Controllers\Admin\KontenController as AdminKontenController;
@@ -156,11 +157,19 @@ Route::middleware(['auth'])->prefix('super')->name('super.')->group(function () 
     Route::get('/pengaturan-sistem', [AdminDashboard::class, 'settings'])
         ->middleware('role:super_admin')->name('settings');
 
+    // Baca daftar pengguna (Pembina hanya melihat, tanpa mengelola akun).
+    Route::middleware('role:'.Akses::roles('pengguna.lihat'))->group(function () {
+        Route::get('/pengguna', [AdminPenggunaController::class, 'index'])->name('pengguna.index');
+    });
+
+    // Tambah/ubah/hapus akun tetap Superadmin saja.
     Route::middleware('role:'.Akses::roles('pengguna'))->group(function () {
-        Route::resource('pengguna', AdminPenggunaController::class)
-            ->parameters(['pengguna' => 'pengguna'])
-            ->except('show')
-            ->names('pengguna');
+        Route::get('/pengguna/create', [AdminPenggunaController::class, 'create'])->name('pengguna.create');
+        Route::post('/pengguna', [AdminPenggunaController::class, 'store'])->name('pengguna.store');
+        Route::get('/pengguna/{pengguna}/edit', [AdminPenggunaController::class, 'edit'])->name('pengguna.edit');
+        Route::match(['put', 'patch'], '/pengguna/{pengguna}', [AdminPenggunaController::class, 'update'])
+            ->name('pengguna.update');
+        Route::delete('/pengguna/{pengguna}', [AdminPenggunaController::class, 'destroy'])->name('pengguna.destroy');
     });
 });
 
@@ -175,6 +184,13 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::get('/dashboard-jenjang', [AdminRoleDashboard::class, 'adminJenjang'])
         ->middleware('role:'.Akses::roles('jenjang.lihat'))->name('dashboard.jenjang');
+
+    Route::post('/dashboard-jenjang', [AdminJenjangController::class, 'store'])
+        ->middleware('role:'.Akses::roles('jenjang.ubah'))->name('dashboard.jenjang.store');
+
+    Route::delete('/dashboard-jenjang/{jenjang}', [AdminJenjangController::class, 'destroy'])
+        ->middleware('role:'.Akses::roles('jenjang.ubah'))
+        ->where('jenjang', '[a-z0-9-]+')->name('dashboard.jenjang.destroy');
 
     Route::get('/dashboard-pengurus', [AdminRoleDashboard::class, 'pengurus'])
         ->middleware('role:pengurus')->name('dashboard.pengurus');
@@ -191,13 +207,13 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         ->middleware('role:admin,super_admin,pengurus')->name('dashboard.jenjang.nilai.form');
 
     Route::get('/dashboard-jenjang/input-prestasi', [AdminRoleDashboard::class, 'formPrestasi'])
-        ->middleware('role:admin,super_admin,pengurus')->name('dashboard.jenjang.prestasi.form');
+        ->middleware('role:admin,super_admin,pengurus,pembina')->name('dashboard.jenjang.prestasi.form');
 
     Route::post('/dashboard-jenjang/nilai', [AdminRoleDashboard::class, 'simpanNilai'])
         ->middleware('role:admin,super_admin')->name('dashboard.jenjang.nilai');
 
     Route::post('/dashboard-jenjang/prestasi', [AdminRoleDashboard::class, 'simpanPrestasi'])
-        ->middleware('role:admin,super_admin')->name('dashboard.jenjang.prestasi');
+        ->middleware('role:admin,super_admin,pembina')->name('dashboard.jenjang.prestasi');
 
     Route::post('/dashboard-jenjang/nilai/pdf', [AdminRoleDashboard::class, 'simpanDokumenNilai'])
         ->middleware('role:admin,super_admin')->name('dashboard.jenjang.nilai.pdf');
@@ -219,7 +235,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/profil-saya/avatar', [AdminDashboard::class, 'updateAvatar'])->name('profil.avatar');
     });
 
-    // 4.3 Operasional (tulis) — hanya Superadmin & Admin Jenjang
+    // 4.3 Operasional (tulis) — tiap aksi dipisah menurut modulnya.
     Route::middleware('role:'.Akses::roles('santri.ubah'))->group(function () {
         // Santri (aksi yang mengubah data) — didaftarkan lebih dulu agar
         // /santri/template tidak tertangkap oleh /santri/{id}.
@@ -240,13 +256,17 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/santri/luluskan-massal', [AdminDataSantriController::class, 'luluskanMassal'])->name('santri.luluskan-massal');
         Route::post('/santri/{id}/luluskan', [AdminDataSantriController::class, 'luluskan'])->name('santri.luluskan');
         Route::post('/santri/{id}/batalkan-kelulusan', [AdminDataSantriController::class, 'batalkanKelulusan'])->name('santri.batalkan-kelulusan');
+    });
 
+    Route::middleware('role:'.Akses::roles('pendaftaran.ubah'))->group(function () {
         // Pendaftaran (verifikasi & ubah)
         Route::patch('/pendaftaran/{id}', [AdminPendaftaranController::class, 'updateStatus'])->name('pendaftaran.verifikasi');
         Route::get('/pendaftaran/{id}/edit', [AdminPendaftaranController::class, 'edit'])->name('pendaftaran.edit');
         Route::put('/pendaftaran/{id}', [AdminPendaftaranController::class, 'update'])->name('pendaftaran.update');
         Route::delete('/pendaftaran/{id}', [AdminPendaftaranController::class, 'destroy'])->name('pendaftaran.destroy');
+    });
 
+    Route::middleware('role:'.Akses::roles('alumni.ubah'))->group(function () {
         // Alumni (CRUD, tanpa index yang sudah ada di grup baca)
         Route::post('/data-alumni/buat-akun-massal', [AdminAlumniController::class, 'buatAkunMassal'])->name('alumni.buat-akun-massal');
         Route::post('/data-alumni/tarik-santri-lulus', [AdminAlumniController::class, 'tarikSantriLulus'])->name('alumni.tarik-santri-lulus');
@@ -260,22 +280,30 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         // Berkas nilai/transkrip alumni.
         Route::post('/data-alumni/{alumni}/nilai', [AdminAlumniController::class, 'uploadNilai'])->name('alumni.nilai.upload');
         Route::delete('/data-alumni/{alumni}/nilai', [AdminAlumniController::class, 'hapusNilai'])->name('alumni.nilai.hapus');
+    });
 
+    Route::middleware('role:'.Akses::roles('prestasi.ubah'))->group(function () {
         // Prestasi (CRUD, tanpa index)
         Route::get('/pengelolaan-prestasi/tambah', [PrestasiAdminController::class, 'create'])->name('prestasi.create');
         Route::post('/pengelolaan-prestasi', [PrestasiAdminController::class, 'store'])->name('prestasi.store');
         Route::get('/pengelolaan-prestasi/{prestasi}/edit', [PrestasiAdminController::class, 'edit'])->name('prestasi.edit');
         Route::put('/pengelolaan-prestasi/{prestasi}', [PrestasiAdminController::class, 'update'])->name('prestasi.update');
         Route::delete('/pengelolaan-prestasi/{prestasi}', [PrestasiAdminController::class, 'destroy'])->name('prestasi.destroy');
+    });
 
+    Route::middleware('role:'.Akses::roles('santri.ubah'))->group(function () {
         // Dokumen kelulusan (ijazah, SKL, transkrip, sertifikat) — diunggah admin.
         Route::post('/santri/{id}/dokumen', [DokumenAlumniController::class, 'store'])->name('santri.dokumen.store');
         Route::delete('/dokumen/{dokumen}', [DokumenAlumniController::class, 'destroy'])->name('santri.dokumen.hapus');
+    });
 
+    Route::middleware('role:'.Akses::roles('pengajuan.ubah'))->group(function () {
         // Pengajuan perubahan data dari wali: setujui / tolak.
         Route::patch('/pengajuan-perubahan/{pengajuan}/setujui', [AdminPengajuanController::class, 'setujui'])->name('pengajuan.setujui');
         Route::patch('/pengajuan-perubahan/{pengajuan}/tolak', [AdminPengajuanController::class, 'tolak'])->name('pengajuan.tolak');
+    });
 
+    Route::middleware('role:'.Akses::roles('legalisir.ubah'))->group(function () {
         // Proses legalisir alumni (unggah hasil).
         Route::patch('/legalisir/{legalisir}', [AdminLegalisirController::class, 'proses'])->name('legalisir.proses');
     });
@@ -290,7 +318,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('/santri/{id}/pulihkan', [SantriAksiController::class, 'pulihkan'])
         ->middleware('role:super_admin')->name('santri.pulihkan');
 
-    // 4.4 Konten website — Superadmin & Admin Jenjang
+    // 4.4 Konten website — Superadmin, Admin Jenjang, dan Pembina.
     Route::middleware('role:'.Akses::roles('berita'))->group(function () {
         Route::resource('pengelolaan-berita', AdminBeritaController::class)
             ->parameters(['pengelolaan-berita' => 'berita'])
@@ -299,7 +327,9 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
         Route::post('/pengelolaan-berita/upload-gambar', [AdminBeritaController::class, 'uploadGambar'])
             ->name('berita.upload-gambar');
+    });
 
+    Route::middleware('role:'.Akses::roles('galeri'))->group(function () {
         Route::get('/pengelolaan-galeri', [AdminGaleriController::class, 'index'])->name('galeri.index');
         Route::get('/pengelolaan-galeri/tambah', [AdminGaleriController::class, 'create'])->name('galeri.create');
         Route::post('/pengelolaan-galeri', [AdminGaleriController::class, 'store'])->name('galeri.store');
@@ -398,7 +428,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::delete('/guru/{guru}', [AdminKelasController::class, 'destroyGuru'])->name('guru.destroy');
     });
 
-    // 4.7 Pengelolaan institusional — hanya Superadmin
+    // 4.7 Pengelolaan institusional — Superadmin & Pembina
     Route::middleware('role:'.Akses::roles('konten'))->group(function () {
         Route::get('/pengelolaan-konten', [AdminKontenController::class, 'index'])->name('konten.index');
         Route::post('/konten', [AdminKontenController::class, 'store'])->name('konten.store');
@@ -419,7 +449,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
             ->names('info');
     });
 
-    // 4.8 Log aktivitas — hanya Superadmin
+    // 4.8 Log aktivitas — Superadmin & Pembina
     Route::get('/log-aktivitas', [LogAktivitasController::class, 'index'])
         ->middleware('role:'.Akses::roles('log'))->name('log.index');
 

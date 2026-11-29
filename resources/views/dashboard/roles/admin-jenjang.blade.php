@@ -37,7 +37,7 @@
         @elseif ($modeAgregat)
             <div class="rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200">
                 <p class="font-black"><i class="fa-solid fa-circle-info mr-1"></i> Mode gabungan seluruh jenjang.</p>
-                <p class="mt-1 leading-relaxed">Angka di bawah adalah total 7 jenjang. Pilih salah satu jenjang pada menu di atas untuk melihat data dan mengisi nilai/prestasi jenjang tersebut.</p>
+                <p class="mt-1 leading-relaxed">Angka di bawah adalah total {{ count($daftarJenjang) }} jenjang. Pilih salah satu jenjang pada menu di atas untuk melihat data dan mengisi nilai/prestasi jenjang tersebut.</p>
             </div>
         @endif
 
@@ -58,10 +58,17 @@
                                 {{ $jenjang['deskripsi'] }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('jenjang.show', $jenjang['slug']) }}" target="_blank" rel="noopener"
-                        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-[11px] font-bold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:text-slate-300">
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Halaman publik
-                    </a>
+                    @if (empty($jenjang['kustom']))
+                        <a href="{{ route('jenjang.show', $jenjang['slug']) }}" target="_blank" rel="noopener"
+                            class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-[11px] font-bold text-slate-600 transition hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-700 dark:text-slate-300">
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Halaman publik
+                        </a>
+                    @else
+                        <span
+                            class="shrink-0 rounded-xl bg-emerald-50 px-3 py-2 text-[10px] font-black text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                            <i class="fa-solid fa-plus mr-1"></i> Jenjang tambahan
+                        </span>
+                    @endif
                 </div>
             </div>
         @elseif ($modeAgregat)
@@ -127,7 +134,7 @@
                         <h3 class="text-sm font-black text-slate-900 dark:text-white">Data per Jenjang</h3>
                         <p class="text-[11px] text-slate-400">Perbandingan jumlah santri, pendaftar, dan alumni.</p>
                     </div>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">7 Jenjang</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ count($daftarJenjang) }} Jenjang</span>
                 </div>
                 <div class="p-4 sm:p-5">
                     <div class="h-72 w-full sm:h-80"><canvas id="chartPerJenjang"></canvas></div>
@@ -253,7 +260,7 @@
                     class="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-200">
                     <i class="fa-solid fa-user-graduate text-emerald-600"></i> Data Alumni
                 </a>
-                @if ($jenjang)
+                @if ($jenjang && empty($jenjang['kustom']))
                     <a href="{{ route('jenjang.show', $jenjang['slug']) }}" target="_blank" rel="noopener"
                         class="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-3 text-[11px] font-bold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-200">
                         <i class="fa-solid fa-arrow-up-right-from-square text-emerald-600"></i> Halaman Publik
@@ -291,6 +298,116 @@
             </div>
         @endif
 
+        {{-- KELOLA JENJANG --}}
+        @php
+            $jenjangKustom = array_values(array_filter($daftarJenjang, fn ($j) => ! empty($j['kustom'])));
+            $formJenjangErro = $errors->has('nama') || $errors->has('kode') || $errors->has('slug');
+            $labelJenjang = 'mb-1.5 block text-[10px] font-black uppercase tracking-wider text-slate-400';
+        @endphp
+        <section class="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div class="relative overflow-hidden border-b border-slate-100 bg-gradient-to-r from-emerald-50 via-white to-white px-5 py-4 dark:border-slate-800 dark:from-emerald-500/10 dark:via-slate-900 dark:to-slate-900 sm:px-6">
+                <div class="pointer-events-none absolute -right-8 -top-12 text-[110px] leading-none text-emerald-900/5 dark:text-emerald-300/5">
+                    <i class="fa-solid fa-sitemap"></i>
+                </div>
+                <div class="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-700 text-white shadow-sm shadow-emerald-900/20">
+                            <i class="fa-solid fa-sitemap text-sm"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-black text-slate-900 dark:text-white">Kelola Jenjang</h2>
+                            <p class="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                Tambah jenjang baru atau hapus jenjang tambahan. {{ count($daftarJenjang) - count($jenjangKustom) }} jenjang bawaan tidak bisa dihapus.
+                            </p>
+                        </div>
+                    </div>
+                    <span class="shrink-0 rounded-xl bg-emerald-50 px-3 py-1.5 text-[10px] font-black text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 sm:self-auto">
+                        {{ count($jenjangKustom) }} tambahan
+                    </span>
+                </div>
+            </div>
+
+            <div class="space-y-4 p-5 sm:p-6">
+                <details class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-800/40" {{ $formJenjangErro ? 'open' : '' }}>
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 transition hover:bg-emerald-50 dark:hover:bg-slate-700/40">
+                        <span class="flex items-center gap-2 text-[11px] font-black text-slate-700 dark:text-slate-200">
+                            <i class="fa-solid fa-plus text-emerald-600 dark:text-emerald-400"></i> Tambah Jenjang
+                        </span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                    </summary>
+
+                    <form method="POST" action="{{ route('admin.dashboard.jenjang.store') }}"
+                        class="grid grid-cols-1 gap-3 border-t border-slate-200 p-4 dark:border-slate-700 sm:grid-cols-2 lg:grid-cols-4">
+                        @csrf
+                        <div>
+                            <label class="{{ $labelJenjang }}">Kode</label>
+                            <input type="text" name="kode" required maxlength="100" value="{{ old('kode') }}" class="{{ $inputCls }}" placeholder="Mis. PDF Ulya">
+                        </div>
+                        <div>
+                            <label class="{{ $labelJenjang }}">Nama Jenjang</label>
+                            <input type="text" name="nama" required maxlength="150" value="{{ old('nama') }}" class="{{ $inputCls }}" placeholder="Diniyah Formal Ulya">
+                        </div>
+                        <div>
+                            <label class="{{ $labelJenjang }}">Slug (opsional)</label>
+                            <input type="text" name="slug" maxlength="100" value="{{ old('slug') }}" class="{{ $inputCls }}" placeholder="diform-ulya">
+                            <p class="mt-1 text-[9px] text-slate-400">Kosongkan untuk dibuat otomatis dari nama.</p>
+                        </div>
+                        <div>
+                            <label class="{{ $labelJenjang }}">Warna</label>
+                            <input type="color" name="warna" value="{{ old('warna', '#047857') }}" class="{{ $inputCls }} h-[38px] p-1">
+                        </div>
+                        <div>
+                            <label class="{{ $labelJenjang }}">Ikon Font Awesome</label>
+                            <input type="text" name="ikon" maxlength="100" value="{{ old('ikon', 'fa-graduation-cap') }}" class="{{ $inputCls }}" placeholder="fa-graduation-cap">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="{{ $labelJenjang }}">Alias (pisahkan koma)</label>
+                            <input type="text" name="alias" maxlength="500" value="{{ old('alias') }}" class="{{ $inputCls }}" placeholder="PPS, Pondok Pesantren Salafiyah">
+                            <p class="mt-1 text-[9px] text-slate-400">Kode, nama, dan slug otomatis dikenali dari data santri/PPDB.</p>
+                        </div>
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelJenjang }}">Deskripsi</label>
+                            <textarea name="deskripsi" rows="2" maxlength="1000" class="{{ $inputCls }}" placeholder="Penjelasan singkat jenjang...">{{ old('deskripsi') }}</textarea>
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4">
+                            <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-[11px] font-black text-white shadow-sm transition hover:bg-emerald-800">
+                                <i class="fa-solid fa-floppy-disk"></i> Simpan Jenjang
+                            </button>
+                        </div>
+                    </form>
+                </details>
+
+                <div>
+                    <p class="mb-2 text-[10px] font-black uppercase tracking-wider text-slate-400">Daftar jenjang tambahan</p>
+                    <div class="space-y-2">
+                        @forelse ($jenjangKustom as $j)
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-800/50">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white" style="background: {{ $j['warna'] }}">
+                                        <i class="fa-solid {{ $j['ikon'] }} text-xs"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="truncate text-[12px] font-black text-slate-800 dark:text-slate-100">{{ $j['kode'] }} — {{ $j['nama'] }}</p>
+                                        <p class="truncate font-mono text-[10px] text-slate-400">{{ $j['slug'] }}</p>
+                                    </div>
+                                </div>
+                                <form method="POST" action="{{ route('admin.dashboard.jenjang.destroy', $j['slug']) }}" onsubmit="return confirm('Hapus jenjang ini?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-[10px] font-black text-rose-700 transition hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300">
+                                        <i class="fa-solid fa-trash"></i> Hapus
+                                    </button>
+                                </form>
+                            </div>
+                        @empty
+                            <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-[11px] text-slate-400 dark:border-slate-700">
+                                Belum ada jenjang tambahan. Gunakan tombol <b>Tambah Jenjang</b> di atas.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        </section>
         {{-- Pintasan ke halaman khusus input / daftar nilai --}}
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <a href="{{ route('admin.dashboard.jenjang.nilai.form', $jenjangPilihan ? ['jenjang' => $jenjangPilihan] : []) }}"
@@ -821,7 +938,7 @@
                 <b>Batas akses {{ $peranPengguna }}:</b>
                 @if ($pengguna->bisa('akademik.ubah'))
                     Anda dapat mengelola pendaftaran, santri, alumni, prestasi, nilai, berita, dan galeri.
-                    Menu <b>Pengguna</b>, <b>Info Harian</b>, <b>Konten</b>, dan <b>Struktur Organisasi</b> hanya untuk Super Admin.
+                    Menu <b>Pengguna</b>, <b>Info Harian</b>, <b>Konten</b>, dan <b>Struktur Organisasi</b> tidak tersedia pada peran ini.
                 @else
                     Anda hanya dapat membaca data pendaftaran, santri, alumni, prestasi, dan nilai.
                     Form input nilai/prestasi serta tombol tambah/ubah/hapus tidak tersedia.

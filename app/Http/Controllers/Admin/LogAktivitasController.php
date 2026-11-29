@@ -7,7 +7,7 @@ use App\Models\LogAktivitas;
 use App\Models\User;
 use Illuminate\Http\Request;
 
-/** Log aktivitas sistem — hanya Superadmin. */
+/** Log aktivitas sistem — Superadmin & Pembina. */
 class LogAktivitasController extends Controller
 {
     public function index(Request $request)

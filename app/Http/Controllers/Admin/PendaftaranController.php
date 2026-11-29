@@ -15,6 +15,7 @@ use App\Support\CatatanAktivitas;
 use App\Support\Jenjang;
 use App\Support\Kelulusan;
 use App\Support\KodeUnik;
+use App\Support\RekapJenjang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -23,7 +24,7 @@ use Illuminate\Support\Str;
 
 class PendaftaranController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
         $query = PendaftaranOnline::latest();
@@ -35,6 +36,37 @@ class PendaftaranController extends Controller
                 Akses::nilaiJenjangDb($user, PendaftaranOnline::class, 'jenjang_tujuan') ?: ['__tidak_ada__']
             );
         }
+
+        // Superadmin & Pembina boleh memilih satu jenjang; role lain tetap
+        // melihat cakupan bawaan mereka (Admin Jenjang terkunci pada jenjangnya).
+        $bisaFilterJenjang = ! Akses::dibatasiJenjang($user)
+            && in_array(Akses::normalisasi($user?->role), ['super_admin', 'pembina'], true);
+        $daftarJenjang = $bisaFilterJenjang ? Jenjang::semua() : [];
+
+        $totalSemua = (clone $query)->count();
+        $filterJenjang = '';
+        $jenjangFilterDb = null;
+
+        if ($bisaFilterJenjang) {
+            $filterJenjang = trim((string) $request->input('jenjang'));
+
+            if ($filterJenjang !== '') {
+                $slugFilter = Jenjang::normalisasi($filterJenjang);
+
+                if ($slugFilter) {
+                    $filterJenjang = $slugFilter;
+                    $jenjangFilterDb = RekapJenjang::nilaiDb(
+                        PendaftaranOnline::class,
+                        'jenjang_tujuan',
+                        $slugFilter
+                    ) ?: ['__tidak_ada__'];
+                } else {
+                    $filterJenjang = '';
+                }
+            }
+        }
+
+        $query->when($jenjangFilterDb, fn ($q) => $q->whereIn('jenjang_tujuan', $jenjangFilterDb));
 
         $pendaftar = $query->get();
 
@@ -60,7 +92,13 @@ class PendaftaranController extends Controller
                 : null;
         }
 
-        return view('dashboard.pendaftaran.index', compact('pendaftar'));
+        return view('dashboard.pendaftaran.index', compact(
+            'pendaftar',
+            'bisaFilterJenjang',
+            'daftarJenjang',
+            'filterJenjang',
+            'totalSemua'
+        ));
     }
 
     /**

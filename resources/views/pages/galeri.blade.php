@@ -118,15 +118,37 @@
     $albums = collect($album)->map(function ($a) use ($img, $norm) {
         $items = collect($a['foto'] ?? [])->map($norm)->filter(fn ($x) => $x['src'] || $x['tipe'] === 'link')->values();
 
+        // Sampul album: gambar sampul → foto/poster pertama → bingkai video unggahan → banner bawaan.
+        $sampul = $a['sampul'] ?? null;
+        $sampulTipe = 'foto';
+
+        if (! $sampul) {
+            $berGambar = $items->first(fn ($x) => ! empty($x['gambar']));
+
+            if ($berGambar) {
+                $sampul = $berGambar['gambar'];
+            } else {
+                $video = $items->first(fn ($x) => $x['tipe'] === 'video');
+
+                if ($video) {
+                    $sampul = $video['src'];
+                    $sampulTipe = 'video';
+                } else {
+                    $sampul = $img;
+                }
+            }
+        }
+
         return [
-            'judul'     => $a['judul'],
-            'kategori'  => $a['kategori'],
-            'tanggal'   => ! empty($a['tanggal']) ? \Illuminate\Support\Carbon::parse($a['tanggal'])->locale('id')->translatedFormat('d F Y') : '',
-            'deskripsi' => $a['deskripsi'] ?? '',
-            'sampul'    => $a['sampul'] ?? ($items->first(fn ($x) => ! empty($x['gambar']))['gambar'] ?? $img),
-            'jml_foto'  => $items->where('tipe', 'foto')->count(),
-            'jml_video' => $items->where('tipe', '!=', 'foto')->count(),
-            'foto'      => $items->all(),
+            'judul'       => $a['judul'],
+            'kategori'    => $a['kategori'],
+            'tanggal'     => ! empty($a['tanggal']) ? \Illuminate\Support\Carbon::parse($a['tanggal'])->locale('id')->translatedFormat('d F Y') : '',
+            'deskripsi'   => $a['deskripsi'] ?? '',
+            'sampul'      => $sampul,
+            'sampul_tipe' => $sampulTipe,
+            'jml_foto'    => $items->where('tipe', 'foto')->count(),
+            'jml_video'   => $items->where('tipe', '!=', 'foto')->count(),
+            'foto'        => $items->all(),
         ];
     })->filter(fn ($a) => count($a['foto']) > 0)->values()->all();
 
@@ -236,7 +258,9 @@
     .gl-card:focus-visible { outline: 2px solid var(--emerald); outline-offset: 3px; }
     .gl-img { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--cream); }
     .gl-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
-    .gl-card:hover .gl-img img { transform: scale(1.06); }
+    /* Video tanpa gambar sampul dipakai sebagai sampul: bingkai pertama video tampil di kartu. */
+    .gl-img video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; transition: transform .5s ease; }
+    .gl-card:hover .gl-img img, .gl-card:hover .gl-img video { transform: scale(1.06); }
     .gl-badge {
         position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 7px;
         background: rgba(23, 64, 47, .88); color: #fff; font-size: 11.5px; font-weight: 500;
@@ -311,6 +335,7 @@
         display: grid; place-items: center;
     }
     .gl-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gl-th video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
     .gl-th:hover { opacity: .9; }
     .gl-th.on { border-color: var(--emerald-l); opacity: 1; }
     .gl-th-ic { font-size: 18px; }
@@ -363,6 +388,22 @@
 </style>
 
 <script>
+    /*
+     * Video tanpa berkas poster dipakai sebagai sampul album.
+     * Sebagian browser hanya memuat metadata dan tidak menggambar bingkai
+     * apa pun, sehingga kartu terlihat kosong. Setelah metadata siap, posisi
+     * dipindah sedikit agar bingkai pertama benar-benar ter-decode.
+     */
+    document.addEventListener('loadedmetadata', (e) => {
+        const v = e.target;
+        if (!(v instanceof HTMLVideoElement) || !v.hasAttribute('data-bingkai')) return;
+        try {
+            if (!(v.currentTime > 0)) v.currentTime = 0.1;
+        } catch (err) {
+            // Abaikan: sebagian format video tidak mengizinkan seek.
+        }
+    }, true);
+
     document.addEventListener('alpine:init', () => {
         Alpine.data('galeri', (albums) => ({
             albums,
@@ -470,7 +511,14 @@
                         x-transition:enter-start="opacity-0 translate-y-2"
                         x-transition:enter-end="opacity-100 translate-y-0">
                     <div class="gl-img">
-                        <img :src="item.sampul" :alt="item.judul" loading="lazy">
+                        {{-- Video tanpa sampul: bingkai video dipakai sebagai sampul album. --}}
+                        <template x-if="item.sampul_tipe === 'video'">
+                            <video :src="item.sampul + '#t=0.1'" muted playsinline preload="metadata"
+                                data-bingkai aria-hidden="true"></video>
+                        </template>
+                        <template x-if="item.sampul_tipe !== 'video'">
+                            <img :src="item.sampul" :alt="item.judul" loading="lazy">
+                        </template>
                         <span class="gl-badge gl-badge-vid" x-show="item.jml_video > 0"><i class="fa-solid fa-circle-play"></i>Video</span>
                         <span class="gl-badge"><i class="fa-regular fa-images"></i><span x-text="ringkas(item)"></span></span>
                     </div>
@@ -521,7 +569,8 @@
 
                     {{-- Video yang diunggah admin --}}
                     <template x-if="foto && foto.tipe === 'video'">
-                        <video class="gl-lb-img" :src="foto.src" :poster="foto.gambar || null" controls playsinline preload="metadata"></video>
+                        <video class="gl-lb-img" :src="foto.gambar ? foto.src : foto.src + '#t=0.1'"
+                            :poster="foto.gambar || null" controls playsinline preload="metadata"></video>
                     </template>
 
                     {{-- YouTube / TikTok / Instagram (iframe dibuang saat pindah slide, jadi video otomatis berhenti) --}}
@@ -563,10 +612,15 @@
                             <template x-if="t.gambar">
                                 <img :src="t.gambar" :alt="t.judul ? t.judul : 'Foto galeri ' + (ti + 1)" loading="lazy">
                             </template>
-                            <template x-if="!t.gambar">
+                            {{-- Video tanpa sampul: tampilkan bingkai video sebagai thumbnail. --}}
+                            <template x-if="!t.gambar && t.tipe === 'video'">
+                                <video :src="t.src + '#t=0.1'" muted playsinline preload="metadata" data-bingkai
+                                    aria-hidden="true"></video>
+                            </template>
+                            <template x-if="!t.gambar && t.tipe !== 'video'">
                                 <i class="gl-th-ic" :class="ikon(t.tipe)"></i>
                             </template>
-                            <span class="gl-th-play" x-show="t.tipe !== 'foto' && t.gambar"><i class="fa-solid fa-play"></i></span>
+                            <span class="gl-th-play" x-show="t.tipe !== 'foto'"><i class="fa-solid fa-play"></i></span>
                         </button>
                     </template>
                 </div>

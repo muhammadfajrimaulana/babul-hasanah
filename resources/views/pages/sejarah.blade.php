@@ -117,6 +117,12 @@
     $tahunCaption = $kv('sejarah_doc_year_caption', 'Awal perintisan di Padang Lawas');
     $docNote = str_replace('{tahun}', $tahun, $kv('sejarah_doc_note', 'Sejak {tahun}, Babul Hasanah tumbuh bersama masyarakat sebagai rumah belajar Al-Qur’an, kitab kuning, dan pembinaan akhlak.'));
 
+    // BAB II & III bisa dikelola sebagai satu paragraf dari panel admin.
+    $babRingkas = [];
+    foreach (['sejarah_bab2_teks', 'sejarah_bab3_teks'] as $kunci) {
+        $babRingkas[$kunci] = array_key_exists($kunci, $konten) ? (string) $konten[$kunci] : null;
+    }
+
     $foto = $konten['sejarah_foto'] ?? '';
     $fotoUrl = $foto ? asset('storage/' . preg_replace('#^storage/#', '', $foto)) : null;
     $fotoCaption = $kv('sejarah_foto_caption', 'Komplek Pondok Pesantren Babul Hasanah, tempat pendidikan dan pembinaan santri dari berbagai daerah.');
@@ -155,20 +161,22 @@
             'icon' => 'fa-seedling',
             'tab' => 'Proses',
             'title' => $kv('sejarah_bab2_title', 'BAB II. PROSES PENDIRIAN PONDOK PESANTREN BABUL HASANAH'),
-            'sections' => [
-                [
-                    'title' => $kv('sejarah_bab2_a_title', 'A. Perintisan pada Tahun 1997'),
-                    'body' => $kv('sejarah_bab2_a_body', 'Perintisan dimulai pada tahun 1997 dari kegiatan pengajian sederhana. Keterbatasan sarana tidak menghalangi para perintis untuk memulai. Dari rumah ke rumah, dari majelis ke majelis, kegiatan belajar terus dilanjutkan hingga semakin banyak santri yang bergabung. Tahun 1997 menjadi penanda awal semangat pendidikan yang kemudian menjadi landasan perkembangan pesantren.'),
+            'sections' => $babRingkas['sejarah_bab2_teks'] !== null
+                ? [['title' => '', 'body' => $babRingkas['sejarah_bab2_teks']]]
+                : [
+                    [
+                        'title' => $kv('sejarah_bab2_a_title', 'A. Perintisan pada Tahun 1997'),
+                        'body' => $kv('sejarah_bab2_a_body', 'Perintisan dimulai pada tahun 1997 dari kegiatan pengajian sederhana. Keterbatasan sarana tidak menghalangi para perintis untuk memulai. Dari rumah ke rumah, dari majelis ke majelis, kegiatan belajar terus dilanjutkan hingga semakin banyak santri yang bergabung. Tahun 1997 menjadi penanda awal semangat pendidikan yang kemudian menjadi landasan perkembangan pesantren.'),
+                    ],
+                    [
+                        'title' => $kv('sejarah_bab2_b_title', 'B. Semangat Kebersamaan dan Dukungan Masyarakat'),
+                        'body' => $kv('sejarah_bab2_b_body', 'Perkembangan pesantren terjadi karena dukungan masyarakat. Warga bergotong royong menyiapkan tempat, tenaga, dan kebutuhan pendidikan. Dukungan itu tidak hanya berbentuk materi, tetapi juga kepercayaan untuk menitipkan anak-anak mereka belajar di pesantren. Semangat kebersamaan menjadi ciri khas yang terus dijaga.'),
+                    ],
+                    [
+                        'title' => $kv('sejarah_bab2_c_title', 'C. Makna Nama Babul Hasanah'),
+                        'body' => $kv('sejarah_bab2_c_body', 'Nama Babul Hasanah berarti pintu kebaikan. Nama ini mengandung harapan agar setiap santri yang belajar di pesantren keluar sebagai pribadi yang membawa kebaikan bagi keluarga dan masyarakat. Makna tersebut menjadi pengingat bahwa pendidikan di pesantren bukan hanya soal kecakapan intelektual, tetapi juga pembentukan akhlak dan pengabdian.'),
+                    ],
                 ],
-                [
-                    'title' => $kv('sejarah_bab2_b_title', 'B. Semangat Kebersamaan dan Dukungan Masyarakat'),
-                    'body' => $kv('sejarah_bab2_b_body', 'Perkembangan pesantren terjadi karena dukungan masyarakat. Warga bergotong royong menyiapkan tempat, tenaga, dan kebutuhan pendidikan. Dukungan itu tidak hanya berbentuk materi, tetapi juga kepercayaan untuk menitipkan anak-anak mereka belajar di pesantren. Semangat kebersamaan menjadi ciri khas yang terus dijaga.'),
-                ],
-                [
-                    'title' => $kv('sejarah_bab2_c_title', 'C. Makna Nama Babul Hasanah'),
-                    'body' => $kv('sejarah_bab2_c_body', 'Nama Babul Hasanah berarti pintu kebaikan. Nama ini mengandung harapan agar setiap santri yang belajar di pesantren keluar sebagai pribadi yang membawa kebaikan bagi keluarga dan masyarakat. Makna tersebut menjadi pengingat bahwa pendidikan di pesantren bukan hanya soal kecakapan intelektual, tetapi juga pembentukan akhlak dan pengabdian.'),
-                ],
-            ],
         ],
         [
             'id' => 'kepemimpinan',
@@ -177,20 +185,22 @@
             'icon' => 'fa-people-group',
             'tab' => 'Kepemimpinan',
             'title' => $kv('sejarah_bab3_title', 'BAB III. KEPEMIMPINAN DAN PERKEMBANGAN PESANTREN'),
-            'sections' => [
-                [
-                    'title' => $kv('sejarah_bab3_a_title', 'A. Kepemimpinan KH. Mardin Hasibuan Asshiddiqy, M.M.Pd.'),
-                    'body' => $kv('sejarah_bab3_a_body', 'Kepemimpinan KH. Mardin Hasibuan Asshiddiqy, M.M.Pd. menjadi bagian penting dalam perjalanan Babul Hasanah. Beliau memimpin dengan menekankan pentingnya ilmu, adab, dan pengabdian. Arahan beliau menjadi landasan dalam menata pendidikan, membina santri, dan menjaga hubungan baik dengan masyarakat. Kepemimpinan tersebut dijalankan bersama para asatidz, pengurus, dan keluarga besar pesantren.'),
+            'sections' => $babRingkas['sejarah_bab3_teks'] !== null
+                ? [['title' => '', 'body' => $babRingkas['sejarah_bab3_teks']]]
+                : [
+                    [
+                        'title' => $kv('sejarah_bab3_a_title', 'A. Kepemimpinan KH. Mardin Hasibuan Asshiddiqy, M.M.Pd.'),
+                        'body' => $kv('sejarah_bab3_a_body', 'Kepemimpinan KH. Mardin Hasibuan Asshiddiqy, M.M.Pd. menjadi bagian penting dalam perjalanan Babul Hasanah. Beliau memimpin dengan menekankan pentingnya ilmu, adab, dan pengabdian. Arahan beliau menjadi landasan dalam menata pendidikan, membina santri, dan menjaga hubungan baik dengan masyarakat. Kepemimpinan tersebut dijalankan bersama para asatidz, pengurus, dan keluarga besar pesantren.'),
+                    ],
+                    [
+                        'title' => $kv('sejarah_bab3_b_title', 'B. Pengembangan Pendidikan dan Tradisi Keilmuan'),
+                        'body' => $kv('sejarah_bab3_b_body', 'Pesantren terus mengembangkan pendidikan dengan memadukan kajian kitab kuning dan pendidikan formal. Tradisi keilmuan dijaga melalui pengajian kitab, sorogan, bandongan, dan pembinaan hafalan. Pengembangan dilakukan secara bertahap agar tradisi salaf tetap hidup sekaligus santri memiliki bekal menghadapi perkembangan zaman.'),
+                    ],
+                    [
+                        'title' => $kv('sejarah_bab3_c_title', 'C. Sarana Pendidikan, Kehidupan Keagamaan, dan Kegiatan Santri'),
+                        'body' => $kv('sejarah_bab3_c_body', 'Seiring waktu, sarana pendidikan dilengkapi untuk mendukung pembelajaran dan kehidupan santri. Kegiatan keagamaan seperti shalat berjamaah, pengajian, dan peringatan hari besar Islam menjadi bagian dari keseharian. Santri juga dibina melalui kegiatan ekstrakurikuler, latihan pidato, seni Islam, dan kegiatan sosial agar tumbuh mandiri serta peduli terhadap lingkungan.'),
+                    ],
                 ],
-                [
-                    'title' => $kv('sejarah_bab3_b_title', 'B. Pengembangan Pendidikan dan Tradisi Keilmuan'),
-                    'body' => $kv('sejarah_bab3_b_body', 'Pesantren terus mengembangkan pendidikan dengan memadukan kajian kitab kuning dan pendidikan formal. Tradisi keilmuan dijaga melalui pengajian kitab, sorogan, bandongan, dan pembinaan hafalan. Pengembangan dilakukan secara bertahap agar tradisi salaf tetap hidup sekaligus santri memiliki bekal menghadapi perkembangan zaman.'),
-                ],
-                [
-                    'title' => $kv('sejarah_bab3_c_title', 'C. Sarana Pendidikan, Kehidupan Keagamaan, dan Kegiatan Santri'),
-                    'body' => $kv('sejarah_bab3_c_body', 'Seiring waktu, sarana pendidikan dilengkapi untuk mendukung pembelajaran dan kehidupan santri. Kegiatan keagamaan seperti shalat berjamaah, pengajian, dan peringatan hari besar Islam menjadi bagian dari keseharian. Santri juga dibina melalui kegiatan ekstrakurikuler, latihan pidato, seni Islam, dan kegiatan sosial agar tumbuh mandiri serta peduli terhadap lingkungan.'),
-                ],
-            ],
         ],
     ];
 
@@ -323,7 +333,9 @@
 
                                 @foreach ($chapter['sections'] as $section)
                                     <div class="pd-section" id="{{ $chapter['id'] }}-{{ $loop->iteration }}">
-                                        <h3 class="pd-section-title">{{ $section['title'] }}</h3>
+                                        @if (! empty($section['title']))
+                                            <h3 class="pd-section-title">{{ $section['title'] }}</h3>
+                                        @endif
                                         <div class="pd-prose">{!! nl2br(e($section['body'])) !!}</div>
                                     </div>
                                 @endforeach

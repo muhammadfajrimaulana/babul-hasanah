@@ -426,9 +426,9 @@ Sudah ada:
 
 - Model + scope + accessor (`info`, `jadwal`, `aktif`, `berlaku`, `sudahTerbit`, `histori`)
 - Controller CRUD lengkap (`Admin\InfoHarianController`)
-- Route `admin.info.*` (6 method, dibungkus `role:super_admin`)
+- Route `admin.info.*` (6 method, dibungkus `role:` dari `Akses::roles('info')`: superadmin & pembina)
 - View index & form di dashboard
-- Menu sidebar di `Pengelolaan > Info Harian` (khusus superadmin)
+- Menu sidebar di `Pengelolaan > Info Harian` (superadmin & pembina)
 - Guard `Schema::hasTable('info_harian')` di beranda (jika tabel belum di-migrate, tampil data dummy; jika sudah di-migrate, tampil data nyata dari DB)
 
 **Halaman publik `/info-harian`** (`Public\InfoHarianController@index`, menu navbar "Info Harian"):

@@ -47,9 +47,9 @@ class Akses
         'profil' => ['super_admin', 'admin', 'pengurus', 'pembina'],
 
         // Baca (monitoring).
-        'pendaftaran.lihat' => ['super_admin', 'admin', 'pengurus'],
+        'pendaftaran.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'santri.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
-        'alumni.lihat' => ['super_admin', 'admin', 'pengurus'],
+        'alumni.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'prestasi.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'jenjang.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'akademik.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
@@ -59,33 +59,37 @@ class Akses
         'kelas.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
 
         // Tulis (operasional).
-        'pendaftaran.ubah' => ['super_admin', 'admin'],
-        'santri.ubah' => ['super_admin', 'admin'],
+        'jenjang.ubah' => ['super_admin', 'admin', 'pengurus', 'pembina'],
+        'pendaftaran.ubah' => ['super_admin', 'admin', 'pembina'],
+        'santri.ubah' => ['super_admin', 'admin', 'pembina'],
         'santri.arsip' => ['super_admin', 'admin'],
-        'alumni.ubah' => ['super_admin', 'admin'],
-        'prestasi.ubah' => ['super_admin', 'admin'],
+        'alumni.ubah' => ['super_admin', 'admin', 'pembina'],
+        'prestasi.ubah' => ['super_admin', 'admin', 'pembina'],
+        'pengajuan.ubah' => ['super_admin', 'admin'],
+        'legalisir.ubah' => ['super_admin', 'admin'],
         'akademik.ubah' => ['super_admin', 'admin'],
         'akademik.terbit' => ['super_admin', 'admin'],
         'akademik.mapel' => ['super_admin', 'admin'],
         'pembinaan.ubah' => ['super_admin', 'admin', 'pembina'],
         'izin.verifikasi' => ['super_admin', 'admin', 'pembina'],
-        'pengumuman.ubah' => ['super_admin', 'admin', 'pengurus'],
+        'pengumuman.ubah' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'kelas.ubah' => ['super_admin', 'admin'],
         'guru.ubah' => ['super_admin', 'admin'],
 
         // Konten website.
-        'berita' => ['super_admin', 'admin'],
-        'galeri' => ['super_admin', 'admin'],
+        'berita' => ['super_admin', 'admin', 'pembina'],
+        'galeri' => ['super_admin', 'admin', 'pembina'],
 
         // Institusional.
-        'konten' => ['super_admin'],
-        'struktur' => ['super_admin'],
-        'info' => ['super_admin'],
+        'konten' => ['super_admin', 'pembina'],
+        'struktur' => ['super_admin', 'pembina'],
+        'info' => ['super_admin', 'pembina'],
 
-        // Pengguna & sistem.
+        // Pengguna & sistem. `pengguna` = kelola akun, `pengguna.lihat` = baca daftar.
+        'pengguna.lihat' => ['super_admin', 'pembina'],
         'pengguna' => ['super_admin'],
         'sistem' => ['super_admin'],
-        'log' => ['super_admin'],
+        'log' => ['super_admin', 'pembina'],
     ];
 
     /** Normalisasi nilai role dari database/input menjadi kunci resmi. */

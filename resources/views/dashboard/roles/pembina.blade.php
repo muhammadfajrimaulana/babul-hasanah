@@ -9,8 +9,8 @@
             'badge' => 'Pembina',
             'ikon' => 'fa-house-chimney-user',
             'judul' => 'Dashboard Pembinaan',
-            'deskripsi' => 'Catat hafalan, presensi kegiatan, pelanggaran, dan verifikasi izin pulang. Pembina tidak mengubah data induk santri maupun nilai akademik.',
-            'gradien' => 'from-cyan-800 via-emerald-900 to-emerald-950',
+            'deskripsi' => 'Catat hafalan, presensi, pelanggaran, dan verifikasi izin. Juga mengelola berita, galeri, prestasi, profil, struktur, info harian, pengumuman, serta memverifikasi pendaftar dan data santri/alumni.',
+            'gradien' => 'from-emerald-900 via-emerald-800 to-slate-900',
         ])
 
         @if ($izinTerlambat > 0 || $izinMenunggu > 0)
@@ -108,7 +108,7 @@
         {{-- Komponen akses cepat per jenjang --}}
         @include('dashboard.roles._jenjang-akses', [
             'judul' => 'Akses Cepat per Jenjang',
-            'deskripsi' => 'Lihat nilai, prestasi, data santri, dan alumni pada tiap jenjang (hanya baca).',
+            'deskripsi' => 'Input prestasi serta lihat data santri dan alumni pada tiap jenjang.',
         ])
 
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -176,7 +176,9 @@
             <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                 <i class="fa-solid fa-circle-info mr-1 text-emerald-600"></i>
                 <b>Batas akses Pembina:</b> menginput hafalan, presensi kegiatan, pelanggaran, dan memverifikasi izin.
-                Pembina tidak dapat mengubah data induk santri, nilai akademik, atau mengelola pengguna.
+                Pembina juga mengelola berita, galeri, prestasi, konten profil, struktur, info harian, pengumuman,
+                data santri/alumni serta PPDB, dan dapat melihat daftar pengguna serta log aktivitas. Pembina tidak
+                mengubah nilai akademik, mengelola akun pengguna, memproses legalisir, atau memulihkan santri terhapus.
             </p>
         </div>
     </div>

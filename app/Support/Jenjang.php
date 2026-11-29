@@ -2,14 +2,21 @@
 
 namespace App\Support;
 
+use App\Models\JenjangKustom;
+use Illuminate\Support\Facades\Schema;
+
 /**
- * Daftar resmi 7 jenjang pendidikan Pondok Pesantren Babul Hasanah.
+ * Daftar resmi jenjang pendidikan Pondok Pesantren Babul Hasanah.
  *
+ * Tujuh jenjang bawaan berada di DAFTAR. Jenjang tambahan dari Dashboard
+ * Jenjang diambil dari tabel `jenjang` dan digabung lewat daftarLengkap().
  * Slug sengaja disamakan dengan halaman publik `/jenjang/{slug}` agar
  * tampilan admin dan halaman publik memakai identitas yang sama.
  */
 class Jenjang
 {
+    private static ?array $daftarLengkap = null;
+
     public const DAFTAR = [
         [
             'slug' => 'mdta',
@@ -113,13 +120,64 @@ class Jenjang
     /** @return array<int, array<string, mixed>> */
     public static function semua(): array
     {
-        return self::DAFTAR;
+        return self::daftarLengkap();
+    }
+
+    /**
+     * Gabungan jenjang bawaan + jenjang tambahan dari database.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function daftarLengkap(): array
+    {
+        if (self::$daftarLengkap !== null) {
+            return self::$daftarLengkap;
+        }
+
+        $daftar = array_map(static function (array $jenjang): array {
+            $jenjang['kustom'] = false;
+
+            return $jenjang;
+        }, self::DAFTAR);
+
+        try {
+            if (Schema::hasTable('jenjang')) {
+                foreach (JenjangKustom::query()->orderBy('nama')->get() as $row) {
+                    $alias = [(string) $row->slug, (string) $row->kode, (string) $row->nama];
+
+                    foreach (is_array($row->alias) ? $row->alias : [] as $item) {
+                        $alias[] = (string) $item;
+                    }
+
+                    $daftar[] = [
+                        'slug' => (string) $row->slug,
+                        'kode' => (string) $row->kode,
+                        'nama' => (string) $row->nama,
+                        'deskripsi' => (string) ($row->deskripsi ?? ''),
+                        'ikon' => (string) ($row->ikon ?: 'fa-graduation-cap'),
+                        'warna' => (string) ($row->warna ?: '#047857'),
+                        'alias' => array_values(array_unique(array_filter(array_map('trim', $alias)))),
+                        'kustom' => true,
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Tabel belum tersedia atau DB error: daftar bawaan tetap dipakai.
+        }
+
+        return self::$daftarLengkap = $daftar;
+    }
+
+    /** Hapus cache daftar setelah jenjang ditambah/dihapus. */
+    public static function flush(): void
+    {
+        self::$daftarLengkap = null;
     }
 
     /** @return array<string, mixed>|null */
     public static function cari(?string $slug): ?array
     {
-        foreach (self::DAFTAR as $jenjang) {
+        foreach (self::daftarLengkap() as $jenjang) {
             if ($jenjang['slug'] === $slug) {
                 return $jenjang;
             }
@@ -139,7 +197,7 @@ class Jenjang
             return null;
         }
 
-        foreach (self::DAFTAR as $jenjang) {
+        foreach (self::daftarLengkap() as $jenjang) {
             foreach ($jenjang['alias'] as $alias) {
                 if (self::bersihkan($alias) === $bersih) {
                     return $jenjang['slug'];

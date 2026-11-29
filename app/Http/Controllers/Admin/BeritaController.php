@@ -12,13 +12,26 @@ class BeritaController extends Controller
 {
     public function index(Request $request)
     {
-        $beritas = Berita::query()
-            ->when($request->q, fn ($q, $s) => $q->where('judul', 'like', "%{$s}%"))
-            ->latest()
+        $cari = trim((string) $request->input('q', ''));
+        $status = (string) $request->input('status', '');
+        $status = in_array($status, ['published', 'draft'], true) ? $status : '';
+
+        $query = Berita::query()
+            ->when($cari !== '', fn ($q) => $q->where('judul', 'like', "%{$cari}%"))
+            ->when($status !== '', fn ($q) => $q->where('status', $status));
+
+        $semua = Berita::query();
+        $jumlah = [
+            'semua' => $semua->count(),
+            'published' => (clone $semua)->where('status', 'published')->count(),
+            'draft' => (clone $semua)->where('status', 'draft')->count(),
+        ];
+
+        $beritas = $query->latest()
             ->paginate(10)
             ->withQueryString();
 
-        return view('dashboard.berita.index', compact('beritas'));
+        return view('dashboard.berita.index', compact('beritas', 'status', 'jumlah'));
     }
 
     public function create()

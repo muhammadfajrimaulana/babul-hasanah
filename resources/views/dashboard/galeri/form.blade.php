@@ -135,12 +135,18 @@
             <div>
                 <label class="{{ $label }}">File video (mp4, webm, mov)</label>
                 <input type="file" name="media[__i__][file]" accept="video/mp4,video/webm,video/quicktime" required
-                    class="{{ $file }}">
+                    data-video class="{{ $file }}">
             </div>
             <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                     <label class="{{ $label }}">Gambar sampul video (opsional)</label>
-                    <input type="file" name="media[__i__][poster]" accept="image/*" class="{{ $file }}">
+                    <input type="file" name="media[__i__][poster]" accept="image/*" data-poster class="{{ $file }}">
+                    <div data-vprev class="mt-2 hidden">
+                        <img alt="Pratinjau sampul video"
+                            class="w-28 h-[72px] object-cover rounded-lg border border-slate-200 dark:border-slate-700">
+                        <p class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1"></p>
+                    </div>
+                    <p class="{{ $note }} mt-1.5">Kosongkan saja — sampul diambil otomatis dari bingkai video.</p>
                 </div>
                 <div>
                     <label class="{{ $label }}">Keterangan (opsional)</label>
@@ -227,6 +233,108 @@
                 const r = deteksi(e.target.value);
                 hint.className = 'text-[11px] font-bold mt-1.5 ' + (r ? warna[r[0]] : 'hidden');
                 hint.textContent = r ? r[1] : '';
+            });
+
+            // ----- sampul video otomatis dari bingkai video -----
+            // Tanpa sampul, kartu galeri memakai bingkai pertama video. Supaya konsisten
+            // (termasuk saat dibagikan), bingkai itu dijadikan berkas poster saat menyimpan.
+            const tampilSampul = (box, file, teks) => {
+                if (!box || !file) return;
+                const img = box.querySelector('img');
+                if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+                img.dataset.url = URL.createObjectURL(file);
+                img.src = img.dataset.url;
+                box.querySelector('p').textContent = teks;
+                box.classList.remove('hidden');
+            };
+
+            const bingkaiVideo = file => new Promise(resolve => {
+                const url = URL.createObjectURL(file);
+                const video = document.createElement('video');
+                let selesai = false;
+
+                const beres = hasil => {
+                    if (selesai) return;
+                    selesai = true;
+                    clearTimeout(batas);
+                    video.pause();
+                    video.removeAttribute('src');
+                    video.load();
+                    video.remove();
+                    URL.revokeObjectURL(url);
+                    resolve(hasil);
+                };
+
+                const batas = setTimeout(() => beres(null), 12000);
+
+                const ambil = () => {
+                    try {
+                        if (!video.videoWidth || !video.videoHeight) return beres(null);
+                        const maks = 1280;
+                        const skala = Math.min(1, maks / Math.max(video.videoWidth, video.videoHeight));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(video.videoWidth * skala);
+                        canvas.height = Math.round(video.videoHeight * skala);
+                        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                        canvas.toBlob(blob => beres(blob), 'image/jpeg', 0.85);
+                    } catch (err) {
+                        beres(null);
+                    }
+                };
+
+                video.preload = 'auto';
+                video.muted = true;
+                video.playsInline = true;
+                video.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+                video.addEventListener('loadeddata', () => {
+                    const titik = Math.min(1, (video.duration || 0) / 2);
+                    if (titik > 0) {
+                        try { video.currentTime = titik; } catch (err) { ambil(); }
+                    } else {
+                        ambil();
+                    }
+                });
+                video.addEventListener('seeked', ambil);
+                video.addEventListener('error', () => beres(null));
+                video.src = url;
+                document.body.appendChild(video);
+            });
+
+            rows.addEventListener('change', async e => {
+                const input = e.target;
+                const row = input.closest('[data-row]');
+                if (!row) return;
+
+                const poster = row.querySelector('[data-poster]');
+                const box = row.querySelector('[data-vprev]');
+                if (!poster) return;
+
+                // Sampul yang dipilih manual selalu diutamakan.
+                if (input.matches('[data-poster]')) {
+                    if (input.files && input.files[0]) {
+                        poster.dataset.manual = '1';
+                        tampilSampul(box, input.files[0], 'Sampul dari gambar yang Anda pilih.');
+                    }
+                    return;
+                }
+
+                if (!input.matches('[data-video]')) return;
+                if (poster.dataset.manual === '1') return;
+
+                const file = input.files && input.files[0];
+                if (!file) return;
+
+                const blob = await bingkaiVideo(file);
+                if (!blob) return;
+
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(new File([blob], 'sampul-video.jpg', { type: 'image/jpeg' }));
+                    poster.files = dt.files;
+                    tampilSampul(box, dt.files[0], 'Sampul diambil otomatis dari bingkai video.');
+                } catch (err) {
+                    // Browser lama: biarkan kosong, halaman publik tetap memakai bingkai video.
+                }
             });
 
             // ----- pratinjau foto -----
