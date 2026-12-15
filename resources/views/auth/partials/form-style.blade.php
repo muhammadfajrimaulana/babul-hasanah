@@ -95,6 +95,10 @@
     .pp-eye:hover { background: var(--cream); color: var(--green); }
 
     .pp-error { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #d92d33; margin-top: 7px; }
+    .pp-match { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--emerald-d); margin-top: 7px; }
+    .pp-match[hidden] { display: none; }
+    .pp-match.neutral { color: var(--muted); }
+    .pp-match.bad { color: #d92d33; }
     .pp-hint { display: flex; align-items: flex-start; gap: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.6; margin-top: 7px; }
     .pp-hint i { margin-top: 3px; font-size: 10.5px; color: var(--gold); }
 

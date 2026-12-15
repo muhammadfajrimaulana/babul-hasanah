@@ -155,6 +155,17 @@
             outline: none; transition: all .2s ease;
         }
         .ihp-input:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(18, 184, 134, .15); }
+        .ihp-select {
+            width: 100%; font-family: inherit; font-size: 13px; color: var(--ink); background: #fff;
+            border: 1px solid var(--line); border-radius: 999px; padding: 12px 40px 12px 18px;
+            outline: none; cursor: pointer; appearance: none; -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b756f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+            background-repeat: no-repeat; background-position: right 16px center;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+        .ihp-select:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(18, 184, 134, .15); }
+        /* Select kategori & hitungan khusus mobile; chip tetap dipakai di layar lebar. */
+        .ihp-cat-mobile, .ihp-count-mobile { display: none; }
         .ihp-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .ihp-chip {
             font-family: inherit; font-size: 12px; font-weight: 500; color: var(--muted); background: #fff;
@@ -291,36 +302,62 @@
             .ihp-stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
         }
         @media (max-width: 700px) {
-            .ihp-hero { padding: 32px 0 68px; }
+            .ihp .container { width: min(1200px, 92%); }
+            .ihp-hero { padding: 28px 0 64px; }
             .ihp-hero::after { display: none; }
+            .ihp-badge { font-size: 10px; padding: 6px 12px; margin-bottom: 14px; }
+            .ihp-hero h1 { font-size: clamp(1.6rem, 7vw, 2.1rem); }
+            .ihp-hero p.lead { font-size: .95rem; line-height: 1.7; }
             .ihp-hero-meta { gap: 8px; margin-top: 18px; }
-            .ihp-meta { font-size: 11.5px; padding: 7px 12px; }
-            .ihp-stats { margin-top: -40px; }
-            .ihp-grid { grid-template-columns: 1fr; }
-            .ihp-toolbar { padding: 16px; }
+            .ihp-meta { font-size: 11px; padding: 7px 11px; max-width: 100%; }
+            .ihp-stats { margin-top: -38px; }
+            .ihp-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .ihp-main { padding: 44px 0 48px; }
+            .ihp-grid { grid-template-columns: 1fr; gap: 16px; }
+
+            .ihp-toolbar { padding: 14px; gap: 10px; }
             /* 16px mencegah Safari iOS meng-zoom otomatis saat field difokus. */
-            .ihp-input { font-size: 16px; }
-            .ihp-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
-            .ihp-chips::-webkit-scrollbar { display: none; }
-            .ihp-chip, .ihp-count { white-space: nowrap; flex: none; }
-            .ihp-count { margin-left: 0; width: auto; }
-            .ihp-ticker { padding: 11px 14px; gap: 10px; }
-            .ihp-cta-box { padding: 30px 22px; }
+            .ihp-input, .ihp-select { font-size: 16px; }
+            .ihp-cat-mobile { display: block; }
+            .ihp-chips { display: none; }
+            .ihp-count-mobile { display: block; font-size: 11.5px; color: var(--muted); }
+            .ihp-count-mobile b { color: var(--green); }
+
+            .ihp-ticker { flex-direction: column; align-items: stretch; padding: 11px 14px; gap: 4px; }
+            .ihp-ticker marquee { width: 100%; }
+
+            .ihp-history { padding: 0 0 28px; }
+            .ihp-history-head { gap: 12px; }
+            .ihp-history-count { width: 100%; justify-content: center; }
+
+            .ihp-cta { padding: 48px 0; }
+            .ihp-cta-box { padding: 30px 22px; border-radius: 24px; }
             .ihp-cta-box h2 { font-size: 21px; }
             .ihp-cta-actions { width: 100%; }
             .ihp-cta-actions .ihp-btn { flex: 1 1 auto; justify-content: center; }
         }
         @media (max-width: 520px) {
-            .ihp-stats-grid { grid-template-columns: 1fr; }
-            .ihp-stat { border-left: 0; border-bottom: 1px solid var(--line); padding: 18px 16px; gap: 12px; }
-            .ihp-stat .ic { width: 40px; height: 40px; font-size: 16px; }
-            .ihp-stat b { font-size: 22px; }
-            .ihp-stat:last-child { border-bottom: 0; }
-            .ihp-panel { padding: 22px; }
+            /* Statistik tetap 2×2 agar tidak terlalu panjang ke bawah. */
+            .ihp-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .ihp-stat { padding: 16px 14px; gap: 10px; }
+            .ihp-stat .ic { width: 38px; height: 38px; font-size: 15px; border-radius: 12px; }
+            .ihp-stat b { font-size: 20px; }
+            .ihp-stat span { font-size: 10.5px; line-height: 1.3; }
+
+            .ihp-panel { padding: 20px; border-radius: 22px; }
+            .ihp-panel-top h2 { font-size: 18px; }
+            .ihp-tl-body b { font-size: 14px; }
+            .ihp-tl-body span { font-size: 12px; }
+
             .ihp-card { padding: 18px; }
             .ihp-card-top { flex-wrap: wrap; align-items: flex-start; }
             .ihp-pin, .ihp-old { flex: none; }
-            .ihp-cta { padding: 48px 0; }
+
+            .ihp-empty { padding: 40px 18px; }
+            .ihp-history-head h2 { font-size: clamp(1.35rem, 6vw, 1.65rem); }
+            .ihp-history-head p { font-size: 12px; }
+
+            .ihp-cta { padding: 40px 0; }
             .ihp-cta-box { padding: 26px 18px; }
             .ihp-cta-actions { flex-direction: column; }
             .ihp-cta-actions .ihp-btn { width: 100%; }
@@ -448,12 +485,24 @@
                                     aria-label="Cari info harian">
                             </div>
 
+                            {{-- Filter kategori khusus mobile (chip tetap tampil di desktop). --}}
+                            <select id="ihpCatMobile" class="ihp-select ihp-cat-mobile" aria-label="Filter kategori info">
+                                <option value="all">Semua kategori ({{ $info->count() }})</option>
+                                @foreach ($kategori as $kat)
+                                    <option value="{{ $kat }}">{{ $kat }} ({{ $info->where('kategori', $kat)->count() }})</option>
+                                @endforeach
+                            </select>
+
                             <div class="ihp-chips" id="ihpChips">
                                 <button type="button" class="ihp-chip active" data-cat="all">Semua</button>
                                 @foreach ($kategori as $kat)
                                     <button type="button" class="ihp-chip" data-cat="{{ $kat }}">{{ $kat }}</button>
                                 @endforeach
                                 <span class="ihp-count"><b id="ihpShown">{{ $info->count() }}</b> info</span>
+                            </div>
+
+                            <div class="ihp-count-mobile">
+                                Menampilkan <b id="ihpShownMobile">{{ $info->count() }}</b> dari {{ $info->count() }} info
                             </div>
                         </div>
 
@@ -595,7 +644,9 @@
             const cards = Array.from(document.querySelectorAll('#ihpGrid .ihp-card'));
             const chips = document.querySelectorAll('#ihpChips .ihp-chip');
             const search = document.getElementById('ihpSearch');
+            const catMobile = document.getElementById('ihpCatMobile');
             const shown = document.getElementById('ihpShown');
+            const shownMobile = document.getElementById('ihpShownMobile');
             const empty = document.getElementById('ihpEmpty');
             let activeCat = 'all';
 
@@ -612,6 +663,7 @@
                 });
 
                 if (shown) shown.textContent = visible;
+                if (shownMobile) shownMobile.textContent = visible;
                 if (empty) empty.classList.toggle('ihp-hide', visible !== 0);
             }
 
@@ -620,9 +672,18 @@
                     chips.forEach(c => c.classList.remove('active'));
                     chip.classList.add('active');
                     activeCat = chip.dataset.cat;
+                    if (catMobile) catMobile.value = activeCat;
                     applyFilter();
                 });
             });
+
+            if (catMobile) {
+                catMobile.addEventListener('change', () => {
+                    activeCat = catMobile.value;
+                    chips.forEach(c => c.classList.toggle('active', c.dataset.cat === activeCat));
+                    applyFilter();
+                });
+            }
 
             search?.addEventListener('input', applyFilter);
 

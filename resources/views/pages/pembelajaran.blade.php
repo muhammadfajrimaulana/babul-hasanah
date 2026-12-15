@@ -67,25 +67,6 @@
         ];
     }
 
-    // ==== JENJANG & PROGRAM ====
-    $jenjangEyebrow = $kv('pembelajaran_jenjang_eyebrow');
-    $jenjangHeading = $kv('pembelajaran_jenjang_heading');
-    $jenjangDesc = $kv('pembelajaran_jenjang_desc');
-
-    $diniyahTitle = $kv('pembelajaran_diniyah_title');
-    $diniyahNote = $kv('pembelajaran_diniyah_note');
-    $jalurDiniyah = [];
-    foreach ($baris('pembelajaran_diniyah', '', 3) as $row) {
-        $jalurDiniyah[] = [$row[0], $row[1] ?? '', $row[2] ?? ''];
-    }
-
-    $madrasahTitle = $kv('pembelajaran_madrasah_title');
-    $madrasahNote = $kv('pembelajaran_madrasah_note');
-    $jalurMadrasah = [];
-    foreach ($baris('pembelajaran_madrasah', '', 3) as $row) {
-        $jalurMadrasah[] = [$row[0], $row[1] ?? '', $row[2] ?? ''];
-    }
-
     // ==== METODE ====
     $metodeEyebrow = $kv('pembelajaran_metode_eyebrow');
     $metodeHeading = $kv('pembelajaran_metode_heading');
@@ -186,23 +167,7 @@
     .kitab { display: flex; flex-wrap: wrap; gap: 10px; }
     .kitab span { font-weight: 600; font-size: .98rem; color: var(--g800); background: #dcfce7; padding: 9px 18px; border-radius: 999px; }
 
-    /* ====== 3. Jenjang ====== */
-    .lane { margin-bottom: 56px; }
-    .lane:last-child { margin-bottom: 0; }
-    .lane-title { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; font-size: 1.4rem; color: var(--g800); }
-    .lane-title i { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #dcfce7; color: var(--g700); }
-    .lane.madrasah .lane-title i { background: var(--gold-soft); color: var(--gold-text); }
-    .lane-note { margin: 0 0 22px 58px; color: var(--muted); }
-    .jj-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-    .jj-card { background: #fff; border-radius: 22px; border: 1px solid rgba(6,78,59,.12); padding: 26px 24px; box-shadow: 0 10px 26px -16px rgba(6,78,59,.3); transition: transform .3s ease, box-shadow .3s ease; }
-    .jj-card:hover { transform: translateY(-5px); box-shadow: 0 22px 40px -18px rgba(6,78,59,.4); }
-    .jj-code { display: inline-block; font-weight: 800; font-size: 1.05rem; color: #fff; background: linear-gradient(135deg, var(--g800), var(--g600)); padding: 8px 16px; border-radius: 12px; margin-bottom: 16px; }
-    .lane.madrasah .jj-code { background: linear-gradient(135deg, #8a560d, #c98a2b); }
-    .jj-card h4 { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.4; color: var(--g800); }
-    .jj-card p { margin: 0; color: var(--muted); line-height: 1.75; }
-    .lane.madrasah .jj-grid { grid-template-columns: repeat(2, 1fr); }
-
-    /* ====== 4. Metode ====== */
+    /* ====== 3. Metode ====== */
     .metode { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
     .metode-item { position: relative; overflow: hidden; background: #fff; border-radius: 24px; padding: 32px 26px 28px; border: 1px solid rgba(6,78,59,.12); box-shadow: 0 12px 30px -18px rgba(6,78,59,.3); transition: transform .3s ease, box-shadow .3s ease; }
     .metode-item:hover { transform: translateY(-5px); box-shadow: 0 24px 44px -18px rgba(6,78,59,.4); }
@@ -236,8 +201,8 @@
     .sj-rv.in { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) {
         .sj-rv { opacity: 1 !important; transform: none !important; transition: none !important; }
-        .sj-l3, .jj-card, .metode-item { transition: none; }
-        .sj-l3:hover, .jj-card:hover, .metode-item:hover { transform: none; }
+        .sj-l3, .metode-item { transition: none; }
+        .sj-l3:hover, .metode-item:hover { transform: none; }
     }
 
     /* ====== Responsif ====== */
@@ -249,27 +214,24 @@
         .kj-tabs { flex-direction: row; flex-wrap: wrap; }
         .kj-tab { border-left: 0; border-bottom: 3px solid transparent; padding: 10px 14px; border-radius: 12px; }
         .kj-tab[aria-selected="true"] { border-bottom-color: var(--gold); }
-        .jj-grid, .lane.madrasah .jj-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 768px) {
         .sj-sec { padding: 48px 0; }
         .sj-hero { padding: 32px 0 48px; }
         .kj-panel { padding: 30px 24px; }
-        .lane-note { margin-left: 0; }
         .pd-doc { border-radius: 18px; }
     }
     @media (max-width: 560px) {
         .sj-nav a { padding: 7px 12px; font-size: .8rem; }
-        .metode, .jj-grid, .lane.madrasah .jj-grid { grid-template-columns: 1fr; }
+        .metode { grid-template-columns: 1fr; }
         .kj-tab { white-space: normal; text-align: left; min-width: 0; }
         .kj-tab i { flex: none; }
         .kj-panel { padding: 24px 20px; }
         .kj-panel h3 { font-size: 1.4rem; }
         .sj-l3 { padding: 26px 20px; }
-        .jj-card { padding: 22px 18px; }
         .metode-item { padding: 24px 20px; }
         .metode-item .no { font-size: 2.8rem; }
-        .sj-l3 h3, .sj-l3 p, .kj-panel h3, .kj-panel p, .jj-card h4, .jj-card p,
+        .sj-l3 h3, .sj-l3 p, .kj-panel h3, .kj-panel p,
         .metode-item h3, .metode-item p, .sj-head h2, .sj-head p { overflow-wrap: anywhere; }
         .sj-cta { padding: 30px 22px; border-radius: 22px; }
         .sj-cta h2 { font-size: 20px; }
@@ -299,9 +261,6 @@
                     @endif
                     @if ($visible['kajian'] ?? true)
                         <a href="#kajian"><i class="fa-solid fa-book-open-reader"></i> Kajian</a>
-                    @endif
-                    @if ($visible['jenjang'] ?? true)
-                        <a href="#jenjang"><i class="fa-solid fa-graduation-cap"></i> Jenjang</a>
                     @endif
                     @if ($visible['metode'] ?? true)
                         <a href="#metode"><i class="fa-solid fa-chalkboard-user"></i> Metode</a>
@@ -379,50 +338,9 @@
         </section>
     @endif
 
-    {{-- ============ 3. JENJANG PENDIDIKAN ============ --}}
-    @if ($visible['jenjang'] ?? true)
-        <section class="sj-sec" id="jenjang" style="order: {{ $order['jenjang'] ?? 3 }}">
-            <div class="sj-wrap">
-                <div class="sj-head">
-                    <div class="sj-eyebrow">{{ $jenjangEyebrow }}</div>
-                    <h2>{{ $jenjangHeading }}</h2>
-                    <p>{{ $jenjangDesc }}</p>
-                </div>
-
-                <div class="lane">
-                    <h3 class="lane-title"><i class="fa-solid fa-kaaba"></i> {{ $diniyahTitle }}</h3>
-                    <p class="lane-note">{{ $diniyahNote }}</p>
-                    <div class="jj-grid">
-                        @foreach ($jalurDiniyah as $j)
-                            <article class="jj-card sj-rv">
-                                <span class="jj-code">{{ $j[0] }}</span>
-                                <h4>{{ $j[1] }}</h4>
-                                <p>{{ $j[2] }}</p>
-                            </article>
-                        @endforeach
-                    </div>
-                </div>
-
-                <div class="lane madrasah">
-                    <h3 class="lane-title"><i class="fa-solid fa-school"></i> {{ $madrasahTitle }}</h3>
-                    <p class="lane-note">{{ $madrasahNote }}</p>
-                    <div class="jj-grid">
-                        @foreach ($jalurMadrasah as $j)
-                            <article class="jj-card sj-rv">
-                                <span class="jj-code">{{ $j[0] }}</span>
-                                <h4>{{ $j[1] }}</h4>
-                                <p>{{ $j[2] }}</p>
-                            </article>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </section>
-    @endif
-
-    {{-- ============ 4. METODE ============ --}}
+    {{-- ============ 3. METODE ============ --}}
     @if ($visible['metode'] ?? true)
-        <section class="sj-sec alt" id="metode" style="order: {{ $order['metode'] ?? 4 }}">
+        <section class="sj-sec" id="metode" style="order: {{ $order['metode'] ?? 3 }}">
             <div class="sj-wrap">
                 <div class="sj-head">
                     <div class="sj-eyebrow">{{ $metodeEyebrow }}</div>
@@ -445,7 +363,7 @@
 
     {{-- ============ CTA ============ --}}
     @if ($visible['cta'] ?? true)
-        <section class="sj-sec cta-sec" style="order: {{ $order['cta'] ?? 6 }}">
+        <section class="sj-sec cta-sec" style="order: {{ $order['cta'] ?? 4 }}">
             <div class="sj-wrap">
                 <div class="sj-cta">
                     <div>

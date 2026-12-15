@@ -6,7 +6,7 @@
             <div>
                 <h2 class="text-2xl font-black text-slate-900">Pengumuman</h2>
                 <p class="text-xs text-slate-500">
-                    Hanya pengumuman untuk jenjang anak Anda dan pengumuman yayasan yang ditampilkan di sini.
+                    Pengumuman untuk jenjang anak Anda, pengumuman yayasan, serta pengumuman khusus wali santri ditampilkan di sini.
                 </p>
             </div>
 
@@ -32,6 +32,11 @@
                         <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-700">
                             <i class="fa-solid fa-layer-group"></i> {{ $item->labelTarget() }}
                         </span>
+                        @if ($item->untukPenerima('wali') && ! $item->untukPenerima('alumni'))
+                            <span class="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-sky-700">
+                                <i class="fa-solid fa-user-group"></i> Untuk Wali Santri
+                            </span>
+                        @endif
                         <span class="text-[10px] font-semibold text-slate-400">{{ $item->tanggal?->translatedFormat('d F Y') }}</span>
                         @if ($item->pembuat)
                             <span class="text-[10px] text-slate-400">· {{ $item->pembuat->name }}</span>

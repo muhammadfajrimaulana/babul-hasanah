@@ -92,6 +92,7 @@ class AlumniPortalController extends Controller
             'dokumen' => $santri?->dokumen->keyBy('jenis') ?? collect(),
             'pengumuman' => Pengumuman::query()
                 ->untukJenjang($alumni->jenjang)
+                ->untukPenerima('alumni')
                 ->orderByDesc('tanggal')
                 ->limit(5)
                 ->get(),
@@ -335,6 +336,7 @@ class AlumniPortalController extends Controller
             'alumni' => $alumni,
             'pengumuman' => Pengumuman::query()
                 ->untukJenjang($alumni->jenjang)
+                ->untukPenerima('alumni')
                 ->orderByDesc('tanggal')
                 ->paginate(12),
         ]);

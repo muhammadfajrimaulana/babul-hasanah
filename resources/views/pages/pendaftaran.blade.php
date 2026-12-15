@@ -7,7 +7,7 @@
         $labelCls = 'block text-xs font-bold text-slate-700 mb-1.5';
         $inputCls = 'w-full rounded-xl border border-slate-300 px-4 py-3 text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition outline-none';
         $errorCls = 'text-[11px] text-rose-600 mt-1';
-        $jenjangList = \App\Http\Controllers\Public\PendaftaranOnlineController::JENJANG;
+        $jenjangList = \App\Http\Controllers\Public\PendaftaranOnlineController::pilihanJenjang();
     @endphp
 
     <div class="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/20 to-slate-100 py-12 px-4 sm:px-6 lg:px-8">

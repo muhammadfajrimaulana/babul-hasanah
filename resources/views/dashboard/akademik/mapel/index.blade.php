@@ -28,7 +28,6 @@
             @endif
         </div>
 
-        @include('dashboard.akademik._tabs')
 
         @include('dashboard.akademik._peringatan-jenjang')
 

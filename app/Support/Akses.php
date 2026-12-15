@@ -53,7 +53,8 @@ class Akses
         'prestasi.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'jenjang.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'akademik.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
-        'pembinaan.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
+        // Menu Pembinaan tidak ditampilkan di portal Admin Jenjang.
+        'pembinaan.lihat' => ['super_admin', 'pengurus', 'pembina'],
         'izin.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'pengumuman.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'kelas.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
@@ -62,28 +63,31 @@ class Akses
         'jenjang.ubah' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'pendaftaran.ubah' => ['super_admin', 'admin', 'pembina'],
         'santri.ubah' => ['super_admin', 'admin', 'pembina'],
+        'santri.tambah' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'santri.arsip' => ['super_admin', 'admin'],
-        'alumni.ubah' => ['super_admin', 'admin', 'pembina'],
+        'alumni.ubah' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'prestasi.ubah' => ['super_admin', 'admin', 'pembina'],
         'pengajuan.ubah' => ['super_admin', 'admin'],
         'legalisir.ubah' => ['super_admin', 'admin'],
         'akademik.ubah' => ['super_admin', 'admin'],
         'akademik.terbit' => ['super_admin', 'admin'],
         'akademik.mapel' => ['super_admin', 'admin'],
-        'pembinaan.ubah' => ['super_admin', 'admin', 'pembina'],
+        // Tugas harian boleh dikelola admin jenjang, pengurus, dan pembina.
+        'tugas.ubah' => ['super_admin', 'admin', 'pengurus', 'pembina'],
+        'pembinaan.ubah' => ['super_admin', 'pembina'],
         'izin.verifikasi' => ['super_admin', 'admin', 'pembina'],
         'pengumuman.ubah' => ['super_admin', 'admin', 'pengurus', 'pembina'],
         'kelas.ubah' => ['super_admin', 'admin'],
         'guru.ubah' => ['super_admin', 'admin'],
 
         // Konten website.
-        'berita' => ['super_admin', 'admin', 'pembina'],
-        'galeri' => ['super_admin', 'admin', 'pembina'],
+        'berita' => ['super_admin', 'admin', 'pengurus', 'pembina'],
+        'galeri' => ['super_admin', 'admin', 'pengurus', 'pembina'],
 
         // Institusional.
         'konten' => ['super_admin', 'pembina'],
         'struktur' => ['super_admin', 'pembina'],
-        'info' => ['super_admin', 'pembina'],
+        'info' => ['super_admin', 'pengurus', 'pembina'],
 
         // Pengguna & sistem. `pengguna` = kelola akun, `pengguna.lihat` = baca daftar.
         'pengguna.lihat' => ['super_admin', 'pembina'],

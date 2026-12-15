@@ -10,6 +10,7 @@ use App\Support\Akses;
 use App\Support\CatatanAktivitas;
 use App\Support\Jenjang;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -28,6 +29,7 @@ class JadwalController extends Controller
         }
 
         $user = $request->user();
+        $daftarJenjang = $this->daftarJenjang($user);
         $slugAdmin = Akses::jenjangSlug($user);
         $jenjang = $slugAdmin
             ?: Jenjang::normalisasi($request->query('jenjang'));
@@ -63,6 +65,19 @@ class JadwalController extends Controller
             ])
             ->values();
 
+        $kelasPerJenjang = $this->petaKelas(
+            $user,
+            collect($daftarJenjang)->pluck('slug')->filter()->values()->all(),
+            $tahun
+        );
+
+        // Kelas yang sedang difilter tetap ditampilkan walau sudah tidak
+        // terdaftar di master/santri agar hasil filter tidak kosong diam-diam.
+        if ($kelas && $jenjang && isset($kelasPerJenjang[$jenjang]) && ! in_array($kelas, $kelasPerJenjang[$jenjang], true)) {
+            $kelasPerJenjang[$jenjang][] = $kelas;
+            usort($kelasPerJenjang[$jenjang], 'strnatcasecmp');
+        }
+
         return view('dashboard.akademik.jadwal.index', [
             'jadwal' => $jadwal,
             'filter' => [
@@ -71,26 +86,29 @@ class JadwalController extends Controller
                 'tahun' => $tahun,
                 'semester' => $semester,
             ],
-            'daftarJenjang' => $this->daftarJenjang($user),
-            'daftarKelas' => Akademik::daftarKelas($user, $jenjang),
+            'daftarJenjang' => $daftarJenjang,
+            'kelasPerJenjang' => $kelasPerJenjang,
+            'daftarGuru' => $this->daftarGuru(),
             'bisaUbah' => $this->bisaUbah($user),
         ]);
     }
 
     public function create(Request $request)
     {
-        abort_unless($this->bisaUbah($request->user()), 403);
-        $this->pastikanAdminBergenjang($request->user());
+        $user = $request->user();
+        abort_unless($this->bisaUbah($user), 403);
+        $this->pastikanAdminBergenjang($user);
 
-        $jenjang = Akses::jenjangSlug($request->user())
+        $daftarJenjang = $this->daftarJenjang($user);
+        $jenjang = Akses::jenjangSlug($user)
             ?: Jenjang::normalisasi($request->query('jenjang'));
 
         return view('dashboard.akademik.jadwal.form', [
             'item' => null,
             'jenjang' => $jenjang,
-            'daftarJenjang' => $this->daftarJenjang($request->user()),
-            'daftarKelas' => Akademik::daftarKelas($request->user(), $jenjang),
-            'daftarMapel' => $this->daftarMapel($request->user(), $jenjang),
+            'daftarJenjang' => $daftarJenjang,
+            'kelasPerTahun' => $this->petaKelasSemuaTahun($user, $daftarJenjang),
+            'daftarMapel' => $this->daftarMapel($user, $jenjang),
             'daftarGuru' => $this->daftarGuru(),
             'hari' => JadwalPelajaran::HARI,
         ]);
@@ -118,15 +136,28 @@ class JadwalController extends Controller
 
     public function edit(Request $request, JadwalPelajaran $jadwal)
     {
-        abort_unless($this->bisaUbah($request->user()), 403);
-        $this->pastikanAkses($request->user(), $jadwal);
+        $user = $request->user();
+        abort_unless($this->bisaUbah($user), 403);
+        $this->pastikanAkses($user, $jadwal);
+
+        $daftarJenjang = $this->daftarJenjang($user);
+        $kelasPerTahun = $this->petaKelasSemuaTahun($user, $daftarJenjang);
+        $tahunJadwal = (string) $jadwal->tahun_ajaran;
+
+        if ($tahunJadwal !== '' && ! array_key_exists($tahunJadwal, $kelasPerTahun)) {
+            $kelasPerTahun[$tahunJadwal] = $this->petaKelas(
+                $user,
+                collect($daftarJenjang)->pluck('slug')->filter()->values()->all(),
+                $tahunJadwal
+            );
+        }
 
         return view('dashboard.akademik.jadwal.form', [
             'item' => $jadwal,
             'jenjang' => $jadwal->jenjang,
-            'daftarJenjang' => $this->daftarJenjang($request->user()),
-            'daftarKelas' => Akademik::daftarKelas($request->user(), $jadwal->jenjang),
-            'daftarMapel' => $this->daftarMapel($request->user(), $jadwal->jenjang),
+            'daftarJenjang' => $daftarJenjang,
+            'kelasPerTahun' => $kelasPerTahun,
+            'daftarMapel' => $this->daftarMapel($user, $jadwal->jenjang),
             'daftarGuru' => $this->daftarGuru(),
             'hari' => JadwalPelajaran::HARI,
         ]);
@@ -173,7 +204,7 @@ class JadwalController extends Controller
     private function siap(): bool
     {
         try {
-            return \Illuminate\Support\Facades\Schema::hasTable('jadwal_pelajaran');
+            return Schema::hasTable('jadwal_pelajaran');
         } catch (\Throwable $e) {
             return false;
         }
@@ -249,6 +280,28 @@ class JadwalController extends Controller
             ->exists();
 
         abort_unless($mapelOk, 403, 'Mata pelajaran ini di luar jenjang yang Anda tangani.');
+
+        // Kelas harus ada pada peta kelas jenjang + tahun ajaran tersebut
+        // (master kelas, kelas santri, atau kelas jadwal yang sudah ada).
+        $kelasDipilih = trim((string) $data['kelas']);
+        $petaValid = $this->petaKelas($user, [$jenjang], (string) $data['tahun_ajaran']);
+        $daftarValid = array_map('trim', $petaValid[$jenjang] ?? []);
+
+        if ($jadwal) {
+            $kelasLama = trim((string) $jadwal->kelas);
+
+            if ($kelasLama !== '') {
+                $daftarValid[] = $kelasLama;
+            }
+        }
+
+        if ($kelasDipilih !== '' && ! in_array($kelasDipilih, $daftarValid, true)) {
+            throw ValidationException::withMessages([
+                'kelas' => 'Kelas '.$kelasDipilih.' belum terdaftar di jenjang '.Jenjang::label($jenjang)
+                    .' untuk tahun ajaran '.$data['tahun_ajaran']
+                    .'. Tambahkan kelas di halaman Transkrip Nilai atau pilih kelas yang tersedia.',
+            ]);
+        }
 
         return [
             'jenjang' => $jenjang,
@@ -353,5 +406,59 @@ class JadwalController extends Controller
     private function daftarGuru()
     {
         return Guru::query()->where('aktif', true)->orderBy('nama')->get(['id', 'nama']);
+    }
+
+    /**
+     * Peta kelas per jenjang untuk periode tertentu: gabungan peta kelas
+     * akademik (master kelas + kelas santri) dan kelas yang sudah dipakai
+     * jadwal pada periode tersebut.
+     *
+     * @param  array<int, string>  $slugJenjang
+     * @return array<string, array<int, string>>
+     */
+    private function petaKelas($user, array $slugJenjang, string $tahun): array
+    {
+        $peta = Akademik::petaKelas($user, $slugJenjang, $tahun);
+
+        if ($this->siap()) {
+            $kelasJadwal = JadwalPelajaran::query()
+                ->whereIn('jenjang', $slugJenjang)
+                ->where('tahun_ajaran', $tahun)
+                ->whereNotNull('kelas')
+                ->where('kelas', '!=', '')
+                ->get(['jenjang', 'kelas']);
+
+            foreach ($kelasJadwal as $row) {
+                $slug = (string) $row->jenjang;
+                $nama = trim((string) $row->kelas);
+
+                if ($nama !== '' && isset($peta[$slug])) {
+                    $peta[$slug][] = $nama;
+                }
+            }
+        }
+
+        foreach ($peta as $slug => $daftar) {
+            $peta[$slug] = array_values(array_unique($daftar));
+            usort($peta[$slug], 'strnatcasecmp');
+        }
+
+        return $peta;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $daftarJenjang
+     * @return array<string, array<string, array<int, string>>>
+     */
+    private function petaKelasSemuaTahun($user, array $daftarJenjang): array
+    {
+        $slugs = collect($daftarJenjang)->pluck('slug')->filter()->values()->all();
+        $hasil = [];
+
+        foreach (Akademik::tahunAjaranPilihan() as $tahun) {
+            $hasil[$tahun] = $this->petaKelas($user, $slugs, $tahun);
+        }
+
+        return $hasil;
     }
 }

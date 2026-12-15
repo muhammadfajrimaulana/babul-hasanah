@@ -65,22 +65,41 @@
     .nw-ticker-text {
         font-size: 12.5px; color: #eaf5ef; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .nw-ticker-text b { color: var(--emerald); font-weight: 700; margin-right: 6px; }
+    .nw-ticker-text b { color: var(--emerald); font-weight: 700; font-size: 11.5px; margin-right: 6px; }
     .nw-date { color: #b9d0c4; font-size: 11.5px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
     .nw-date i { color: var(--gold-light); }
 
     /* ===== Body & filter ===== */
     .nw-body { padding: 64px 0; }
-    .nw-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 26px; }
-    .nw-chip {
-        display: inline-flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12px;
-        font-weight: 500; color: var(--muted); background: #fff; border: 1px solid var(--line);
-        border-radius: 999px; padding: 8px 16px; text-decoration: none;
-        transition: color .2s ease, border-color .2s ease, background .2s ease, transform .2s ease;
+
+    /* Filter ringkas: pencarian + dropdown kategori. */
+    .nw-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 26px; }
+    .nw-search { position: relative; flex: 1 1 260px; min-width: 0; }
+    .nw-search i {
+        position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+        font-size: 12px; color: var(--muted); pointer-events: none;
     }
-    .nw-chip b { font-size: 10.5px; font-weight: 700; opacity: .75; }
-    .nw-chip:hover { border-color: var(--green); color: var(--green); transform: translateY(-1px); }
-    .nw-chip.active { background: var(--green); border-color: var(--green); color: #fff; }
+    .nw-search input, .nw-select {
+        font-family: inherit; font-size: 12.5px; color: var(--ink); background: #fff;
+        border: 1px solid var(--line); border-radius: 999px; padding: 11px 16px; outline: none;
+        transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .nw-search input { width: 100%; padding-left: 38px; }
+    .nw-search input::placeholder { color: #9aa8a0; }
+    .nw-select { flex: 0 1 240px; min-width: 0; cursor: pointer; padding-right: 34px; font-size: 11.5px; }
+    .nw-search input:focus, .nw-select:focus {
+        border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(16, 122, 87, .12);
+    }
+    .nw-submit, .nw-reset {
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: none;
+        min-height: 46px; padding: 0 18px; border-radius: 999px; font-family: inherit;
+        font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer;
+        transition: background .2s ease, border-color .2s ease, color .2s ease;
+    }
+    .nw-submit { background: var(--green); border: 1px solid var(--green); color: #fff; }
+    .nw-submit:hover { background: var(--emerald-d); border-color: var(--emerald-d); }
+    .nw-reset { background: #fff; border: 1px solid var(--line); color: var(--muted); }
+    .nw-reset:hover { border-color: var(--green); color: var(--green); }
 
     /* ===== Layout ===== */
     .nw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; align-items: start; }
@@ -107,8 +126,8 @@
     .nw-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
     .nw-cat {
-        display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700;
-        letter-spacing: .1em; text-transform: uppercase; color: var(--gold);
+        display: inline-flex; align-items: center; gap: 7px; font-size: 9.5px; font-weight: 700;
+        letter-spacing: .08em; text-transform: uppercase; color: var(--gold);
     }
     .nw-cat::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     [data-kat="Kegiatan"] .nw-cat { color: var(--emerald-d); }
@@ -177,7 +196,7 @@
 
     .nw-kat-item {
         display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none;
-        padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; color: var(--ink);
+        padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 11.5px; color: var(--ink);
         transition: color .2s ease;
     }
     .nw-kat-item:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -224,6 +243,12 @@
         font-size: 12.5px; font-weight: 600; padding: 11px 20px; border-radius: 999px; text-decoration: none;
     }
 
+    /* ===== Pagination ===== */
+    .nw-pagination { margin-top: 32px; }
+    .nw-pagination a, .nw-pagination span[aria-current] {
+        min-width: 42px; min-height: 42px; display: inline-flex; align-items: center; justify-content: center;
+    }
+
     @media (max-width: 1024px) {
         .nw-grid { grid-template-columns: 1fr; }
         .nw-side { position: static; }
@@ -235,20 +260,33 @@
         .nw-hero-meta { gap: 8px; }
         .nw-meta-chip { font-size: 11.5px; padding: 7px 12px; }
         .nw-body { padding: 32px 0 56px; }
-        /* Filter dibuat satu baris yang bisa digeser, seperti halaman Alumni/Prestasi. */
-        .nw-filter { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; margin-inline: -5%; padding-inline: 5%; scrollbar-width: none; }
-        .nw-filter::-webkit-scrollbar { display: none; }
-        .nw-chip { white-space: nowrap; flex: none; }
+        .nw-ticker { flex-direction: column; align-items: stretch; gap: 10px; }
+        .nw-ticker-left { width: 100%; }
+        .nw-ticker-text { white-space: normal; overflow-wrap: anywhere; }
+        .nw-date {
+            width: 100%; min-height: 42px; justify-content: space-between; padding: 0 14px;
+            background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16);
+            border-radius: 999px;
+        }
+        .nw-tools { gap: 8px; }
+        .nw-search, .nw-select { flex: 1 1 100%; width: 100%; }
+        .nw-search input, .nw-select { height: 46px; }
+        .nw-submit, .nw-reset { flex: 1 1 0; width: auto; }
         .nw-main, .nw-feature, .nw-index { grid-template-columns: 1fr; }
         .nw-feature .nw-img { min-height: 210px; }
         .nw-feature-body { padding: 22px; }
         .nw-feature .nw-h { font-size: 19px; }
-        .nw-ticker-text { white-space: normal; overflow-wrap: anywhere; }
+        .nw-sec-head { gap: 8px; }
+        .nw-sec-note { width: 100%; }
+        .nw-cta .nw-cta-btn { min-height: 46px; }
+        .nw-empty a { min-height: 44px; }
     }
     @media (max-width: 480px) {
         .nw-ticker { padding: 10px 12px; }
+        .nw-date { min-height: 40px; font-size: 11px; }
         .nw-foot { gap: 10px; }
         .nw-feature-body { padding: 18px; }
+        .nw-submit, .nw-reset { font-size: 12px; }
     }
 </style>
 
@@ -261,7 +299,7 @@
 
         <div class="nw-hero-meta">
             <span class="nw-meta-chip"><i class="fa-regular fa-newspaper"></i> <b>{{ $totalBerita }}</b> berita terbit</span>
-            <span class="nw-meta-chip"><i class="fa-solid fa-tags"></i> <b>{{ $perKategori->count() }}</b> kategori</span>
+            <span class="nw-meta-chip"><i class="fa-solid fa-tags"></i> <b>{{ $kategoriPilihan->count() }}</b> kategori</span>
             <span class="nw-meta-chip"><i class="fa-regular fa-calendar-days"></i> {{ $tanggal }}</span>
         </div>
 
@@ -278,7 +316,7 @@
             </div>
             @if ($headline)
                 <a href="{{ route('berita.show', $headline) }}" class="nw-date" style="text-decoration:none">
-                    <i class="fa-solid fa-arrow-right"></i> Baca selengkapnya
+                    Baca selengkapnya <i class="fa-solid fa-arrow-right"></i>
                 </a>
             @endif
         </div>
@@ -290,25 +328,55 @@
     <div class="site-container">
 
         @if ($perKategori->isNotEmpty())
-            <nav class="nw-filter" aria-label="Filter kategori berita">
-                <a href="{{ route('berita.index') }}" class="nw-chip {{ $kategori ? '' : 'active' }}">
-                    Semua <b>{{ $totalBerita }}</b>
-                </a>
-                @foreach ($perKategori as $nama => $jml)
-                    <a href="{{ route('berita.index', ['kategori' => $nama]) }}"
-                       class="nw-chip {{ $kategori === $nama ? 'active' : '' }}">
-                        {{ $nama }} <b>{{ $jml }}</b>
+            <form method="GET" action="{{ route('berita.index') }}" class="nw-tools">
+                <label class="nw-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" name="q" value="{{ $cari }}"
+                        placeholder="Cari judul atau ringkasan berita..." aria-label="Cari berita">
+                </label>
+
+                <select name="kategori" class="nw-select" aria-label="Filter kategori berita"
+                    onchange="this.form.submit()">
+                    <option value="">Semua kategori ({{ $totalBerita }})</option>
+                    @foreach ($kategoriPilihan as $nama)
+                        <option value="{{ $nama }}" @selected($kategori === $nama)>
+                            {{ $nama }} ({{ $perKategori[$nama] ?? 0 }})
+                        </option>
+                    @endforeach
+                </select>
+
+                <button type="submit" class="nw-submit">
+                    <i class="fa-solid fa-magnifying-glass"></i> Cari
+                </button>
+
+                @if ($cari !== '' || $kategori)
+                    <a href="{{ route('berita.index') }}" class="nw-reset">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
                     </a>
-                @endforeach
-            </nav>
+                @endif
+            </form>
         @endif
 
         @if (!$headline)
             <div class="nw-empty">
                 <i class="fa-regular fa-newspaper"></i>
-                <h3>{{ $kategori ? 'Belum ada berita pada kategori ' . $kategori : 'Belum ada berita yang dipublikasikan' }}</h3>
-                <p>Kabar terbaru dari pesantren akan tampil di sini begitu dipublikasikan oleh admin.</p>
-                @if ($kategori)
+                <h3>
+                    @if ($cari !== '')
+                        Tidak ada berita yang cocok dengan pencarian “{{ $cari }}”
+                    @elseif ($kategori)
+                        Belum ada berita pada kategori {{ $kategori }}
+                    @else
+                        Belum ada berita yang dipublikasikan
+                    @endif
+                </h3>
+                <p>
+                    @if ($cari !== '' || $kategori)
+                        Coba kata kunci lain atau kembali ke semua berita.
+                    @else
+                        Kabar terbaru dari pesantren akan tampil di sini begitu dipublikasikan oleh admin.
+                    @endif
+                </p>
+                @if ($cari !== '' || $kategori)
                     <a href="{{ route('berita.index') }}"><i class="fa-solid fa-arrow-left"></i> Lihat semua berita</a>
                 @endif
             </div>
@@ -433,7 +501,7 @@
                 @endforeach
             </div>
 
-            <div style="margin-top:32px">{{ $indeks->links() }}</div>
+            <div class="nw-pagination">{{ $indeks->links() }}</div>
         @endif
         @endif
 

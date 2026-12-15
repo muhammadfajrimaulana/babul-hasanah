@@ -7,15 +7,12 @@
         'visi_page_nilai',
         'pembelajaran_jalur',
         'pembelajaran_kajian',
-        'pembelajaran_diniyah',
-        'pembelajaran_madrasah',
         'pembelajaran_metode',
     ];
 
     $partsFor = function (string $key): array {
         return match ($key) {
             'pembelajaran_kajian' => ['Nama bidang', 'Keterangan singkat', 'Daftar kitab (pisahkan koma)'],
-            'pembelajaran_diniyah', 'pembelajaran_madrasah' => ['Kode', 'Nama lengkap', 'Deskripsi'],
             default => ['Judul', 'Keterangan'],
         };
     };

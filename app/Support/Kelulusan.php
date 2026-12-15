@@ -202,18 +202,6 @@ class Kelulusan
     /** Label jenjang yang seragam dengan daftar jenjang pada Data Alumni. */
     public static function labelJenjang(?string $jenjang): ?string
     {
-        $slug = Jenjang::normalisasi($jenjang);
-
-        if (! $slug) {
-            return $jenjang;
-        }
-
-        foreach (Alumni::JENJANG as $label) {
-            if (Jenjang::normalisasi($label) === $slug) {
-                return $label;
-            }
-        }
-
         return Jenjang::label($jenjang);
     }
 

@@ -142,22 +142,70 @@
         @enderror
     </div>
 
-    <div>
-        <label for="password" class="{{ $lb }}">
-            Kata sandi {{ $edit ? '(kosongkan jika tidak diubah)' : '*' }}
-        </label>
-        <input id="password" type="password" name="password"
-            class="{{ $errors->has('password') ? $inError : $in }}" autocomplete="new-password"
-            @required(! $edit)>
-        @error('password')
-            <p class="{{ $err }}">{{ $message }}</p>
-        @enderror
-    </div>
+    {{-- Keamanan akun: kata sandi & konfirmasi --}}
+    <div
+        class="sm:col-span-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/50">
+        <div class="mb-3.5 flex items-start gap-2.5">
+            <span
+                class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                <i class="fa-solid fa-shield-halved text-[11px]"></i>
+            </span>
+            <div class="min-w-0">
+                <p class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Keamanan Akun
+                </p>
+                <p class="mt-0.5 text-[10px] leading-relaxed text-slate-400 dark:text-slate-500">
+                    {{ $edit
+                        ? 'Kosongkan kedua kolom bila kata sandi tidak ingin diubah.'
+                        : 'Tentukan kata sandi untuk akun baru. Minimal 8 karakter.' }}
+                </p>
+            </div>
+        </div>
 
-    <div>
-        <label for="password_confirmation" class="{{ $lb }}">Konfirmasi kata sandi</label>
-        <input id="password_confirmation" type="password" name="password_confirmation"
-            class="{{ $in }}" autocomplete="new-password" @required(! $edit)>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label for="password" class="{{ $lb }}">
+                    Kata sandi {{ $edit ? '(opsional)' : '*' }}
+                </label>
+                <div class="relative">
+                    <input id="password" type="password" name="password"
+                        class="{{ $errors->has('password') ? $inError : $in }}" style="padding-right: 2.75rem"
+                        autocomplete="new-password" data-sandi-utama @required(! $edit)>
+                    <button type="button" data-lihat-sandi="password"
+                        class="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 dark:hover:bg-slate-700 dark:hover:text-emerald-400"
+                        aria-label="Tampilkan atau sembunyikan kata sandi" aria-pressed="false">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+                @error('password')
+                    <p class="{{ $err }}">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="password_confirmation" class="{{ $lb }}">Konfirmasi kata sandi</label>
+                <div class="relative">
+                    <input id="password_confirmation" type="password" name="password_confirmation"
+                        class="{{ $in }}" style="padding-right: 2.75rem" autocomplete="new-password"
+                        data-sandi-ulang @required(! $edit)>
+                    <button type="button" data-lihat-sandi="password_confirmation"
+                        class="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 dark:hover:bg-slate-700 dark:hover:text-emerald-400"
+                        aria-label="Tampilkan atau sembunyikan konfirmasi kata sandi" aria-pressed="false">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+                @error('password_confirmation')
+                    <p class="{{ $err }}">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <p id="statusKecocokanSandi"
+                class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 sm:col-span-2"
+                aria-live="polite">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>Minimal 8 karakter, lalu ulangi kata sandi yang sama.</span>
+            </p>
+        </div>
     </div>
 
     <div
@@ -187,3 +235,75 @@
         @endif
     </div>
 </div>
+
+<script>
+    (function () {
+        // Tombol lihat / sembunyikan kata sandi.
+        document.querySelectorAll('[data-lihat-sandi]').forEach(function (tombol) {
+            tombol.addEventListener('click', function () {
+                const input = document.getElementById(tombol.dataset.lihatSandi);
+                if (!input) return;
+
+                const tampil = input.type === 'password';
+                input.type = tampil ? 'text' : 'password';
+                tombol.setAttribute('aria-pressed', tampil ? 'true' : 'false');
+
+                const ikon = tombol.querySelector('i');
+                if (ikon) {
+                    ikon.classList.toggle('fa-eye', !tampil);
+                    ikon.classList.toggle('fa-eye-slash', tampil);
+                }
+            });
+        });
+
+        // Verifikasi langsung: kata sandi dan konfirmasinya harus sama.
+        const utama = document.querySelector('[data-sandi-utama]');
+        const ulang = document.querySelector('[data-sandi-ulang]');
+        const status = document.getElementById('statusKecocokanSandi');
+        if (!utama || !ulang || !status) return;
+
+        const dasar = 'sm:col-span-2 flex items-center gap-1.5 text-[11px] font-bold';
+
+        const pesan = function (warna, ikon, teks) {
+            status.className = dasar + ' ' + warna;
+            status.innerHTML = '<i class="fa-solid ' + ikon + '"></i><span>' + teks + '</span>';
+        };
+
+        const perbarui = function () {
+            ulang.setCustomValidity('');
+
+            if (ulang.value === '') {
+                pesan(
+                    'text-slate-400 dark:text-slate-500',
+                    'fa-circle-info',
+                    'Minimal 8 karakter, lalu ulangi kata sandi yang sama.'
+                );
+                return;
+            }
+
+            const cocok = utama.value === ulang.value;
+            pesan(
+                cocok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
+                cocok ? 'fa-circle-check' : 'fa-circle-xmark',
+                cocok ? 'Kata sandi cocok.' : 'Konfirmasi kata sandi belum cocok.'
+            );
+        };
+
+        utama.addEventListener('input', perbarui);
+        ulang.addEventListener('input', perbarui);
+
+        const form = utama.closest('form');
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                if (utama.value === '' && ulang.value === '') return;
+                if (utama.value === ulang.value) return;
+
+                e.preventDefault();
+                perbarui();
+                ulang.setCustomValidity('Konfirmasi kata sandi belum cocok.');
+                ulang.reportValidity();
+                ulang.focus();
+            });
+        }
+    })();
+</script>

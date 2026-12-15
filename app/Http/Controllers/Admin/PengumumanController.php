@@ -11,11 +11,12 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Pengumuman per jenjang.
+ * Pengumuman per jenjang dan per penerima.
  *
  * - Superadmin, Pengurus & Pembina boleh membuat untuk semua jenjang.
  * - Admin Jenjang hanya untuk jenjangnya sendiri (dipaksa sistem).
- * - Wali Santri & Alumni hanya membaca dari portalnya.
+ * - Penerima dapat dicentang lebih dari satu: Wali Santri, Alumni, Admin Jenjang.
+ * - Wali Santri & Alumni hanya membaca dari portalnya sesuai penerima.
  */
 class PengumumanController extends Controller
 {
@@ -40,6 +41,12 @@ class PengumumanController extends Controller
             });
         }
 
+        $penerimaTerpilih = $this->normalisasiFilterPenerima($request->input('penerima'));
+
+        if ($penerimaTerpilih !== '') {
+            $query->denganPenerima($penerimaTerpilih);
+        }
+
         $pengumuman = $query->orderByDesc('tanggal')->orderByDesc('id')->paginate(15)->withQueryString();
 
         return view('dashboard.pengumuman.index', [
@@ -47,7 +54,9 @@ class PengumumanController extends Controller
             'bolehUbah' => $bolehUbah,
             'jenjangAdmin' => $jenjangAdmin,
             'daftarJenjang' => Jenjang::semua(),
+            'daftarPenerima' => Pengumuman::PENERIMA,
             'targetTerpilih' => $request->input('jenjang'),
+            'penerimaTerpilih' => $penerimaTerpilih,
         ]);
     }
 
@@ -58,17 +67,24 @@ class PengumumanController extends Controller
 
         $data = $this->validasi($request, $user);
 
-        $pengumuman = Pengumuman::create([
+        $payload = [
             'judul' => $data['judul'],
             'isi' => $data['isi'],
             'tanggal' => $data['tanggal'],
             'target_jenjang' => $data['target_jenjang'],
             'dibuat_oleh' => $user->id,
-        ]);
+        ];
+
+        if (Pengumuman::punyaKolomPenerima()) {
+            $payload['target_penerima'] = $data['target_penerima'];
+        }
+
+        $pengumuman = Pengumuman::create($payload);
 
         CatatanAktivitas::catat('buat_pengumuman', $pengumuman, [
             'judul' => $pengumuman->judul,
             'target' => $pengumuman->target_jenjang,
+            'penerima' => $data['target_penerima'],
         ]);
 
         return back()->with('success', 'Pengumuman "'.$pengumuman->judul.'" berhasil dipublikasikan.');
@@ -81,16 +97,23 @@ class PengumumanController extends Controller
 
         $data = $this->validasi($request, $user);
 
-        $pengumuman->update([
+        $payload = [
             'judul' => $data['judul'],
             'isi' => $data['isi'],
             'tanggal' => $data['tanggal'],
             'target_jenjang' => $data['target_jenjang'],
-        ]);
+        ];
+
+        if (Pengumuman::punyaKolomPenerima()) {
+            $payload['target_penerima'] = $data['target_penerima'];
+        }
+
+        $pengumuman->update($payload);
 
         CatatanAktivitas::catat('ubah_pengumuman', $pengumuman, [
             'judul' => $pengumuman->judul,
             'target' => $pengumuman->target_jenjang,
+            'penerima' => $data['target_penerima'],
         ]);
 
         return back()->with('success', 'Pengumuman berhasil diperbarui.');
@@ -117,10 +140,16 @@ class PengumumanController extends Controller
             'isi' => ['required', 'string', 'max:5000'],
             'tanggal' => ['required', 'date'],
             'target_jenjang' => ['nullable', 'string', 'max:100'],
+            'target_penerima' => ['required', 'array', 'min:1'],
+            'target_penerima.*' => ['string', Rule::in(array_keys(Pengumuman::PENERIMA))],
         ], [
             'judul.required' => 'Judul pengumuman wajib diisi.',
             'isi.required' => 'Isi pengumuman wajib diisi.',
             'tanggal.required' => 'Tanggal pengumuman wajib diisi.',
+            'target_penerima.required' => 'Pilih minimal satu penerima pengumuman.',
+            'target_penerima.array' => 'Penerima pengumuman tidak valid.',
+            'target_penerima.min' => 'Pilih minimal satu penerima pengumuman.',
+            'target_penerima.*.in' => 'Penerima pengumuman tidak dikenali.',
         ]);
 
         if (Akses::dibatasiJenjang($user)) {
@@ -142,7 +171,18 @@ class PengumumanController extends Controller
             $data['target_jenjang'] = $slug; // null = semua jenjang
         }
 
+        $data['target_penerima'] = implode(
+            ',',
+            Pengumuman::normalisasiDaftarPenerima($data['target_penerima'])
+        );
+
         return $data;
+    }
+
+    /** Normalisasi filter penerima tunggal; nilai tak dikenal = tanpa filter. */
+    private function normalisasiFilterPenerima($nilai): string
+    {
+        return Pengumuman::kodePenerimaDari(is_string($nilai) ? $nilai : null) ?? '';
     }
 
     private function pastikanBolehKelola($user, Pengumuman $pengumuman): void

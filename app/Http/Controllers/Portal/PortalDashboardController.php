@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DokumenNilai;
 use App\Models\NilaiSantri;
 use App\Models\PrestasiSantri;
+use App\Models\TugasHarian as TugasHarianModel;
 use App\Models\User;
 use App\Support\Akademik;
 use Illuminate\Support\Carbon;
@@ -82,6 +83,18 @@ class PortalDashboardController extends Controller
             });
         }
 
+        // Tugas harian terbaru per anak untuk ditampilkan di beranda portal.
+        $tugasHarian = collect();
+
+        if ($daftarAnak->isNotEmpty() && $this->prestasiSiap()) {
+            $tugasHarian = TugasHarianModel::query()
+                ->whereIn('santri_id', $daftarAnak->pluck('id'))
+                ->latest('created_at')
+                ->get()
+                ->groupBy('santri_id')
+                ->map(fn ($baris) => $baris->take(6)->values());
+        }
+
         return view('portal.dashboard', compact(
             'user',
             'daftarAnak',
@@ -89,7 +102,8 @@ class PortalDashboardController extends Controller
             'nilaiTerbaru',
             'adaNilaiBaru',
             'prestasiTerbaru',
-            'adaPrestasiBaru'
+            'adaPrestasiBaru',
+            'tugasHarian'
         ));
     }
 

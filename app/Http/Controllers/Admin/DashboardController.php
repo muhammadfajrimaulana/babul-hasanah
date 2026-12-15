@@ -8,15 +8,18 @@ use App\Models\Alumni;
 use App\Models\Berita;
 use App\Models\InfoHarian;
 use App\Models\PendaftaranOnline;
+use App\Models\Pengumuman;
 use App\Models\PrestasiSantri;
 use App\Models\Program;
 use App\Models\Santri;
 use App\Models\User;
 use App\Support\Akses;
+use App\Support\Jenjang;
 use App\Support\RekapJenjang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -125,6 +128,24 @@ class DashboardController extends Controller
         // ---- Agenda terdekat ----
         $agenda = $this->agendaTerdekat();
 
+        // ---- Pengumuman terbaru untuk kartu dashboard ----
+        $pengumumanTerbaru = collect();
+        $totalPengumuman = 0;
+
+        try {
+            if (class_exists(Pengumuman::class) && Schema::hasTable((new Pengumuman)->getTable())) {
+                $totalPengumuman = Pengumuman::count();
+                $pengumumanTerbaru = Pengumuman::query()
+                    ->orderByDesc('tanggal')
+                    ->orderByDesc('id')
+                    ->take(3)
+                    ->get();
+            }
+        } catch (\Throwable $e) {
+            $pengumumanTerbaru = collect();
+            $totalPengumuman = 0;
+        }
+
         // ---- Panel Dashboard Jenjang (Super Admin bisa kelola semua jenjang) ----
         // Data ini sama dengan halaman Dashboard Jenjang: statistik, form input
         // nilai/prestasi, tabel alumni, dan santri untuk jenjang terpilih.
@@ -161,6 +182,8 @@ class DashboardController extends Controller
             'jenjangStats' => $jenjangStats,
             'jenjangPanel' => $jenjangPanel,
             'infoHarian' => $infoHarian,
+            'pengumumanTerbaru' => $pengumumanTerbaru,
+            'totalPengumuman' => $totalPengumuman,
             'kalenderEvents' => $kalenderEvents,
             'userAvatar' => auth()->user()->avatar ?? null,
             'namaJenjang' => $namaJenjang,
@@ -324,16 +347,24 @@ class DashboardController extends Controller
             return [];
         }
         try {
-            return $model::query()
+            $rows = $model::query()
                 ->selectRaw('jenjang_tujuan as jenjang, COUNT(*) as jml')
                 ->whereNotNull('jenjang_tujuan')
                 ->groupBy('jenjang_tujuan')
-                ->orderByDesc('jml')
-                ->get()
-                ->map(fn ($r) => [
-                    'jenjang' => $r->jenjang ?: '-',
-                    'jml' => (int) $r->jml,
-                ])->all();
+                ->get();
+
+            $hasil = [];
+
+            foreach ($this->agregatJenjang($rows, 'jenjang') as $slug => $jml) {
+                $info = Jenjang::cari($slug);
+
+                $hasil[] = [
+                    'jenjang' => $info['nama'] ?? 'Lainnya',
+                    'jml' => $jml,
+                ];
+            }
+
+            return $hasil;
         } catch (\Throwable $e) {
             return [];
         }
@@ -359,13 +390,31 @@ class DashboardController extends Controller
         $warna = ['#17402f', '#b08d3e', '#3b82c4', '#8b5cc6', '#d6525a', '#0e9f8e', '#9cb49d'];
         $ikon = 'fa-graduation-cap';
 
-        return $rows->values()->map(fn ($r, $i) => [
-            'jenjang' => $r->jenjang ?: 'Belum diatur',
-            'persen' => round($r->jml / $total * 100),
-            'jml' => (int) $r->jml,
-            'warna' => $warna[$i % count($warna)],
-            'ikon' => $ikon,
-        ])->all();
+        $agregat = $this->agregatJenjang($rows, 'jenjang');
+        $total = array_sum($agregat);
+
+        if ($total === 0) {
+            return [];
+        }
+
+        $hasil = [];
+        $i = 0;
+
+        foreach ($agregat as $slug => $jml) {
+            $info = Jenjang::cari($slug);
+
+            $hasil[] = [
+                'jenjang' => $info['nama'] ?? 'Lainnya',
+                'persen' => round($jml / $total * 100),
+                'jml' => $jml,
+                'warna' => $info['warna'] ?? $warna[$i % count($warna)],
+                'ikon' => $info['ikon'] ?? $ikon,
+            ];
+
+            $i++;
+        }
+
+        return $hasil;
     }
 
     /** Alumni per jenjang. */
@@ -376,19 +425,53 @@ class DashboardController extends Controller
             return [];
         }
         try {
-            return $model::query()
+            $rows = $model::query()
                 ->selectRaw('jenjang, COUNT(*) as jml')
                 ->whereNotNull('jenjang')
                 ->groupBy('jenjang')
-                ->orderByDesc('jml')
-                ->get()
-                ->map(fn ($r) => [
-                    'jenjang' => $r->jenjang ?: '-',
-                    'jml' => (int) $r->jml,
-                ])->all();
+                ->get();
+
+            $hasil = [];
+
+            foreach ($this->agregatJenjang($rows, 'jenjang') as $slug => $jml) {
+                $info = Jenjang::cari($slug);
+
+                $hasil[] = [
+                    'jenjang' => $info['nama'] ?? 'Lainnya',
+                    'jml' => $jml,
+                ];
+            }
+
+            return $hasil;
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * Gabungkan baris agregat per jenjang menjadi [slug => jumlah].
+     *
+     * Nilai jenjang di database bisa berupa nama resmi, kode, atau variasi
+     * penulisan lama. Semuanya dinormalisasi lewat Jenjang::normalisasi();
+     * jenjang yang sudah dihapus tidak lagi muncul di grafik. Baris yang tidak
+     * dikenali digabung pada kunci '-'.
+     *
+     * @param  Collection<int, object>  $rows
+     * @return array<string, int>
+     */
+    private function agregatJenjang($rows, string $kolom = 'jenjang'): array
+    {
+        $hasil = [];
+
+        foreach ($rows as $row) {
+            $nilai = trim((string) ($row->{$kolom} ?? ''));
+            $slug = Jenjang::normalisasi($nilai) ?: '-';
+            $hasil[$slug] = ($hasil[$slug] ?? 0) + (int) ($row->jml ?? 0);
+        }
+
+        arsort($hasil);
+
+        return $hasil;
     }
 
     /** Jumlah pendaftar per bulan, 6 bulan terakhir. */

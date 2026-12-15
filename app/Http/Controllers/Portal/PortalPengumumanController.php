@@ -20,7 +20,11 @@ class PortalPengumumanController extends Controller
             ->unique()
             ->values();
 
-        $query = Pengumuman::query()->with('pembuat')->orderByDesc('tanggal')->orderByDesc('id');
+        $query = Pengumuman::query()
+            ->with('pembuat')
+            ->untukPenerima('wali')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id');
 
         $query->where(function ($q) use ($slugs) {
             $q->whereNull('target_jenjang');

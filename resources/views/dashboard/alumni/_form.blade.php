@@ -46,10 +46,14 @@
 
     <div>
         <label class="{{ $lb }}">Jenjang terakhir</label>
+        @php $jenjangTerpilih = (string) $v('jenjang'); @endphp
         <select name="jenjang" class="{{ $in }}">
             <option value="">-</option>
-            @foreach ($jenjangList ?? \App\Models\Alumni::JENJANG as $j)
-                <option value="{{ $j }}" @selected($v('jenjang') === $j)>{{ $j }}</option>
+            @if ($jenjangTerpilih !== '' && \App\Support\Jenjang::normalisasi($jenjangTerpilih) === null)
+                <option value="{{ $jenjangTerpilih }}" selected>{{ $jenjangTerpilih }}</option>
+            @endif
+            @foreach ($jenjangList ?? \App\Support\Jenjang::namaSemua() as $j)
+                <option value="{{ $j }}" @selected(\App\Support\Jenjang::normalisasi($jenjangTerpilih) === \App\Support\Jenjang::normalisasi($j))>{{ $j }}</option>
             @endforeach
         </select>
         @error('jenjang') <p class="{{ $err }}">{{ $message }}</p> @enderror

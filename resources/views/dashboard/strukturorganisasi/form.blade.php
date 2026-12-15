@@ -93,6 +93,12 @@
                         <p class="{{ $hint }}">
                             JPG, PNG, atau WEBP. Maksimal 2 MB. Foto persegi (rasio 1:1) hasilnya paling rapi.
                         </p>
+                        @if ($kategori === 'jenjang')
+                            <p class="{{ $hint }}">
+                                Jika foto ketua sudah diunggah di menu <b>Profil Jenjang → Sambutan</b>, foto tersebut
+                                yang tampil di halaman publik.
+                            </p>
+                        @endif
                         @if ($item && $item->foto)
                             <label
                                 class="inline-flex items-center gap-2 text-[11px] font-bold text-rose-700 dark:text-rose-300">

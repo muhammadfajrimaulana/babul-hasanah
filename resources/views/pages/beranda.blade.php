@@ -964,15 +964,26 @@
             <div class="container">
                 <div class="eyebrow">Jenjang Pendidikan</div>
                 <h2 class="section-title">Setiap tahap, jalan menuju kebermanfaatan.</h2>
-                <p class="section-sub">Tujuh pilihan pendidikan yang saling melengkapi. Temukan jalur yang sesuai dengan perjalanan putra-putri Anda.</p>
+                <p class="section-sub">
+                    @if (count($jenjangBeranda))
+                        {{ count($jenjangBeranda) }} pilihan pendidikan yang saling melengkapi. Temukan jalur yang sesuai
+                        dengan perjalanan putra-putri Anda.
+                    @else
+                        Jenjang pendidikan akan segera ditampilkan di sini.
+                    @endif
+                </p>
                 <div class="level-grid">
-                    <a href="{{ route('jenjang.show', 'mdta') }}" class="level"><div class="top"><span>Diniyah Nonformal</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div><h3>MDTA</h3><div class="sub">Madrasah Diniyah Takmiliyah</div><p>Fondasi mengaji, ibadah, dan akhlak untuk usia sekolah dasar.</p><div class="dur"><i class="fa-regular fa-clock"></i>Program 4 tahun</div></a>
-                    <a href="{{ route('jenjang.show', 'pps-wustha') }}" class="level"><div class="top"><span>Ketarbiyahan</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div><h3>PPS WUSTHA</h3><div class="sub">Pendidikan Pesantren Salafiyah</div><p>Kajian kepesantrenan dengan pendidikan kesetaraan tingkat SMP.</p><div class="dur"><i class="fa-regular fa-clock"></i>Program 3 tahun</div></a>
-                    <a href="{{ route('jenjang.show', 'mts') }}" class="level"><div class="top"><span>Pendidikan Formal</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div><h3>MTS</h3><div class="sub">Madrasah Tsanawiyah</div><p>Ilmu agama dan pengetahuan umum dalam budaya belajar santri.</p><div class="dur"><i class="fa-regular fa-clock"></i>Program 3 tahun</div></a>
-                    <a href="{{ route('jenjang.show', 'ma') }}" class="level"><div class="top"><span>Pendidikan Formal</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div><h3>MA</h3><div class="sub">Madrasah Aliyah</div><p>Penguatan akademik, karakter, dan persiapan studi lanjutan.</p><div class="dur"><i class="fa-regular fa-clock"></i>Program 3 tahun</div></a>
-                    <a href="{{ route('jenjang.show', 'pdf-wustha') }}" class="level"><div class="top"><span>Diniyah Formal</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div><h3>PDF Wustha</h3><div class="sub">Pendidikan Diniyah Formal</div><p>Pendalaman kitab turats pada jenjang menengah pertama.</p><div class="dur"><i class="fa-regular fa-clock"></i>Program 3 tahun</div></a>
-                    <a href="{{ route('jenjang.show', 'pdf-ulya') }}" class="level"><div class="top"><span>Diniyah Formal</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div><h3>PDF ULYA</h3><div class="sub">Pendidikan Diniyah Formal</div><p>Penguasaan ilmu syariah dan tradisi keilmuan tingkat lanjutan.</p><div class="dur"><i class="fa-regular fa-clock"></i>Program 3 tahun</div></a>
-                    <a href="{{ route('jenjang.show', 'mahad-aly') }}" class="level"><div class="top"><span>Pendidikan Tinggi</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div><h3>MA'HAD 'ALY</h3><div class="sub">Pendidikan Tinggi Pesantren</div><p>Mengkaji fikih dan usul fikih untuk calon kader ulama.</p><div class="dur"><i class="fa-regular fa-clock"></i>Program 4 tahun</div></a>
+                    @foreach ($jenjangBeranda as $j)
+                        <a href="{{ route('jenjang.show', $j['slug']) }}" class="level">
+                            <div class="top"><span>{{ $j['kategori'] }}</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                            <h3>{{ $j['kode'] }}</h3>
+                            <div class="sub">{{ $j['nama'] }}</div>
+                            <p>{{ \Illuminate\Support\Str::limit($j['deskripsi'], 120) }}</p>
+                            @if ($j['durasi'])
+                                <div class="dur"><i class="fa-regular fa-clock"></i>{{ $j['durasi'] }}</div>
+                            @endif
+                        </a>
+                    @endforeach
                     <div class="level-cta">
                         <i class="fa-regular fa-comments"></i>
                         <h3>Masih mencari jenjang yang tepat?</h3>

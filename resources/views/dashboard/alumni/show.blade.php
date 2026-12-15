@@ -10,6 +10,8 @@
         $cardCls = 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm';
         $iconCls = 'w-10 h-10 rounded-2xl flex items-center justify-center font-bold shrink-0';
         $bisaUbah = auth()->user()->bisa('alumni.ubah');
+        $santriDokumen = $tautanSiap ? $alumni->santri : null;
+        $dokumenTersedia = $santriDokumen ? $santriDokumen->dokumen->keyBy('jenis') : collect();
     @endphp
 
     <div class="max-w-6xl mx-auto py-6 sm:py-8 px-4 sm:px-6 space-y-6">
@@ -25,6 +27,20 @@
             <div class="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 px-4 py-3.5 rounded-2xl text-xs font-bold flex items-center gap-2.5 shadow-sm">
                 <i class="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400 text-sm"></i>
                 <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 px-4 py-3.5 rounded-2xl text-xs font-bold flex items-start gap-2.5 shadow-sm">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400 text-sm mt-0.5"></i>
+                <div>
+                    <p class="font-black">Periksa kembali isian berikut:</p>
+                    <ul class="mt-1 list-disc space-y-0.5 pl-4 font-semibold">
+                        @foreach ($errors->all() as $pesan)
+                            <li>{{ $pesan }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             </div>
         @endif
 
@@ -315,34 +331,41 @@
             </div>
         </div>
 
-        <!-- DOKUMEN KELULUSAN & TRANSKRIP (SATU JALUR, TAMPIL DI PORTAL WALI & ALUMNI) -->
+        <!-- DOKUMEN SANTRI (SATU JALUR UNGGAH SETELAH SANTRI LULUS) -->
         <div class="{{ $cardCls }} scroll-mt-24" id="dokumen">
-            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-5">
+            <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div class="flex items-center gap-3">
                     <div class="{{ $iconCls }} bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                         <i class="fa-solid fa-folder-open"></i>
                     </div>
                     <div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Dokumen &amp; Transkrip Alumni</h2>
+                        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Dokumen Santri</h2>
                         <p class="text-[11px] text-slate-400">
-                            Satu jalur unggah untuk ijazah, SKL, transkrip nilai, dan sertifikat. Berkas tampil di
-                            <b>/portal/dokumen</b> (wali) dan <b>/alumni/dokumen</b> (alumni).
+                            Ijazah, SKL, transkrip kelulusan final, dan sertifikat. Untuk PDF transkrip per semester, gunakan menu Transkrip Nilai.
+                            Berkas tampil di <b>/portal/dokumen</b> (wali) dan <b>/alumni/dokumen</b> (alumni).
                         </p>
                     </div>
                 </div>
-                @if ($tautanSiap && $alumni->santri && $bisaUbah)
-                    <a href="{{ route('admin.santri.detail', $alumni->santri_id) }}"
-                        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Detail santri
-                    </a>
-                @endif
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    @if ($santriDokumen)
+                        <span class="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                            {{ $dokumenTersedia->count() }}/{{ count(\App\Models\DokumenSantri::JENIS) }} tersedia
+                        </span>
+                    @endif
+                    @if ($santriDokumen && $bisaUbah)
+                        <a href="{{ route('admin.santri.detail', $alumni->santri_id) }}"
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Detail santri
+                        </a>
+                    @endif
+                </div>
             </div>
 
             @if ($alumni->nilai_path)
                 <div class="mb-5 flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 sm:flex-row sm:items-center sm:justify-between">
                     <p class="font-bold">
                         <i class="fa-solid fa-triangle-exclamation mr-1"></i>
-                        Masih ada berkas nilai lama. Unggah ulang sebagai <b>Transkrip Nilai Final</b> agar tampil di portal.
+                        Masih ada berkas nilai lama. Unggah ulang sebagai <b>Transkrip Kelulusan (Final)</b> agar tampil di portal.
                     </p>
                     <a href="{{ route('admin.alumni.nilai.unduh', $alumni) }}"
                         class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[10px] font-black text-amber-700 shadow-sm hover:bg-amber-100 dark:bg-slate-900 dark:text-amber-300">
@@ -358,77 +381,72 @@
                 </div>
             @else
                 @php
-                    $santriDokumen = $alumni->santri;
-                    $dokumenTersedia = $santriDokumen->dokumen->keyBy('jenis');
+                    $bolehUnggahDokumen = $bisaUbah && $santriSudahLulus;
                 @endphp
 
-                @if ($bisaUbah)
-                    <form action="{{ route('admin.santri.dokumen.store', $santriDokumen->id) }}" method="POST" enctype="multipart/form-data"
-                        class="mb-5 grid grid-cols-1 gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/30 sm:grid-cols-3">
-                        @csrf
-                        <div>
-                            <label class="mb-1 block text-[10px] font-bold text-slate-500 dark:text-slate-400">Jenis Dokumen</label>
-                            <select name="jenis" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                                @foreach (\App\Models\DokumenSantri::JENIS as $kunci => $label)
-                                    <option value="{{ $kunci }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            @error('jenis') <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="sm:col-span-2">
-                            <label class="mb-1 block text-[10px] font-bold text-slate-500 dark:text-slate-400">Berkas (PDF/JPG/PNG, maks 10 MB)</label>
-                            <div class="flex gap-2">
-                                <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png"
-                                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-sky-600 file:px-4 file:py-2 file:text-[11px] file:font-black file:text-white hover:file:bg-sky-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                                <button type="submit" class="shrink-0 rounded-xl bg-sky-600 px-4 py-2 text-[11px] font-black text-white hover:bg-sky-700">
-                                    <i class="fa-solid fa-upload mr-1"></i> Unggah
-                                </button>
-                            </div>
-                            @error('file') <p class="mt-1 text-[10px] text-rose-600">{{ $message }}</p> @enderror
-                            <p class="mt-1 text-[10px] text-slate-400">Unggah ulang jenis yang sama akan menimpa berkas lama.</p>
-                        </div>
-                    </form>
+                @if (! $santriSudahLulus)
+                    <div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                        <p class="font-black"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Santri belum dinyatakan lulus.</p>
+                        <p class="mt-1">Dokumen akhir dan nilai akhir hanya dapat diunggah setelah status santri diubah menjadi <b>Lulus</b> pada halaman detail santri.</p>
+                    </div>
                 @endif
 
-                <div class="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 dark:divide-slate-800 dark:border-slate-800">
-                    @foreach (\App\Models\DokumenSantri::JENIS as $kunci => $label)
-                        @php $d = $dokumenTersedia->get($kunci); @endphp
-                        <div class="flex items-center justify-between gap-3 px-4 py-3">
-                            <div class="flex min-w-0 items-center gap-3">
-                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl {{ $d ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500' }}">
-                                    <i class="fa-solid {{ $d ? 'fa-circle-check' : 'fa-circle' }} text-xs"></i>
-                                </span>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach (\App\Models\DokumenSantri::JENIS as $jenis => $label)
+                        @php $d = $dokumenTersedia->get($jenis); @endphp
+                        <div class="rounded-2xl border p-4 {{ $d ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-500/20 dark:bg-emerald-500/10' : 'border-dashed border-slate-200 bg-slate-50/40 dark:border-slate-700 dark:bg-slate-800/30' }}">
+                            <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
-                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ $label }}</p>
-                                    <p class="truncate text-[10px] text-slate-400">
-                                        @if ($d)
-                                            {{ $d->file_name ?: 'Berkas' }} · {{ $d->ukuranManusia() }}{{ $d->created_at ? ' · '.$d->created_at->translatedFormat('d M Y') : '' }}
-                                        @else
-                                            Belum diunggah
-                                        @endif
-                                    </p>
+                                    <p class="text-[11px] font-black text-slate-800 dark:text-slate-100">{{ $label }}</p>
+                                    @if ($d)
+                                        <p class="mt-0.5 truncate text-[10px] text-slate-500">{{ $d->file_name ?: 'Berkas' }}</p>
+                                        <p class="text-[10px] text-slate-400">
+                                            {{ $d->ukuranManusia() }}{{ $d->created_at ? ' · '.$d->created_at->translatedFormat('d M Y') : '' }}
+                                        </p>
+                                    @else
+                                        <p class="mt-0.5 text-[10px] text-slate-400">Belum diunggah.</p>
+                                    @endif
                                 </div>
+                                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl {{ $d ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500' }}">
+                                    <i class="fa-solid fa-file-pdf text-[11px]"></i>
+                                </span>
                             </div>
-                            <div class="flex shrink-0 items-center gap-1.5">
-                                @if ($d)
+
+                            @if ($d)
+                                <div class="mt-3 flex flex-wrap items-center gap-2">
                                     <a href="{{ $d->url() }}" target="_blank" rel="noopener" title="Lihat {{ $label }}"
-                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-[11px] font-bold text-white transition hover:bg-emerald-700">
-                                        <i class="fa-solid fa-eye"></i>
+                                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                                        <i class="fa-solid fa-up-right-from-square"></i> Buka
                                     </a>
-                                    @if ($bisaUbah)
+                                    @if ($bolehUnggahDokumen)
                                         <form action="{{ route('admin.santri.dokumen.hapus', $d) }}" method="POST" onsubmit="return confirm('Hapus dokumen {{ $label }}?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" title="Hapus {{ $label }}"
-                                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-[11px] font-bold text-rose-600 transition hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300">
-                                                <i class="fa-solid fa-trash"></i>
+                                            <button type="submit"
+                                                class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-[10px] font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:bg-slate-900 dark:text-rose-300">
+                                                <i class="fa-solid fa-trash"></i> Hapus
                                             </button>
                                         </form>
                                     @endif
-                                @else
-                                    <span class="text-[10px] font-bold text-slate-300 dark:text-slate-600">—</span>
-                                @endif
-                            </div>
+                                </div>
+                            @endif
+
+                            @if ($bolehUnggahDokumen)
+                                <details class="mt-3">
+                                    <summary class="cursor-pointer text-[10px] font-black text-emerald-700 marker:content-none dark:text-emerald-400">
+                                        <i class="fa-solid fa-upload mr-1"></i> {{ $d ? 'Edit / Ganti Berkas' : 'Unggah Berkas' }}
+                                    </summary>
+                                    <form action="{{ route('admin.santri.dokumen.store', $santriDokumen->id) }}" method="POST" enctype="multipart/form-data" class="mt-2 space-y-2">
+                                        @csrf
+                                        <input type="hidden" name="jenis" value="{{ $jenis }}">
+                                        <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[10px] text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-700 file:px-3 file:py-1.5 file:text-[10px] file:font-black file:text-white dark:border-slate-700 dark:bg-slate-900" required>
+                                        <p class="text-[10px] text-slate-400">PDF / JPG / PNG · maks {{ $batasUnggah }}</p>
+                                        <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-[10px] font-black text-white transition hover:bg-emerald-800">
+                                            <i class="fa-solid fa-floppy-disk"></i> Simpan Berkas
+                                        </button>
+                                    </form>
+                                </details>
+                            @endif
                         </div>
                     @endforeach
                 </div>

@@ -21,17 +21,7 @@
     .sj-eyebrow.light::before { background: var(--gold-light); }
 
     /* ====== Hero ====== */
-    .sj-hero { position: relative; overflow: hidden; color: #fff; padding: 38px 0 58px;
-        background:
-            radial-gradient(600px 300px at 90% 0%, rgba(253,230,138,.18), transparent 65%),
-            radial-gradient(500px 300px at 0% 100%, rgba(16,185,129,.28), transparent 65%),
-            linear-gradient(135deg, var(--g900), var(--g700)); }
-    .sj-hero::before { content: ""; position: absolute; inset: 0; opacity: .5;
-        background-image: radial-gradient(rgba(255,255,255,.14) 1.5px, transparent 1.5px); background-size: 26px 26px;
-        -webkit-mask-image: linear-gradient(to left, #000, transparent 70%); mask-image: linear-gradient(to left, #000, transparent 70%); }
-    .sj-hero::after { /* bintang segi delapan, penanda identitas pesantren */
-        content: ""; position: absolute; right: -60px; bottom: -90px; width: 380px; height: 380px; pointer-events: none;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.22' stroke-width='.8'%3E%3Crect x='20' y='20' width='60' height='60'/%3E%3Crect x='20' y='20' width='60' height='60' transform='rotate(45 50 50)'/%3E%3Ccircle cx='50' cy='50' r='30'/%3E%3Ccircle cx='50' cy='50' r='14'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+    .sj-hero { position: relative; overflow: hidden; color: #fff; padding: 38px 0 58px; background: var(--g800); }
     .sj-hero .sj-wrap { position: relative; z-index: 1; }
     .sj-crumb { font-size: 14px; color: rgba(255,255,255,.75); margin-bottom: 30px; }
     .sj-crumb a { color: #fff; text-decoration: none; }
@@ -110,18 +100,44 @@
     .jj span { display: inline-block; font-size: 13px; font-weight: 600; color: var(--g700); background: var(--g50); padding: 5px 14px; border-radius: 999px; }
     .jj:nth-child(even) span { color: var(--gold-text); background: var(--gold-soft); }
 
-    /* ====== Bidang ====== */
-    .bidang { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-    .bidang-item { position: relative; overflow: hidden; padding: 26px 24px; background: #fff; border: 1px solid rgba(6,78,59,.12); border-radius: 22px;
-        display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: start; box-shadow: 0 10px 26px rgba(6,78,59,.06); transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease; }
-    .bidang-item:hover { transform: translateY(-5px); border-color: var(--g500); box-shadow: 0 18px 36px -18px rgba(20,83,45,.45); }
-    .bidang-ico { width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
-        background: #dcfce7; color: var(--g700); font-size: 20px; transition: background .2s ease, color .2s ease; }
-    .bidang-item:nth-child(even) .bidang-ico { background: var(--gold-soft); color: var(--gold-text); }
-    .bidang-item:hover .bidang-ico { background: var(--g600); color: #fff; }
-    .bidang-item:nth-child(even):hover .bidang-ico { background: var(--gold); color: #fff; }
-    .bidang-item h3 { margin: 2px 0 6px; font-size: 1.12rem; line-height: 1.35; color: var(--g800); }
-    .bidang-item p { margin: 0; color: var(--muted); line-height: 1.7; }
+    /* ====== Bidang & Seksi ====== */
+    #bidang { position: relative; overflow: hidden; }
+    #bidang::before { content: ""; position: absolute; top: -160px; right: -140px; width: 460px; height: 460px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(18,184,134,.12), transparent 70%); pointer-events: none; }
+    #bidang .sj-wrap { position: relative; z-index: 1; }
+
+    .bidang { counter-reset: bidang; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .bidang-cell { display: flex; }
+    .bidang-cell > .bidang-item { flex: 1; }
+    .bidang-item { counter-increment: bidang; position: relative; overflow: hidden; padding: 28px 26px 26px; background: #fff;
+        border: 1px solid rgba(6,78,59,.1); border-radius: 24px; display: grid; grid-template-columns: 58px 1fr; gap: 18px; align-items: start;
+        box-shadow: 0 12px 30px -24px rgba(6,78,59,.5); transition: transform .35s ease, box-shadow .35s ease, border-color .35s ease; }
+    .bidang-item::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px;
+        background: linear-gradient(90deg, var(--g600), var(--emerald-l)); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
+    .bidang-cell:nth-child(even) .bidang-item::before { background: linear-gradient(90deg, var(--gold), var(--gold-light)); }
+    .bidang-item::after { content: ""; position: absolute; right: -54px; bottom: -54px; width: 150px; height: 150px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(18,184,134,.14), transparent 70%); opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+    .bidang-cell:nth-child(even) .bidang-item::after { background: radial-gradient(circle, rgba(183,121,31,.14), transparent 70%); }
+    .bidang-item:hover { transform: translateY(-6px); border-color: rgba(14,159,115,.42); box-shadow: 0 26px 46px -26px rgba(20,83,45,.55); }
+    .bidang-item:hover::before { transform: scaleX(1); }
+    .bidang-item:hover::after { opacity: 1; }
+
+    .bidang-no { position: absolute; top: 16px; right: 20px; font-size: 1.7rem; font-weight: 800; line-height: 1;
+        letter-spacing: -.05em; color: rgba(6,78,59,.08); pointer-events: none; transition: color .35s ease; }
+    .bidang-no::before { content: counter(bidang, decimal-leading-zero); }
+    .bidang-item:hover .bidang-no { color: rgba(14,159,115,.22); }
+    .bidang-cell:nth-child(even) .bidang-item:hover .bidang-no { color: rgba(183,121,31,.24); }
+
+    .bidang-ico { width: 58px; height: 58px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(140deg, #eafcf3, #d3f3e4); color: var(--g700); font-size: 22px;
+        border: 1px solid rgba(18,184,134,.18); box-shadow: inset 0 1px 0 #fff;
+        transition: transform .35s ease, background .35s ease, color .35s ease, box-shadow .35s ease; }
+    .bidang-cell:nth-child(even) .bidang-ico { background: linear-gradient(140deg, #fdf8ec, var(--gold-soft)); color: var(--gold-text); border-color: rgba(183,121,31,.2); }
+    .bidang-item:hover .bidang-ico { transform: translateY(-3px) rotate(-5deg); background: linear-gradient(140deg, var(--g600), var(--g800)); color: #fff; box-shadow: 0 12px 22px -12px rgba(14,159,115,.75); }
+    .bidang-cell:nth-child(even) .bidang-item:hover .bidang-ico { background: linear-gradient(140deg, var(--gold), #8f5c14); color: #fff; box-shadow: 0 12px 22px -12px rgba(183,121,31,.75); }
+
+    .bidang-item h3 { margin: 3px 0 7px; font-size: 1.08rem; line-height: 1.35; letter-spacing: -.01em; color: var(--g800); overflow-wrap: anywhere; }
+    .bidang-item p { margin: 0; color: var(--muted); line-height: 1.7; font-size: .95rem; }
 
     /* ====== CTA: kotak ajakan sama seperti halaman jenjang/alumni ====== */
     .sj-cta { background: linear-gradient(135deg, var(--green), var(--green-2)); color: #fff; border-radius: 32px; padding: 50px; display: flex; justify-content: space-between; align-items: center; gap: 30px; flex-wrap: wrap; box-shadow: var(--shadow-lg); }
@@ -144,7 +160,6 @@
         .sj-sec { padding: 60px 0; }
         .sj-hero { padding: 40px 0 56px; }
         .sj-nav a { padding: 8px 14px; font-size: .85rem; }
-        .sj-hero::after { width: 240px; height: 240px; right: -70px; bottom: -70px; }
         .bidang { grid-template-columns: 1fr; }
         .sj-cta { padding: 30px 22px; border-radius: 22px; }
         .sj-btn { width: 100%; justify-content: center; }
@@ -161,14 +176,16 @@
     @media (max-width: 480px) {
         .jenjang { grid-template-columns: 1fr; }
         .sj-crumb { flex-wrap: wrap; }
-        .bidang-item { padding: 20px 16px; grid-template-columns: 44px 1fr; gap: 12px; }
-        .bidang-ico { width: 44px; height: 44px; font-size: 18px; border-radius: 14px; }
+        .bidang-item { padding: 22px 18px 20px; grid-template-columns: 46px 1fr; gap: 13px; }
+        .bidang-ico { width: 46px; height: 46px; font-size: 18px; border-radius: 15px; }
+        .bidang-no { top: 12px; right: 14px; font-size: 1.35rem; }
         .person span, .jj-head small, .bidang-item h3, .bidang-item p,
         .sj-head h2, .sj-head p { overflow-wrap: anywhere; }
         .sj-cta h2 { font-size: 20px; }
     }
     @media (prefers-reduced-motion: reduce) {
-        .person, .jj, .bidang-item, .bidang-ico { transition: none; }
+        .person, .jj, .bidang-item, .bidang-ico, .bidang-no { transition: none; }
+        .bidang-item::before, .bidang-item::after { transition: none; }
         .person:hover, .jj:hover, .bidang-item:hover { transform: none; }
         .sj-rv { opacity: 1 !important; transform: none !important; transition: none !important; }
     }
@@ -268,8 +285,9 @@
                             <div class="jj-body">
                                 <div class="avatar">
                                     <i class="fa-solid {{ $j->ikon ?: 'fa-user-tie' }}"></i>
-                                    @if ($j->foto_url)
-                                        <img src="{{ $j->foto_url }}" alt="{{ $j->nama }}" loading="lazy">
+                                    @php($fotoJenjang = $j->foto_profil_url ?: $j->foto_url)
+                                    @if ($fotoJenjang)
+                                        <img src="{{ $fotoJenjang }}" alt="{{ $j->nama }}" loading="lazy">
                                     @endif
                                 </div>
                                 <h3>{{ $j->nama }}</h3>
@@ -294,14 +312,17 @@
 
                 <div class="bidang">
                     @foreach ($bidang as $b)
-                        <div class="bidang-item sj-rv">
-                            <div class="bidang-ico"><i class="fa-solid {{ $b->ikon ?: 'fa-circle-check' }}"></i></div>
-                            <div>
-                                <h3>{{ $b->nama }}</h3>
-                                @if ($b->keterangan)
-                                    <p>{{ $b->keterangan }}</p>
-                                @endif
-                            </div>
+                        <div class="bidang-cell sj-rv">
+                            <article class="bidang-item">
+                                <span class="bidang-no" aria-hidden="true"></span>
+                                <div class="bidang-ico"><i class="fa-solid {{ $b->ikon ?: 'fa-circle-check' }}"></i></div>
+                                <div class="bidang-body">
+                                    <h3>{{ $b->nama }}</h3>
+                                    @if ($b->keterangan)
+                                        <p>{{ $b->keterangan }}</p>
+                                    @endif
+                                </div>
+                            </article>
                         </div>
                     @endforeach
                 </div>

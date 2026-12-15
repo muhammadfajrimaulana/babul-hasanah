@@ -473,9 +473,10 @@ Belum ada (butuh migrasi manusia):
 
 - Superadmin & Pengurus dapat membuat pengumuman untuk **semua jenjang**.
 - Admin Jenjang hanya untuk jenjangnya (dipaksa di controller).
-- Wali Santri & Alumni hanya membaca.
+- Penerima dapat dicentang lebih dari satu: **Wali Santri**, **Alumni**, dan/atau **Admin Jenjang**.
+- Wali Santri & Alumni hanya membaca pengumuman yang ditujukan kepada mereka.
 - Pengumuman tampil di portal wali (sesuai jenjang anak) dan portal alumni.
-- Target `null` berarti semua jenjang.
+- Target `null` berarti semua jenjang; `target_penerima` kosong/`semua` (data lama) berarti wali & alumni.
 
 ### 4.18 Kelas, Guru & Rekap Wali Kelas — ✅
 

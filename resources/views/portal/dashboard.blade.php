@@ -1,6 +1,7 @@
 @extends('layouts.portal')
 
 @use('App\Support\Akademik')
+@use('App\Support\TugasHarian')
 
 @section('content')
     <div class="space-y-6">
@@ -151,6 +152,73 @@
                             <p class="text-xs text-slate-500">Terhubung ke database pusat</p>
                         </div>
 
+                    </div>
+
+                    <!-- TUGAS HARIAN DARI ADMIN JENJANG -->
+                    @php($tugasAnak = $tugasHarian->get($anak->id) ?? collect())
+                    <div class="space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-black text-slate-900">Tugas Harian</h4>
+                                <p class="text-[11px] text-slate-500">Tugas dan lampiran dari Admin Jenjang untuk ananda.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-[11px] font-bold text-amber-700">
+                                    <i class="fa-solid fa-hourglass-half"></i>
+                                    {{ $tugasAnak->filter(fn ($t) => $t->label !== TugasHarian::SELESAI)->count() }} belum
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-[11px] font-bold text-emerald-700">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    {{ $tugasAnak->filter(fn ($t) => $t->label === TugasHarian::SELESAI)->count() }} selesai
+                                </span>
+                                <a href="{{ route('portal.nilai', ['anak' => $anak->id]) }}"
+                                    class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 px-3.5 py-2 text-[11px] font-bold text-white transition">
+                                    <i class="fa-solid fa-list-check"></i> Lihat Semua Tugas
+                                </a>
+                            </div>
+                        </div>
+
+                        @if ($tugasAnak->isEmpty())
+                            <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-[11px] text-slate-400">
+                                <i class="fa-solid fa-list-check mr-1"></i>
+                                Belum ada tugas harian untuk ananda. Tugas dari admin jenjang akan muncul di sini.
+                            </div>
+                        @else
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                @foreach ($tugasAnak as $tugas)
+                                    @php($selesai = $tugas->label === TugasHarian::SELESAI)
+                                    <div class="space-y-1.5 rounded-2xl border p-4 {{ $selesai ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/50' }}">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <p class="text-[11px] font-black {{ $selesai ? 'text-emerald-800 line-through decoration-emerald-400' : 'text-slate-800' }}">{{ $tugas->judul }}</p>
+                                            <span class="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-black {{ $selesai ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                                {{ TugasHarian::labelStatus($tugas->label) }}
+                                            </span>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400">
+                                            Tugas {{ $tugas->created_at?->translatedFormat('d M Y') }}
+                                            @if ($selesai && $tugas->updated_at && $tugas->updated_at->ne($tugas->created_at))
+                                                · selesai {{ $tugas->updated_at->translatedFormat('d M Y') }}
+                                            @endif
+                                        </p>
+                                        @if ($tugas->deskripsi)
+                                            <p class="text-[10px] leading-relaxed text-slate-600">{{ $tugas->deskripsi }}</p>
+                                        @endif
+                                        @if ($tugas->punyaBerkas())
+                                            <a href="{{ $tugas->urlBerkas() }}" target="_blank" rel="noopener"
+                                                class="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">
+                                                <i class="fa-solid fa-paperclip shrink-0"></i>
+                                                <span class="truncate">{{ $tugas->namaBerkas() }}</span>
+                                                <span class="shrink-0 text-slate-400">({{ $tugas->ukuranBerkasManusia() }})</span>
+                                            </a>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                            <p class="text-[10px] text-slate-400">
+                                <i class="fa-solid fa-circle-info mr-1"></i>
+                                Menampilkan {{ $tugasAnak->count() }} tugas terbaru. Buka menu Nilai untuk melihat seluruh tugas dan rapor.
+                            </p>
+                        @endif
                     </div>
 
                     <!-- RINGKASAN NILAI TERBARU DARI ADMIN JENJANG -->

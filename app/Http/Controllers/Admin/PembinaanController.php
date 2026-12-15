@@ -18,8 +18,8 @@ use Illuminate\Validation\Rule;
 /**
  * Pembinaan harian: hafalan/setoran, pelanggaran, dan presensi kegiatan.
  *
- * Pembina dan Admin Jenjang boleh menginput. Admin Jenjang tetap dibatasi
- * ke jenjangnya sendiri; Pembina melayani seluruh pesantren.
+ * Pembina dan Pengurus dapat membuka menu ini. Admin Jenjang tidak lagi
+ * diberi akses; Pembina melayani seluruh pesantren.
  */
 class PembinaanController extends Controller
 {

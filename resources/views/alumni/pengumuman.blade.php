@@ -7,7 +7,7 @@
         <div>
             <h2 class="text-2xl font-black text-slate-900">Pengumuman Alumni</h2>
             <p class="text-xs text-slate-500">
-                Pengumuman untuk jenjang alumni Anda dan pengumuman yayasan. Alumni hanya dapat membaca.
+                Pengumuman untuk jenjang alumni Anda, pengumuman yayasan, dan pengumuman khusus alumni. Alumni hanya dapat membaca.
             </p>
         </div>
 
@@ -18,6 +18,11 @@
                         <span class="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-indigo-700">
                             <i class="fa-solid fa-layer-group"></i> {{ $item->labelTarget() }}
                         </span>
+                        @if ($item->untukPenerima('alumni') && ! $item->untukPenerima('wali'))
+                            <span class="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-violet-700">
+                                <i class="fa-solid fa-graduation-cap"></i> Untuk Alumni
+                            </span>
+                        @endif
                         <span class="text-[10px] font-semibold text-slate-400">{{ $item->tanggal?->translatedFormat('d F Y') }}</span>
                         @if ($item->pembuat)
                             <span class="text-[10px] text-slate-400">· {{ $item->pembuat->name }}</span>

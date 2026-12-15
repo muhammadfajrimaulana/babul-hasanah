@@ -51,13 +51,14 @@
                 <div class="grid sm:grid-cols-2 gap-4">
                     <div>
                         <label for="kategori" class="{{ $label }}">Kategori</label>
-                        <input type="text" id="kategori" name="kategori" value="{{ old('kategori') }}" list="daftar-kategori"
-                            maxlength="60" required class="{{ $input }}" placeholder="Contoh: Kegiatan Santri">
-                        <datalist id="daftar-kategori">
-                            @foreach ($kategori ?? [] as $k)
-                                <option value="{{ $k }}">
+                        <select id="kategori" name="kategori" required class="{{ $input }}">
+                            @foreach ($kategori ?? \App\Models\Album::KATEGORI as $k)
+                                <option value="{{ $k }}" @selected(old('kategori', \App\Models\Album::KATEGORI[0]) === $k)>
+                                    {{ $k }}
+                                </option>
                             @endforeach
-                        </datalist>
+                        </select>
+                        <p class="{{ $note }} mt-1.5">Pilih kategori baku agar filter galeri tetap ringkas.</p>
                     </div>
                     <div>
                         <label for="tanggal" class="{{ $label }}">Tanggal kegiatan</label>

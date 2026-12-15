@@ -16,17 +16,19 @@ class GaleriController extends Controller
             ->get()
             ->map(function ($a) {
                 return [
-                    'judul'     => $a->judul,
-                    'kategori'  => $a->kategori,
-                    'tanggal'   => $a->tanggal?->toDateString(),
+                    'judul' => $a->judul,
+                    // Kategori lama tetap ditampilkan sebagai kategori baku agar
+                    // filter galeri tidak dipenuhi label yang berbeda-beda.
+                    'kategori' => Album::kategoriBaku($a->kategori),
+                    'tanggal' => $a->tanggal?->toDateString(),
                     'deskripsi' => $a->deskripsi,
-                    'sampul'    => GambarPublik::dariStorage($a->sampul),
-                    'foto'      => $a->media->map(function ($m) {
+                    'sampul' => GambarPublik::dariStorage($a->sampul),
+                    'foto' => $a->media->map(function ($m) {
                         $poster = GambarPublik::dariStorage($m->poster);
 
                         return match ($m->tipe) {
                             // Berkas upload yang hilang dibuang, jangan dikirim sebagai <img> mati.
-                            'foto'  => ($path = GambarPublik::dariStorage($m->path))
+                            'foto' => ($path = GambarPublik::dariStorage($m->path))
                                 ? ['gambar' => $path, 'keterangan' => $m->keterangan]
                                 : null,
                             'video' => ($path = GambarPublik::dariStorage($m->path))

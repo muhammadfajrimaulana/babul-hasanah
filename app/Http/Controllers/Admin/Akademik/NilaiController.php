@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin\Akademik;
 
 use App\Http\Controllers\Controller;
-use App\Models\DokumenNilai;
 use App\Models\MataPelajaran;
 use App\Models\NilaiSantri;
 use App\Support\Akademik;
@@ -11,6 +10,8 @@ use App\Support\Akses;
 use App\Support\CatatanAktivitas;
 use App\Support\ImportNilai;
 use App\Support\Jenjang;
+use App\Support\Rapor;
+use App\Support\TugasHarian;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -29,79 +30,71 @@ class NilaiController extends Controller
 
         $user = $request->user();
         $filter = $this->filter($request);
-        $santris = collect();
-        $nilai = collect();
-        $ringkasan = $this->ringkasanKosong();
 
-        if ($filter['lengkap']) {
-            $santris = Akademik::santriQuery($user, $filter['jenjang'])
+        $santriQuery = Akademik::santriQuery($user, $filter['jenjang'])
+            ->when($filter['kelas'], fn ($q) => $q->where('kelas', $filter['kelas']));
+
+        $santris = (clone $santriQuery)
+            ->orderBy('nama_lengkap')
+            ->paginate(24)
+            ->withQueryString();
+
+        $idSantri = (clone $santriQuery)->pluck('id');
+
+        $nilaiQuery = NilaiSantri::query()
+            ->whereIn('santri_id', $idSantri)
+            ->where('tahun_ajaran', $filter['tahun'])
+            ->where('semester', $filter['semester'])
+            ->when($filter['mapel'], fn ($q) => $q->where('mata_pelajaran_id', $filter['mapel']->id))
+            ->when($filter['kategori'], fn ($q) => $q->where('kategori', $filter['kategori']));
+
+        $nilai = $nilaiQuery->get()->groupBy('santri_id');
+
+        $semuaNilai = $nilai->flatten(1);
+
+        $ringkasan = [
+            'total' => $santris->total(),
+            'terisi' => $nilai->count(),
+            'draft' => $semuaNilai->where('status', 'draft')->count(),
+            'terbit' => $semuaNilai->where('status', 'published')->count(),
+            'rata' => $semuaNilai->avg('nilai'),
+            'tugas_belum' => TugasHarian::query()
+                ->whereIn('santri_id', $idSantri)
+                ->where('label', TugasHarian::BELUM)
+                ->count(),
+        ];
+
+        // Data panel input cepat: semua santri pada kelas terpilih beserta
+        // nilai untuk mapel & kategori yang sedang dipilih di filter.
+        $santriKonteks = $filter['lengkap']
+            ? Akademik::santriQuery($user, $filter['jenjang'])
                 ->where('kelas', $filter['kelas'])
                 ->orderBy('nama_lengkap')
-                ->get();
-
-            $nilai = NilaiSantri::query()
-                ->whereIn('santri_id', $santris->pluck('id'))
-                ->konteks(
-                    $filter['mapel']->id,
-                    $filter['tahun'],
-                    $filter['semester'],
-                    $filter['kategori']
-                )
                 ->get()
-                ->keyBy('santri_id');
-
-            $ringkasan = [
-                'total' => $santris->count(),
-                'terisi' => $nilai->count(),
-                'draft' => $nilai->where('status', 'draft')->count(),
-                'terbit' => $nilai->where('status', 'published')->count(),
-                'rata' => $nilai->avg('nilai'),
-            ];
-        }
-
-        // Data panel input cepat & riwayat terbaru. Dahulu berada di halaman
-        // dashboard-jenjang/input-nilai; kini digabung agar hanya ada satu
-        // halaman pengelolaan nilai.
-        $jenjangAktif = $filter['jenjang'];
-
-        $santriList = $jenjangAktif
-            ? Akademik::santriQuery($user, $jenjangAktif)->orderBy('nama_lengkap')->get()
             : collect();
 
-        $mapelList = $jenjangAktif
-            ? Akademik::mapelQuery($user, $jenjangAktif)->with('guru')->where('aktif', true)->orderBy('nama')->get()
-            : collect();
-
-        $nilaiTerbaru = NilaiSantri::query()
-            ->with(['santri', 'mataPelajaran.guru'])
-            ->when($jenjangAktif, fn ($q) => $q->where('jenjang', $jenjangAktif))
-            ->latest()
-            ->take(8)
-            ->get();
-
-        $dokumenTerbaru = DokumenNilai::siap()
-            ? DokumenNilai::query()
-                ->with('santri')
-                ->when($jenjangAktif, fn ($q) => $q->where('jenjang', $jenjangAktif))
-                ->latest()
-                ->take(8)
+        $nilaiKonteks = $filter['lengkap']
+            ? NilaiSantri::query()
+                ->whereIn('santri_id', $santriKonteks->pluck('id'))
+                ->where('mata_pelajaran_id', $filter['mapel']->id)
+                ->where('tahun_ajaran', $filter['tahun'])
+                ->where('semester', $filter['semester'])
+                ->where('kategori', $filter['kategori'])
                 ->get()
+                ->keyBy('santri_id')
             : collect();
 
         return view('dashboard.akademik.nilai.index', [
             'filter' => $filter,
-            'santriList' => $santriList,
-            'mapelList' => $mapelList,
-            'nilaiTerbaru' => $nilaiTerbaru,
-            'dokumenTerbaru' => $dokumenTerbaru,
             'santris' => $santris,
             'nilai' => $nilai,
             'ringkasan' => $ringkasan,
+            'santriKonteks' => $santriKonteks,
+            'nilaiKonteks' => $nilaiKonteks,
             'daftarKelas' => Akademik::daftarKelas($user, $filter['jenjang']),
             'daftarMapel' => $this->daftarMapel($user, $filter['jenjang']),
             'daftarJenjang' => $this->daftarJenjang($user),
             'tahunPilihan' => Akademik::tahunAjaranPilihan(),
-            'dokumenSiap' => DokumenNilai::siap(),
         ]);
     }
 
@@ -135,8 +128,16 @@ class NilaiController extends Controller
         $dikembalikan = 0;
 
         DB::transaction(function () use ($data, $konteks, $idSantri, $user, &$jumlah, &$dikembalikan) {
+            $inputNilai = is_array($data['nilai'] ?? null) ? $data['nilai'] : [];
+
             foreach ($idSantri as $santriId) {
-                $nilaiBaru = $data['nilai'][$santriId] ?? null;
+                // Santri yang tidak dirender pada form tidak boleh dianggap
+                // dikosongkan, agar draft miliknya tidak ikut terhapus.
+                if (! array_key_exists($santriId, $inputNilai)) {
+                    continue;
+                }
+
+                $nilaiBaru = $inputNilai[$santriId];
                 $catatanBaru = trim((string) ($data['catatan'][$santriId] ?? '')) ?: null;
 
                 $kunci = [
@@ -187,9 +188,22 @@ class NilaiController extends Controller
             }
         });
 
+        // Nilai terbit yang diubah kembali menjadi draft bisa mengubah rekap
+        // kelas: hitung ulang dan turunkan rekap yang sumbernya sudah kosong.
+        if ($dikembalikan > 0 && Rapor::siap()) {
+            Rapor::tarikRekap(
+                $konteks['tahun'],
+                $konteks['semester'],
+                $user,
+                $konteks['jenjang'],
+                $konteks['kelas']
+            );
+        }
+
         $pesan = $jumlah.' nilai disimpan sebagai draft.';
         if ($dikembalikan > 0) {
-            $pesan .= ' '.$dikembalikan.' nilai yang sudah terbit dikembalikan ke draft karena diubah.';
+            $pesan .= ' '.$dikembalikan.' nilai yang sudah terbit dikembalikan ke draft karena diubah.'
+                .' Rekap rapor ikut dihitung ulang.';
         }
 
         return redirect()
@@ -241,17 +255,17 @@ class NilaiController extends Controller
         }
 
         CatatanAktivitas::catat('import_nilai_csv', null, [
-            'file'               => $namaFile,
-            'jenjang'            => $konteks['jenjang'],
-            'kelas'              => $konteks['kelas'],
-            'mata_pelajaran_id'  => $konteks['mapel']->id,
-            'tahun_ajaran'       => $konteks['tahun'],
-            'semester'           => $konteks['semester'],
-            'kategori'           => $konteks['kategori'],
-            'berhasil'           => $hasil['berhasil'],
-            'gagal'              => $hasil['gagal'],
-            'dikembalikan'       => $hasil['dikembalikan'],
-            'contoh_error'       => array_slice($hasil['errors'], 0, 3),
+            'file' => $namaFile,
+            'jenjang' => $konteks['jenjang'],
+            'kelas' => $konteks['kelas'],
+            'mata_pelajaran_id' => $konteks['mapel']->id,
+            'tahun_ajaran' => $konteks['tahun'],
+            'semester' => $konteks['semester'],
+            'kategori' => $konteks['kategori'],
+            'berhasil' => $hasil['berhasil'],
+            'gagal' => $hasil['gagal'],
+            'dikembalikan' => $hasil['dikembalikan'],
+            'contoh_error' => array_slice($hasil['errors'], 0, 3),
         ]);
 
         $pesan = "Import selesai: {$hasil['berhasil']} nilai disimpan sebagai draft, {$hasil['gagal']} baris dilewati.";
@@ -311,9 +325,9 @@ class NilaiController extends Controller
         fclose($handle);
 
         return response("\xEF\xBB\xBF".$isi, 200, [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="template_import_nilai.csv"',
-            'Cache-Control'       => 'no-store',
+            'Cache-Control' => 'no-store',
         ]);
     }
 
@@ -346,6 +360,20 @@ class NilaiController extends Controller
         $pesan = $jumlah > 0
             ? $jumlah.' nilai diterbitkan dan sekarang terlihat di portal wali santri.'
             : 'Tidak ada nilai draft pada konteks ini.';
+
+        // Rekap (rata-rata & peringkat) ikut diterbitkan agar portal wali
+        // langsung menampilkan "Rekap Rapor Akademik" tanpa langkah tambahan.
+        if ($jumlah > 0 && Rapor::siap()) {
+            Rapor::terbitkanRekap(
+                $konteks['tahun'],
+                $konteks['semester'],
+                $request->user(),
+                $konteks['jenjang'],
+                $konteks['kelas']
+            );
+
+            $pesan .= ' Rekap rapor kelas ini ikut diperbarui.';
+        }
 
         return redirect()
             ->route('admin.akademik.nilai.index', $this->queryKonteks($konteks))
@@ -402,6 +430,17 @@ class NilaiController extends Controller
         ]);
 
         CatatanAktivitas::catat('nilai_dibuka_kembali', $nilai, $riwayat, $alasan);
+
+        // Rekap yang bersumber dari nilai ini harus ikut disesuaikan.
+        if (Rapor::siap()) {
+            Rapor::tarikRekap(
+                $nilai->tahun_ajaran,
+                $nilai->semester,
+                $request->user(),
+                $nilai->jenjang,
+                $nilai->kelas
+            );
+        }
 
         return redirect()
             ->route('admin.akademik.nilai.index', $this->queryKonteksNilai($nilai))
@@ -580,16 +619,5 @@ class NilaiController extends Controller
         $jenjang = Jenjang::cari($slug);
 
         return $jenjang ? [$jenjang] : [];
-    }
-
-    private function ringkasanKosong(): array
-    {
-        return [
-            'total' => 0,
-            'terisi' => 0,
-            'draft' => 0,
-            'terbit' => 0,
-            'rata' => null,
-        ];
     }
 }

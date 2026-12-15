@@ -207,7 +207,7 @@
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm font-black leading-snug text-slate-900 dark:text-white">{{ $album->judul }}</p>
                                 <p class="mt-1 text-[10px] text-slate-400">
-                                    {{ $album->kategori }} · {{ ($album->tanggal ?? $album->created_at)?->translatedFormat('d M Y') }}
+                                    {{ \App\Models\Album::kategoriBaku($album->kategori) }} · {{ ($album->tanggal ?? $album->created_at)?->translatedFormat('d M Y') }}
                                 </p>
                                 @if (filled($album->deskripsi))
                                     <p class="mt-1 line-clamp-2 text-[10px] text-slate-500 dark:text-slate-400">
@@ -285,7 +285,7 @@
                                     <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                         <span
                                             class="rounded-md bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-                                            {{ $album->kategori }}
+                                            {{ \App\Models\Album::kategoriBaku($album->kategori) }}
                                         </span>
                                         @if (filled($album->deskripsi))
                                             <span class="max-w-[220px] truncate text-[10px] text-slate-400"

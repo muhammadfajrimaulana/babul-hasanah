@@ -6,22 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Mail\PendaftaranMasukMail;
 use App\Models\PendaftaranOnline;
 use App\Models\User;
+use App\Support\Jenjang;
 use App\Support\KodeUnik;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 class PendaftaranOnlineController extends Controller
 {
-    /** Pilihan jenjang resmi (7 jenjang). */
-    public const JENJANG = [
-        'MDTA',
-        'PPS Wustha',
-        'MTs',
-        'MAS',
-        'PDF Wustha',
-        'PDF Ulya',
-        "Ma'had 'Aly",
-    ];
+    /** Pilihan jenjang aktif, mengikuti daftar yang dikelola dari dashboard. */
+    public static function pilihanJenjang(): array
+    {
+        return Jenjang::namaSemua();
+    }
 
     public function store(Request $request)
     {
@@ -38,7 +35,7 @@ class PendaftaranOnlineController extends Controller
             'alamat_sekolah' => ['required', 'string', 'max:1000'],
             'tahun_lulus' => ['required', 'digits:4'],
             'nisn' => ['nullable', 'string', 'max:20'],
-            'jenjang_tujuan' => ['required', 'in:'.implode(',', self::JENJANG)],
+            'jenjang_tujuan' => ['required', Rule::in(self::pilihanJenjang())],
             // Honeypot: kolom tersembunyi yang hanya diisi bot.
             'website' => ['prohibited'],
         ], [

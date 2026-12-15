@@ -22,7 +22,7 @@
     @elseif (! empty($modeAgregat))
         <div class="rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200">
             <p class="font-black"><i class="fa-solid fa-circle-info mr-1"></i> Mode gabungan seluruh jenjang.</p>
-            <p class="mt-1 leading-relaxed">Angka di bawah adalah total 7 jenjang. Pilih salah satu jenjang pada menu di atas untuk melihat data dan mengisi nilai/prestasi jenjang tersebut.</p>
+            <p class="mt-1 leading-relaxed">Angka di bawah adalah total {{ count($daftarJenjang ?? []) }} jenjang. Pilih salah satu jenjang pada menu di atas untuk melihat data dan mengisi nilai/prestasi jenjang tersebut.</p>
         </div>
     @endif
 

@@ -13,6 +13,13 @@
         $slugAdmin = auth()->user()->jenjangSlug();
         $inputCls = 'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20';
         $labelCls = 'block text-[11px] font-bold text-slate-600 dark:text-slate-300';
+        $kelasAwal = old('kelas', $item?->kelas);
+        $jenjangAwal = $slugAdmin ?: old('jenjang', $jenjang);
+        $tahunAwal = old('tahun_ajaran', $item?->tahun_ajaran ?? Akademik::tahunAjaranSekarang());
+        $daftarKelasAwal = $kelasPerTahun[$tahunAwal][$jenjangAwal] ?? [];
+        if ($kelasAwal && ! in_array($kelasAwal, $daftarKelasAwal, true)) {
+            $daftarKelasAwal[] = $kelasAwal;
+        }
     @endphp
 
     <div class="max-w-3xl mx-auto space-y-6">
@@ -53,10 +60,10 @@
                             {{ auth()->user()->namaJenjang() }}
                         </div>
                     @else
-                        <select name="jenjang" required class="{{ $inputCls }}">
+                        <select name="jenjang" id="jadwal-jenjang" required class="{{ $inputCls }}">
                             <option value="">Pilih jenjang</option>
                             @foreach ($daftarJenjang as $j)
-                                <option value="{{ $j['slug'] }}" @selected(old('jenjang', $jenjang) === $j['slug'])>
+                                <option value="{{ $j['slug'] }}" @selected($jenjangAwal === $j['slug'])>
                                     {{ $j['kode'] }} — {{ $j['nama'] }}
                                 </option>
                             @endforeach
@@ -66,8 +73,29 @@
 
                 <div class="space-y-1.5">
                     <label class="{{ $labelCls }}">Kelas</label>
-                    <input type="text" name="kelas" maxlength="50" required
-                        value="{{ old('kelas', $item?->kelas) }}" placeholder="Contoh: 7A" class="{{ $inputCls }}">
+                    @if ($slugAdmin)
+                        <div class="flex flex-wrap items-center gap-1.5 pb-0.5">
+                            <span class="rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                {{ count($daftarKelasAwal) }} kelas tersedia
+                            </span>
+                            <a href="{{ route('admin.akademik.transkrip.index', array_filter(['jenjang' => $jenjangAwal, 'tahun_ajaran' => $tahunAwal])) }}"
+                                class="text-[10px] font-bold text-emerald-700 hover:underline dark:text-emerald-400">
+                                Kelola kelas di Transkrip Nilai
+                            </a>
+                        </div>
+                    @endif
+                    <select name="kelas" id="jadwal-kelas" required class="{{ $inputCls }}">
+                        <option value="">{{ empty($daftarKelasAwal) ? 'Belum ada kelas pada jenjang ini' : 'Pilih kelas' }}</option>
+                        @foreach ($daftarKelasAwal as $namaKelas)
+                            <option value="{{ $namaKelas }}" @selected((string) $kelasAwal === (string) $namaKelas)>{{ $namaKelas }}</option>
+                        @endforeach
+                    </select>
+                    <p class="text-[10px] text-slate-400">
+                        <i class="fa-solid fa-diagram-project mr-1"></i>
+                        Pilihan kelas dipetakan dari kelas jenjang + tahun ajaran yang sama dengan halaman
+                        <a href="{{ route('admin.akademik.transkrip.index', array_filter(['jenjang' => $jenjangAwal, 'tahun_ajaran' => $tahunAwal])) }}"
+                            class="font-bold text-emerald-700 hover:underline dark:text-emerald-400">Transkrip Nilai</a>.
+                    </p>
                 </div>
 
                 <div class="space-y-1.5">
@@ -123,9 +151,9 @@
 
                 <div class="space-y-1.5">
                     <label class="{{ $labelCls }}">Tahun Ajaran</label>
-                    <select name="tahun_ajaran" required class="{{ $inputCls }}">
-                        @foreach (Akademik::tahunAjaranPilihan() as $tahun)
-                            <option value="{{ $tahun }}" @selected(old('tahun_ajaran', $item?->tahun_ajaran ?? Akademik::tahunAjaranSekarang()) === $tahun)>{{ $tahun }}</option>
+                    <select name="tahun_ajaran" id="jadwal-tahun" required class="{{ $inputCls }}">
+                        @foreach (array_keys($kelasPerTahun) as $tahun)
+                            <option value="{{ $tahun }}" @selected($tahunAwal === $tahun)>{{ $tahun }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -155,4 +183,63 @@
             </div>
         </form>
     </div>
+
+    <script>
+        (function () {
+            const peta = @json($kelasPerTahun);
+            const jenjangSelect = document.getElementById('jadwal-jenjang');
+            const tahunSelect = document.getElementById('jadwal-tahun');
+            const kelasSelect = document.getElementById('jadwal-kelas');
+            const jenjangTetap = @json($slugAdmin);
+
+            if (!tahunSelect || !kelasSelect) {
+                return;
+            }
+
+            let dipilih = @json($kelasAwal);
+
+            function jenjangAktif() {
+                return jenjangSelect ? jenjangSelect.value : (jenjangTetap || '');
+            }
+
+            function isiKelas() {
+                const jenjang = jenjangAktif();
+                const daftar = (peta[tahunSelect.value] && peta[tahunSelect.value][jenjang]) || [];
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = daftar.length ? 'Pilih kelas' : 'Belum ada kelas pada jenjang ini';
+
+                kelasSelect.innerHTML = '';
+                kelasSelect.appendChild(placeholder);
+
+                daftar.forEach(function (nama) {
+                    const opt = document.createElement('option');
+                    opt.value = nama;
+                    opt.textContent = nama;
+                    if (nama === dipilih) {
+                        opt.selected = true;
+                    }
+                    kelasSelect.appendChild(opt);
+                });
+
+                if (!daftar.includes(dipilih)) {
+                    dipilih = '';
+                }
+            }
+
+            if (jenjangSelect) {
+                jenjangSelect.addEventListener('change', function () {
+                    dipilih = '';
+                    isiKelas();
+                });
+            }
+
+            tahunSelect.addEventListener('change', function () {
+                dipilih = '';
+                isiKelas();
+            });
+
+            isiKelas();
+        })();
+    </script>
 @endsection

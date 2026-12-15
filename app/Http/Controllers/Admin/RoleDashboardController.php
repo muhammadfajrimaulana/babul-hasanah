@@ -20,6 +20,7 @@ use App\Models\Santri;
 use App\Support\Akademik;
 use App\Support\Akses;
 use App\Support\Jenjang;
+use App\Support\Rapor;
 use App\Support\RaporNilai;
 use App\Support\RekapJenjang;
 use Illuminate\Database\Eloquent\Model;
@@ -307,11 +308,11 @@ class RoleDashboardController extends Controller
     }
 
     /**
-     * Simpan satu nilai dari dashboard Admin Jenjang.
+     * Simpan satu nilai dari dashboard Admin Jenjang sebagai draft.
      *
-     * Nilai langsung diterbitkan (status published) agar bisa dilihat wali
-     * santri pada menu Nilai di portal. Jenjang & kelas diambil dari data
-     * santri yang dipilih, bukan dari input, agar tidak bisa dipalsukan.
+     * Jenjang & kelas diambil dari data santri yang dipilih, bukan dari input,
+     * agar tidak bisa dipalsukan. Nilai baru/berubah berstatus draft dan baru
+     * tampil di portal wali setelah diterbitkan pada panel Input Nilai.
      */
     public function simpanNilai(Request $request)
     {
@@ -396,30 +397,69 @@ class RoleDashboardController extends Controller
         ]);
 
         $baru = ! $row->exists;
+        $catatanBaru = filled($data['catatan'] ?? null) ? trim($data['catatan']) : null;
+        $berubah = $baru
+            || abs(((float) $row->nilai) - ((float) $data['nilai'])) > 0.001
+            || (string) $row->catatan !== (string) $catatanBaru;
+        $dikembalikan = $berubah && ! $baru && $row->status === 'published';
 
         $row->fill([
             'jenjang' => $jenjangSantri,
             'kelas' => $santri->kelas ?: '-',
             'nilai' => $data['nilai'],
-            'catatan' => filled($data['catatan'] ?? null) ? trim($data['catatan']) : null,
-            'status' => 'published',
-            'published_at' => now(),
+            'catatan' => $catatanBaru,
             'diperbarui_oleh' => $user->id,
-            'diterbitkan_oleh' => $user->id,
         ]);
 
         if ($baru) {
             $row->created_by = $user->id;
+            $row->status = 'draft';
+        }
+
+        if ($dikembalikan) {
+            $row->status = 'draft';
+            $row->published_at = null;
+            $row->diterbitkan_oleh = null;
         }
 
         $row->save();
 
-        return back()->with(
-            'success',
-            'Nilai '.$mapel->nama.' untuk '.$santri->nama_lengkap.' berhasil '
-            .($baru ? 'disimpan' : 'diperbarui')
-            .' dan langsung terbit di portal wali santri.'
-        );
+        // Nilai terbit yang diubah lewat form cepat ikut kembali draft dan
+        // rekap kelasnya harus disesuaikan.
+        if ($dikembalikan && Rapor::siap()) {
+            Rapor::tarikRekap(
+                $data['tahun_ajaran'],
+                $data['semester'],
+                $user,
+                $jenjangSantri,
+                $santri->kelas ?: '-'
+            );
+        }
+
+        if (! $berubah && $row->status === 'published') {
+            $pesan = 'Nilai '.$mapel->nama.' untuk '.$santri->nama_lengkap
+                .' tidak berubah dan tetap berstatus terbit.';
+        } else {
+            $pesan = 'Nilai '.$mapel->nama.' untuk '.$santri->nama_lengkap.' tersimpan sebagai draft. '
+                .'Periksa lalu terbitkan pada panel Input Nilai agar tampil di portal wali.';
+
+            if ($dikembalikan) {
+                $pesan .= ' Nilai sebelumnya sudah terbit sehingga dikembalikan ke draft '
+                    .'dan rekap rapor dihitung ulang.';
+            }
+        }
+
+        return redirect()
+            ->route('admin.akademik.nilai.index', [
+                'jenjang' => $jenjangSantri,
+                'kelas' => $santri->kelas,
+                'mata_pelajaran_id' => $mapel->id,
+                'tahun_ajaran' => $data['tahun_ajaran'],
+                'semester' => $data['semester'],
+                'kategori' => $data['kategori'],
+            ])
+            ->withFragment('input-cepat')
+            ->with('success', $pesan);
     }
 
     /**
@@ -742,6 +782,19 @@ class RoleDashboardController extends Controller
 
         Izin::tandaiTerlambat();
 
+        // Grafik pengumuman yang diunggah per bulan (6 bulan terakhir).
+        $pengumumanBulanan = collect(range(5, 0))->map(function (int $selisih) {
+            $bulan = now()->copy()->startOfMonth()->subMonthsNoOverflow($selisih);
+
+            return [
+                'label' => $bulan->locale('id')->translatedFormat('M'),
+                'penuh' => $bulan->locale('id')->translatedFormat('F Y'),
+                'total' => $this->hitung(Pengumuman::class, fn ($q) => $q
+                    ->whereYear('created_at', $bulan->year)
+                    ->whereMonth('created_at', $bulan->month)),
+            ];
+        })->values();
+
         return view('dashboard.roles.pengurus', [
             'totalSantri' => $this->hitung(Santri::class),
             'totalPendaftar' => $this->hitung(PendaftaranOnline::class),
@@ -750,6 +803,8 @@ class RoleDashboardController extends Controller
             'totalPrestasi' => $this->hitung(PrestasiSantri::class),
             'totalBerita' => $this->hitung(Berita::class, fn ($q) => $q->published()),
             'jumlahPengumuman' => $this->hitung(Pengumuman::class),
+            'pengumumanBulanan' => $pengumumanBulanan,
+            'pengumumanBulanIni' => $pengumumanBulanan->last()['total'] ?? 0,
             'jenjangStats' => RekapJenjang::ringkasan(),
             'pendaftarTerbaru' => $this->terbaru(PendaftaranOnline::class, null, 6),
         ]);

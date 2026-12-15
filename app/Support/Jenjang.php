@@ -123,6 +123,15 @@ class Jenjang
         return self::daftarLengkap();
     }
 
+    /** Nama tampilan seluruh jenjang aktif, untuk pilihan form. */
+    public static function namaSemua(): array
+    {
+        return array_values(array_map(
+            static fn (array $jenjang): string => (string) $jenjang['nama'],
+            self::daftarLengkap()
+        ));
+    }
+
     /**
      * Gabungan jenjang bawaan + jenjang tambahan dari database.
      *

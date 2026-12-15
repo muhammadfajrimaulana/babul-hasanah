@@ -23,7 +23,7 @@
                 'label' => 'Pembelajaran',
                 'group' => 'Pembelajaran',
                 'icon' => 'fa-graduation-cap',
-                'desc' => 'Jalur belajar, kajian, jenjang, dan metode pembelajaran.',
+                'desc' => 'Jalur belajar, kajian, dan metode pembelajaran.',
                 'url' => route('profil.pembelajaran'),
             ],
             'fasilitas' => [
@@ -47,8 +47,6 @@
             'visi_page_nilai',
             'pembelajaran_jalur',
             'pembelajaran_kajian',
-            'pembelajaran_diniyah',
-            'pembelajaran_madrasah',
             'pembelajaran_metode',
         ];
 
@@ -82,7 +80,6 @@
             'Nilai' => 'fa-gem',
             'Motto' => 'fa-star-and-crescent',
             'Jalur Belajar' => 'fa-route',
-            'Jenjang' => 'fa-graduation-cap',
             'Metode' => 'fa-chalkboard-user',
             'CTA' => 'fa-bullhorn',
             'Fasilitas' => 'fa-building',
@@ -102,7 +99,6 @@
             'Nilai' => 'Nilai utama yang ditanamkan kepada santri.',
             'Motto' => 'Semboyan singkat pesantren di bagian bawah halaman.',
             'Jalur Belajar' => 'Penjelasan sistem pembelajaran pesantren.',
-            'Jenjang' => 'Daftar jenjang dan program pendidikan (Diniyah & Madrasah).',
             'Metode' => 'Cara santri belajar di pesantren.',
             'CTA' => 'Ajakan dan tombol menuju pendaftaran.',
             'Fasilitas' => 'Judul, deskripsi, dan empat fasilitas utama.',
@@ -152,10 +148,16 @@
                     </div>
                 </div>
 
-                <div
-                    class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-[11px] font-bold text-emerald-50 backdrop-blur sm:self-auto">
-                    <i class="fa-solid fa-lightbulb text-amber-200"></i>
-                    Tidak perlu mengetik kode.
+                <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <a href="{{ route('admin.jenjang-profil.index') }}"
+                        class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-[11px] font-bold text-white backdrop-blur transition hover:bg-white/20">
+                        <i class="fa-solid fa-graduation-cap"></i> Profil Jenjang
+                    </a>
+                    <div
+                        class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-[11px] font-bold text-emerald-50 backdrop-blur">
+                        <i class="fa-solid fa-lightbulb text-amber-200"></i>
+                        Tidak perlu mengetik kode.
+                    </div>
                 </div>
             </div>
         </section>

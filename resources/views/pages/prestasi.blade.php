@@ -61,6 +61,7 @@
             display: grid; place-items: center; font-size: 18px; flex: none;
         }
         .pr-stat:nth-child(2) .ic { background: rgba(183, 121, 31, .12); color: var(--gold); }
+        .pr-stat > div { min-width: 0; }
         .pr-stat b { display: block; font-size: 26px; font-weight: 600; color: var(--green); line-height: 1.1; }
         .pr-stat span { font-size: 11.5px; color: var(--muted); }
 
@@ -81,6 +82,8 @@
             background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b756f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
             background-repeat: no-repeat; background-position: right 16px center; }
         .pr-input:focus, .pr-select:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(18, 184, 134, .15); }
+        /* Select kategori khusus mobile; chip tetap dipakai di layar lebar. */
+        .pr-cat-mobile { display: none; }
 
         .pr-chips { display: flex; gap: 8px; flex-wrap: wrap; }
         .pr-chip {
@@ -168,24 +171,29 @@
         }
         @media (max-width: 640px) {
             .pr-hero { padding: 32px 0 68px; }
-            .pr-hero::after { font-size: 130px; right: -10px; }
+            .pr-hero::after { display: none; }
             .pr-crumb { flex-wrap: wrap; }
             .pr-stats { margin-top: -38px; }
+            .pr-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .pr-grid { grid-template-columns: 1fr; }
-            .pr-stat { padding: 18px 16px; gap: 12px; }
+            .pr-stat { padding: 18px 16px; gap: 12px; min-width: 0; }
             .pr-stat .ic { width: 40px; height: 40px; font-size: 16px; }
             .pr-stat b { font-size: 22px; }
-            .pr-toolbar-top { gap: 16px; }
-            .pr-controls { width: 100%; }
-            .pr-field, .pr-select { flex: 1; min-width: 0; }
+            .pr-toolbar { gap: 14px; margin-bottom: 24px; }
+            .pr-toolbar-top { flex-direction: column; align-items: stretch; gap: 12px; }
+            .pr-controls { flex-direction: column; width: 100%; gap: 8px; }
+            .pr-field, .pr-select { flex: 1 1 100%; min-width: 0; width: 100%; }
             /* 16px mencegah Safari iOS meng-zoom otomatis saat field difokus. */
             .pr-input, .pr-select { font-size: 16px; }
             .pr-input { width: 100%; }
             .pr-select { width: 100%; }
-            .pr-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; margin-inline: -4%; padding-inline: 4%; scrollbar-width: none; }
-            .pr-chips::-webkit-scrollbar { display: none; }
-            .pr-chip { white-space: nowrap; flex: none; }
-            .pr-cta-box { padding: 30px 22px; border-radius: 22px; }
+            .pr-chips { display: none; }
+            .pr-cat-mobile { display: block; }
+            .pr-count { font-size: 11.5px; }
+            .pr-card-top { gap: 12px; }
+            .pr-rank { min-width: 0; max-width: 58%; }
+            .pr-rank b { font-size: 18px; overflow-wrap: anywhere; }
+            .pr-cta-box { padding: 30px 22px; border-radius: 22px; gap: 18px; }
             .pr-btn { width: 100%; justify-content: center; }
         }
         @media (max-width: 480px) {
@@ -193,8 +201,7 @@
             .pr-stat { padding: 14px 12px; gap: 8px; }
             .pr-stat .ic { width: 36px; height: 36px; font-size: 15px; }
             .pr-stat b { font-size: 20px; }
-            .pr-stat span { font-size: 10.5px; }
-            .pr-controls { flex-direction: column; }
+            .pr-stat span { font-size: 10.5px; line-height: 1.3; }
             .pr-card-top { padding: 18px 18px 36px; }
             .pr-body { padding: 18px; margin-top: -20px; }
             .pr-cta-box { padding: 26px 18px; }
@@ -257,6 +264,12 @@
                                 <option value="all">Semua tahun</option>
                                 @foreach ($tahunList as $tahun)
                                     <option value="{{ $tahun }}">{{ $tahun }}</option>
+                                @endforeach
+                            </select>
+                            <select id="prCatMobile" class="pr-select pr-cat-mobile" aria-label="Filter bidang lomba">
+                                <option value="all">Semua bidang lomba</option>
+                                @foreach ($kategoriList as $kategori)
+                                    <option value="{{ $kategori }}">{{ $kategori }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -337,6 +350,7 @@
             const chips = document.querySelectorAll('#prChips .pr-chip');
             const search = document.getElementById('prSearch');
             const year = document.getElementById('prYear');
+            const catMobile = document.getElementById('prCatMobile');
             const shown = document.getElementById('prShown');
             const empty = document.getElementById('prEmpty');
             let activeCat = 'all';
@@ -364,9 +378,19 @@
                     chips.forEach(c => c.classList.remove('active'));
                     chip.classList.add('active');
                     activeCat = chip.dataset.cat;
+                    if (catMobile) catMobile.value = activeCat;
                     applyFilter();
                 });
             });
+
+            if (catMobile) {
+                catMobile.addEventListener('change', () => {
+                    activeCat = catMobile.value;
+                    chips.forEach(c => c.classList.toggle('active', c.dataset.cat === activeCat));
+                    applyFilter();
+                });
+            }
+
             search.addEventListener('input', applyFilter);
             year.addEventListener('change', applyFilter);
 

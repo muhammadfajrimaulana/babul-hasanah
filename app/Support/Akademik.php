@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Santri;
 use App\Models\User;
@@ -161,6 +162,70 @@ class Akademik
             ->distinct()
             ->orderBy('kelas')
             ->pluck('kelas');
+    }
+
+    /**
+     * Peta kelas per jenjang untuk dropdown modul akademik.
+     *
+     * Menggabungkan kelas master (tabel kelas, tahun ajaran terpilih) dengan
+     * kelas yang sedang dipakai santri. Dengan begitu pilihan kelas di jadwal,
+     * nilai, dan transkrip mengikuti sumber yang sama, termasuk kelas master
+     * yang belum memiliki santri.
+     *
+     * @param  array<int, string>  $slugJenjang
+     * @return array<string, array<int, string>>
+     */
+    public static function petaKelas(?User $user, array $slugJenjang, ?string $tahun = null): array
+    {
+        $slugJenjang = array_values(array_unique(array_filter($slugJenjang)));
+        $peta = [];
+
+        foreach ($slugJenjang as $slug) {
+            $peta[$slug] = [];
+        }
+
+        if ($slugJenjang === []) {
+            return $peta;
+        }
+
+        if (Kelas::siap()) {
+            $master = Kelas::query()
+                ->whereIn('jenjang', $slugJenjang)
+                ->where('aktif', true)
+                ->when($tahun, fn ($q) => $q->where('tahun_ajaran', $tahun))
+                ->orderBy('nama')
+                ->get(['jenjang', 'nama']);
+
+            foreach ($master as $row) {
+                $nama = trim((string) $row->nama);
+                $slug = (string) $row->jenjang;
+
+                if ($nama !== '' && isset($peta[$slug])) {
+                    $peta[$slug][] = $nama;
+                }
+            }
+        }
+
+        foreach ($slugJenjang as $slug) {
+            $kelasSantri = self::santriQuery($user, $slug)
+                ->whereNotNull('kelas')
+                ->where('kelas', '!=', '')
+                ->distinct()
+                ->pluck('kelas');
+
+            foreach ($kelasSantri as $nama) {
+                $nama = trim((string) $nama);
+
+                if ($nama !== '') {
+                    $peta[$slug][] = $nama;
+                }
+            }
+
+            $peta[$slug] = array_values(array_unique($peta[$slug]));
+            usort($peta[$slug], 'strnatcasecmp');
+        }
+
+        return $peta;
     }
 
     /**

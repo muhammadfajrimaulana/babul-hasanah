@@ -98,6 +98,8 @@
                     $tabItems = [
                         'ringkasan' => 'Ringkasan',
                         'nilai' => 'Nilai',
+                        'transkrip' => 'Transkrip PDF',
+                        'tugas' => 'Tugas & Prestasi',
                         'hafalan' => 'Hafalan',
                         'presensi' => 'Presensi',
                         'pelanggaran' => 'Pelanggaran',
@@ -187,6 +189,133 @@
                             @endforelse
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            {{-- TRANSKRIP PDF --}}
+            <div x-show="tab === 'transkrip'" class="{{ $card }}">
+                <div class="mb-4 flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h3 class="text-sm font-black text-slate-900">
+                            <i class="fa-solid fa-file-pdf mr-1.5 text-emerald-600"></i> Transkrip Nilai (PDF)
+                        </h3>
+                        <p class="mt-0.5 text-[10px] text-slate-400">
+                            Transkrip resmi yang sudah diterbitkan admin jenjang untuk ananda.
+                        </p>
+                    </div>
+                    <span class="self-start rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-black text-emerald-700 sm:self-auto">
+                        {{ $santri->dokumenNilai->count() }} dokumen
+                    </span>
+                </div>
+
+                @if ($santri->dokumenNilai->isEmpty())
+                    <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-[11px] text-slate-400">
+                        <i class="fa-solid fa-folder-open mr-1"></i>
+                        Belum ada transkrip PDF yang diterbitkan untuk ananda.
+                    </div>
+                @else
+                    <div class="space-y-3">
+                        @foreach ($santri->dokumenNilai as $dok)
+                            <div class="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4">
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div class="min-w-0">
+                                        <p class="text-[10px] font-black uppercase tracking-wider text-emerald-600">
+                                            <i class="fa-solid fa-file-pdf mr-1"></i> Transkrip Nilai
+                                        </p>
+                                        <p class="mt-0.5 text-xs font-black text-slate-800">{{ $dok->judul }}</p>
+                                        <p class="mt-0.5 text-[10px] text-slate-500">
+                                            {{ $dok->tahun_ajaran }} · Semester
+                                            {{ \App\Support\Akademik::labelSemester($dok->semester) }}
+                                            @if ($dok->kelas) · Kelas {{ $dok->kelas }} @endif
+                                            · {{ $dok->ukuranManusia() }}
+                                        </p>
+                                        <p class="mt-0.5 text-[10px] text-slate-400">
+                                            {{ $dok->file_name }}
+                                            · Diterbitkan
+                                            {{ ($dok->published_at ?? $dok->created_at)?->translatedFormat('d M Y') }}
+                                            @if ($dok->pengunggah) · oleh {{ $dok->pengunggah->name }} @endif
+                                        </p>
+                                    </div>
+                                    <div class="flex shrink-0 flex-wrap items-center gap-2">
+                                        <a href="{{ route('portal.nilai.dokumen', $dok) }}" target="_blank" rel="noopener"
+                                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700">
+                                            <i class="fa-solid fa-up-right-from-square"></i> Buka
+                                        </a>
+                                        <a href="{{ route('portal.nilai.dokumen.unduh', $dok) }}"
+                                            class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-[10px] font-black text-white transition hover:bg-emerald-800">
+                                            <i class="fa-solid fa-download"></i> Unduh PDF
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <details class="mt-3 rounded-xl border border-slate-200 bg-white">
+                                    <summary class="cursor-pointer px-3 py-2 text-[10px] font-black uppercase tracking-wider text-emerald-700 marker:content-none">
+                                        <i class="fa-solid fa-eye mr-1"></i> Pratinjau PDF
+                                    </summary>
+                                    <div class="border-t border-slate-100 p-2">
+                                        <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                                            <iframe src="{{ route('portal.nilai.dokumen', $dok) }}#toolbar=1&navpanes=0&view=FitH"
+                                                title="Transkrip PDF {{ $dok->judul }}"
+                                                loading="lazy"
+                                                class="h-[420px] w-full sm:h-[560px]"></iframe>
+                                        </div>
+                                        <p class="mt-1.5 px-1 text-[10px] text-slate-400">
+                                            Jika pratinjau tidak muncul di perangkat Anda, gunakan tombol
+                                            <b>Buka</b> atau <b>Unduh PDF</b>.
+                                        </p>
+                                    </div>
+                                </details>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            {{-- TUGAS & PRESTASI --}}
+            <div x-show="tab === 'tugas'" class="{{ $card }}">
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div>
+                        <h3 class="mb-3 text-sm font-black text-slate-900">Tugas Harian</h3>
+                        <div class="space-y-2">
+                            @forelse ($santri->tugasHarian as $t)
+                                @php $selesai = $t->label === \App\Support\TugasHarian::SELESAI; @endphp
+                                <div class="flex items-start gap-2.5 rounded-2xl border {{ $selesai ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/60' }} p-3">
+                                    <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border-2 {{ $selesai ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-transparent' }}">
+                                        <i class="fa-solid fa-check text-[9px]"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-bold {{ $selesai ? 'text-emerald-800 line-through decoration-emerald-400' : 'text-slate-800' }}">{{ $t->judul }}</p>
+                                        <p class="text-[10px] text-slate-400">{{ $t->created_at?->translatedFormat('d M Y') }} · {{ \App\Support\TugasHarian::labelStatus($t->label) }}</p>
+                                        @if ($t->deskripsi)<p class="mt-0.5 text-[10px] text-slate-600">{{ $t->deskripsi }}</p>@endif
+                                        @if ($t->punyaBerkas())
+                                            <a href="{{ $t->urlBerkas() }}" target="_blank" rel="noopener"
+                                                class="mt-1 inline-flex items-center gap-1 rounded-md border border-violet-200 bg-white px-2 py-0.5 text-[10px] font-bold text-violet-700 hover:bg-violet-50">
+                                                <i class="fa-solid fa-paperclip"></i> {{ $t->namaBerkas() }}
+                                                <span class="text-slate-400">({{ $t->ukuranBerkasManusia() }})</span>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="py-6 text-center text-[11px] text-slate-400">Belum ada tugas harian.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="mb-3 text-sm font-black text-slate-900">Prestasi</h3>
+                        <div class="space-y-2">
+                            @forelse ($santri->prestasi as $p)
+                                <div class="rounded-2xl border border-amber-100 bg-amber-50/60 p-3">
+                                    <p class="text-[9px] font-black uppercase tracking-wider text-amber-700">{{ $p->label ?: 'Prestasi' }} · {{ $p->tingkat }}</p>
+                                    <p class="mt-0.5 text-[11px] font-bold text-slate-800">{{ $p->judul }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ $p->kategori }} · {{ $p->wilayah }} · {{ $p->tahun }}</p>
+                                    @if ($p->deskripsi)<p class="mt-0.5 text-[10px] text-slate-600">{{ $p->deskripsi }}</p>@endif
+                                </div>
+                            @empty
+                                <p class="py-6 text-center text-[11px] text-slate-400">Belum ada prestasi.</p>
+                            @endforelse
+                        </div>
+                    </div>
                 </div>
             </div>
 

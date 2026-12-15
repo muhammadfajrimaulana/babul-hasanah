@@ -20,16 +20,17 @@ class Berita extends Model
     public const KATEGORI = [
         'Pengumuman', 'Kegiatan', 'Prestasi', 'Akademik',
         'Pendidikan', 'Fasilitas', 'Pesantren', 'Ekstrakurikuler',
+        'Artikel', 'Informasi PSB',
     ];
 
     public function scopePublished($query)
     {
         return $query->where('status', 'published')
-                     ->where(function ($q) {
-                         // Berita tanpa tanggal terbit dianggap langsung tayang.
-                         $q->whereNull('published_at')
-                           ->orWhere('published_at', '<=', now());
-                     });
+            ->where(function ($q) {
+                // Berita tanpa tanggal terbit dianggap langsung tayang.
+                $q->whereNull('published_at')
+                    ->orWhere('published_at', '<=', now());
+            });
     }
 
     /**
@@ -40,7 +41,7 @@ class Berita extends Model
     public function scopeTerbaru($query)
     {
         return $query->orderByRaw('COALESCE(published_at, created_at) DESC')
-                     ->orderByDesc('id');
+            ->orderByDesc('id');
     }
 
     /** Tanggal yang aman dipakai di tampilan (tidak pernah null). */
@@ -107,7 +108,7 @@ class Berita extends Model
         $i = 2;
 
         while (static::where('slug', $slug)->exists()) {
-            $slug = $asli . '-' . $i++;
+            $slug = $asli.'-'.$i++;
         }
 
         return $slug;

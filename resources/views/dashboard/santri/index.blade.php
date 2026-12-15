@@ -5,6 +5,8 @@
 @section('content')
     @php
         $bisaUbah = auth()->user()->bisa('santri.ubah');
+        $bisaTambah = $bisaUbah || auth()->user()->bisa('santri.tambah');
+        $bisaAkses = $bisaUbah || $bisaTambah;
         $bisaSampah = \App\Support\Akses::superAdmin(auth()->user());
         $filterAktif = filled($cari ?? null)
             || (($bisaFilterJenjang ?? false) && filled($filterJenjang ?? null));
@@ -13,7 +15,9 @@
             : (filled($filterJenjang ?? null)
                 ? (collect($daftarJenjang)->firstWhere('slug', $filterJenjang)['kode'] ?? $filterJenjang)
                 : 'Semua jenjang');
-        $jumlahKolom = ($kelulusanSiap && $bisaUbah) ? 8 : 7;
+        // Tabel selalu punya 8 kolom: pilih, santri, jenjang, kontak, sekolah,
+        // kelulusan, aksi, dan tombol detail singkat.
+        $jumlahKolom = 8;
     @endphp
 
     <div class="space-y-6" x-data="{ importModalOpen: false, barisDibuka: null }">
@@ -44,34 +48,37 @@
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($bisaUbah)
                         <button type="button" @click="importModalOpen = true"
-                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40">
+                            class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:flex-none">
                             <i class="fa-solid fa-file-csv"></i> Import CSV
                         </button>
+                    @endif
+                    @if ($bisaTambah)
                         <a href="{{ route('admin.santri.create') }}"
-                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-white/50">
+                            class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-white/50 sm:flex-none">
                             <i class="fa-solid fa-plus"></i> Tambah Santri
                         </a>
-                        @if ($bisaSampah)
-                            <a href="{{ route('admin.santri.terhapus') }}" title="Tempat Sampah"
-                                class="inline-flex items-center gap-2 rounded-xl border border-white/20 px-3 py-2.5 text-xs font-bold text-white/80 transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/30">
-                                <i class="fa-solid fa-trash-arrow-up"></i>
-                                <span class="hidden sm:inline">Tempat Sampah</span>
-                            </a>
-                        @endif
-                    @else
+                    @endif
+                    @if ($bisaUbah && $bisaSampah)
+                        <a href="{{ route('admin.santri.terhapus') }}" title="Tempat Sampah" aria-label="Tempat Sampah"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2.5 text-xs font-bold text-white/80 transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/30">
+                            <i class="fa-solid fa-trash-arrow-up"></i>
+                            <span class="hidden sm:inline">Tempat Sampah</span>
+                        </a>
+                    @endif
+                    @unless ($bisaAkses)
                         <span
                             class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[11px] font-bold text-white/90 backdrop-blur">
                             <i class="fa-solid fa-eye"></i> Mode monitoring — hanya baca
                         </span>
-                    @endif
+                    @endunless
                 </div>
             </div>
         </section>
 
         {{-- RINGKASAN --}}
-        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
             <div
-                class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                class="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Hasil ditemukan</p>
@@ -81,14 +88,14 @@
                         <p class="mt-0.5 text-[10px] text-slate-400">Data sesuai filter aktif</p>
                     </div>
                     <span
-                        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
                         <i class="fa-solid fa-user-graduate"></i>
                     </span>
                 </div>
             </div>
 
             <div
-                class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                class="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Halaman ini</p>
@@ -96,44 +103,44 @@
                         <p class="mt-0.5 text-[10px] text-slate-400">Dari {{ $santris->lastPage() }} halaman</p>
                     </div>
                     <span
-                        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400">
+                        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400">
                         <i class="fa-solid fa-list-check"></i>
                     </span>
                 </div>
             </div>
 
             <div
-                class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                class="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Jenjang tampil</p>
-                        <p class="mt-1 truncate text-lg font-black text-slate-900 dark:text-white">{{ $labelJenjang }}</p>
+                        <p class="mt-1 truncate text-sm font-black text-slate-900 dark:text-white sm:text-lg">{{ $labelJenjang }}</p>
                         <p class="mt-0.5 text-[10px] text-slate-400">
                             {{ ($bisaFilterJenjang ?? false) ? 'Bisa diubah lewat filter' : 'Terkunci pada akun Anda' }}
                         </p>
                     </div>
                     <span
-                        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+                        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
                         <i class="fa-solid fa-layer-group"></i>
                     </span>
                 </div>
             </div>
 
             <div
-                class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                class="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Akses Anda</p>
-                        <p class="mt-1 text-lg font-black {{ $bisaUbah ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300' }}">
-                            {{ $bisaUbah ? 'Dapat mengelola' : 'Hanya membaca' }}
+                        <p class="mt-1 text-sm font-black {{ $bisaAkses ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300' }} sm:text-lg">
+                            {{ $bisaUbah ? 'Dapat mengelola' : ($bisaTambah ? 'Dapat menambah' : 'Hanya membaca') }}
                         </p>
                         <p class="mt-0.5 text-[10px] text-slate-400">
                             {{ $kelulusanSiap ? 'Fitur kelulusan aktif' : 'Fitur kelulusan belum siap' }}
                         </p>
                     </div>
                     <span
-                        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl {{ $bisaUbah ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
-                        <i class="fa-solid {{ $bisaUbah ? 'fa-user-shield' : 'fa-eye' }}"></i>
+                        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm {{ $bisaAkses ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
+                        <i class="fa-solid {{ $bisaAkses ? 'fa-user-shield' : 'fa-eye' }}"></i>
                     </span>
                 </div>
             </div>
@@ -167,7 +174,7 @@
                             class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
                         <input id="q" type="text" name="q" value="{{ $cari ?? '' }}"
                             placeholder="Nama, No. Induk, NISN, kelas, wali, atau email..."
-                            class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs text-slate-700 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-base text-slate-700 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:text-xs">
                     </div>
                 </div>
 
@@ -176,7 +183,7 @@
                         <label for="jenjang"
                             class="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-slate-400">Jenjang</label>
                         <select id="jenjang" name="jenjang"
-                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:text-xs">
                             <option value="">Semua jenjang</option>
                             @foreach ($daftarJenjang as $j)
                                 <option value="{{ $j['slug'] }}" @selected(($filterJenjang ?? '') === $j['slug'])>
@@ -195,12 +202,12 @@
 
                 <div class="flex items-center gap-2">
                     <button type="submit"
-                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-bold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 sm:py-2.5">
                         <i class="fa-solid fa-magnifying-glass"></i> Cari
                     </button>
                     @if ($filterAktif)
                         <a href="{{ route('admin.santri.index') }}"
-                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2.5 text-[11px] font-bold text-slate-500 transition hover:border-slate-300 hover:text-slate-700 dark:border-slate-700 dark:text-slate-400">
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-3 text-[11px] font-bold text-slate-500 transition hover:border-slate-300 hover:text-slate-700 dark:border-slate-700 dark:text-slate-400 sm:py-2.5">
                             <i class="fa-solid fa-rotate-left"></i> Reset
                         </a>
                     @endif
@@ -235,13 +242,13 @@
                         </p>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                     <label for="tahun-lulus-massal" class="text-[10px] font-bold text-indigo-800 dark:text-indigo-300">Tahun lulus</label>
                     <input id="tahun-lulus-massal" type="number" min="1998" max="{{ now()->year + 1 }}"
                         value="{{ now()->year }}"
-                        class="w-28 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-indigo-500/30 dark:bg-slate-900 dark:text-white">
+                        class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2.5 text-base font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-indigo-500/30 dark:bg-slate-900 dark:text-white sm:w-28 sm:py-2 sm:text-xs">
                     <button type="button" onclick="luluskanMassal()"
-                        class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-[11px] font-black text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-[11px] font-black text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 sm:w-auto">
                         <i class="fa-solid fa-graduation-cap"></i> Proses yang Dipilih
                     </button>
                 </div>
@@ -296,7 +303,7 @@
             @keydown.escape.window="importModalOpen = false" @click.self="importModalOpen = false"
             role="dialog" aria-modal="true" aria-labelledby="judul-import">
 
-            <div class="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            <div class="custom-scrollbar relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="translate-y-3 scale-95 opacity-0"
                 x-transition:enter-end="translate-y-0 scale-100 opacity-100" @click.away="importModalOpen = false">
@@ -321,7 +328,7 @@
                     <div class="space-y-2">
                         <label for="file-import" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Pilih berkas CSV</label>
                         <input id="file-import" type="file" name="file_excel" accept=".csv, .txt, text/csv" required
-                            class="w-full rounded-xl border border-slate-200 text-xs text-slate-500 file:mr-4 file:rounded-xl file:border-0 file:bg-emerald-50 file:px-4 file:py-2.5 file:text-xs file:font-bold file:text-emerald-700 hover:file:bg-emerald-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:file:bg-emerald-950/50 dark:file:text-emerald-400">
+                            class="w-full rounded-xl border border-slate-200 text-base text-slate-500 file:mr-4 file:rounded-xl file:border-0 file:bg-emerald-50 file:px-4 file:py-2.5 file:text-xs file:font-bold file:text-emerald-700 hover:file:bg-emerald-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:file:bg-emerald-950/50 dark:file:text-emerald-400 sm:text-xs">
                         <p class="text-[10px] leading-relaxed text-slate-400">
                             Baris yang tidak valid dilewati dan akan dilaporkan setelah proses selesai.
                         </p>
@@ -371,7 +378,8 @@
                 </span>
             </div>
 
-            <div class="overflow-x-auto custom-scrollbar">
+            {{-- Tabel untuk layar lebar --}}
+            <div class="custom-scrollbar hidden overflow-x-auto lg:block">
                 <table class="w-full min-w-[1040px] border-collapse text-left text-xs">
                     <thead
                         class="bg-slate-50/90 text-[10px] uppercase tracking-wider text-slate-400 backdrop-blur dark:bg-slate-800/60">
@@ -380,7 +388,7 @@
                                 <th class="w-10 px-4 py-3 text-center font-extrabold">
                                     <input type="checkbox" onclick="pilihSemuaSantri(this)"
                                         title="Pilih semua santri yang belum lulus"
-                                        class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                        class="pilih-semua-santri rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
                                 </th>
                             @else
                                 <th class="w-10 px-4 py-3"></th>
@@ -602,8 +610,218 @@
                 </table>
             </div>
 
+            {{-- Daftar kartu untuk layar kecil --}}
+            <div class="lg:hidden">
+                @if ($kelulusanSiap && $bisaUbah)
+                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+                        <label class="inline-flex min-h-11 items-center gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                            <input type="checkbox" onclick="pilihSemuaSantri(this)"
+                                class="pilih-semua-santri h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            Pilih semua
+                        </label>
+                        <span class="text-[10px] font-bold text-slate-400">
+                            Terpilih: <span id="jumlah-dipilih-mobile" class="font-black text-indigo-600 dark:text-indigo-400">0</span>
+                        </span>
+                    </div>
+                @endif
+
+                <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @forelse ($santris as $santri)
+                        @php
+                            $p = $santri->pendaftaranOnline ?? null;
+                            $status = strtolower($p->status_pendaftaran ?? '');
+                            $v = fn ($value) => filled($value) ? $value : '-';
+                            $statusInfo = match ($status) {
+                                'diterima' => ['label' => 'Diterima', 'kelas' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'],
+                                'ditolak' => ['label' => 'Ditolak', 'kelas' => 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300'],
+                                'pending' => ['label' => 'Pending', 'kelas' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'],
+                                default => null,
+                            };
+                            $inisantri = mb_strtoupper(mb_substr($santri->nama_lengkap ?? '?', 0, 1));
+                        @endphp
+
+                        <article class="p-4">
+                            <div class="flex items-start gap-3">
+                                @if ($kelulusanSiap && ! $santri->sudah_lulus && $bisaUbah)
+                                    <input type="checkbox" name="pilih_santri[]" value="{{ $santri->id }}"
+                                        onchange="hitungDipilih()" aria-label="Pilih {{ $santri->nama_lengkap }}"
+                                        class="mt-2 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                @endif
+
+                                <span
+                                    class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-xs font-black text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                    {{ $inisantri }}
+                                </span>
+
+                                <div class="min-w-0 flex-1">
+                                    <button type="button"
+                                        @click="barisDibuka = barisDibuka === {{ $santri->id }} ? null : {{ $santri->id }}"
+                                        class="block w-full truncate text-left text-sm font-black text-slate-900 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-emerald-400">
+                                        {{ $v($santri->nama_lengkap) }}
+                                    </button>
+                                    <p class="mt-0.5 font-mono text-[10px] text-slate-400">{{ $v($santri->nomor_induk) }}</p>
+
+                                    <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                        <span
+                                            class="inline-flex max-w-full items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                            <i class="fa-solid fa-layer-group text-[8px]"></i>
+                                            {{ $v($p->jenjang_tujuan ?? ($santri->jenjang_pendidikan ?: null)) }}
+                                        </span>
+                                        @if ($statusInfo)
+                                            <span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold {{ $statusInfo['kelas'] }}">
+                                                {{ $statusInfo['label'] }}
+                                            </span>
+                                        @endif
+                                        @if (! $kelulusanSiap)
+                                            <span class="text-[10px] text-slate-400">—</span>
+                                        @elseif ($santri->sudah_lulus)
+                                            <span
+                                                class="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
+                                                <i class="fa-solid fa-graduation-cap text-[8px]"></i>
+                                                Lulus{{ $santri->tahun_lulus ? ' '.$santri->tahun_lulus : '' }}
+                                            </span>
+                                        @else
+                                            <span
+                                                class="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                                Aktif
+                                            </span>
+                                        @endif
+                                        @if ($tautanSiap && $santri->sudah_lulus && $santri->alumni && auth()->user()->bisa('alumni.lihat'))
+                                            <a href="{{ route('admin.alumni.index', ['q' => $santri->nomor_induk]) }}"
+                                                class="text-[10px] font-bold text-emerald-700 hover:underline dark:text-emerald-400">
+                                                Data alumni
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <button type="button"
+                                    @click="barisDibuka = barisDibuka === {{ $santri->id }} ? null : {{ $santri->id }}"
+                                    :aria-expanded="barisDibuka === {{ $santri->id }} ? 'true' : 'false'"
+                                    aria-label="Lihat detail singkat"
+                                    class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-50 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:hover:text-emerald-400">
+                                    <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200"
+                                        :class="barisDibuka === {{ $santri->id }} ? 'rotate-180' : ''"></i>
+                                </button>
+                            </div>
+
+                            <div
+                                class="mt-3 space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+                                <p class="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                                    <i class="fa-solid fa-phone w-3 text-center text-[10px] text-slate-400"></i>
+                                    <span class="font-mono font-semibold">{{ $v($p->no_hp_aktif ?? null) }}</span>
+                                </p>
+                                <p class="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                                    <i class="fa-solid fa-envelope w-3 text-center text-[10px] text-slate-400"></i>
+                                    <span class="min-w-0 flex-1 truncate">{{ $v($p->email ?? ($santri->user->email ?? null)) }}</span>
+                                </p>
+                                <p class="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                                    <i class="fa-solid fa-school w-3 text-center text-[10px] text-slate-400"></i>
+                                    <span class="min-w-0 flex-1 truncate">{{ $v($p->asal_sekolah ?? null) }}</span>
+                                </p>
+                            </div>
+
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <a href="{{ route('admin.santri.detail', $santri->id) }}"
+                                    class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-50 px-3 py-3.5 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20 {{ $bisaUbah ? '' : 'col-span-2' }}">
+                                    <i class="fa-solid fa-eye"></i> Detail
+                                </a>
+
+                                @if ($bisaUbah)
+                                    <a href="{{ route('admin.santri.edit', $santri->id) }}"
+                                        class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-3 py-3.5 text-[11px] font-bold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20">
+                                        <i class="fa-solid fa-pen"></i> Edit
+                                    </a>
+
+                                    @if ($kelulusanSiap && ! $santri->sudah_lulus)
+                                        <form action="{{ route('admin.santri.luluskan', $santri->id) }}" method="POST"
+                                            class="block"
+                                            data-nama="{{ $santri->nama_lengkap }}"
+                                            onsubmit="const f = this; const tahun = prompt('Tahun lulus ' + f.dataset.nama + ':', f.querySelector('[name=tahun_lulus]').value); if (tahun === null || ! /^\d{4}$/.test(tahun)) { alert('Tahun lulus tidak valid.'); return false; } f.querySelector('[name=tahun_lulus]').value = tahun; return confirm('Tandai santri ini LULUS dan buat data alumni?');">
+                                            @csrf
+                                            <input type="hidden" name="tahun_lulus" value="{{ now()->year }}">
+                                            <button type="submit"
+                                                class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-3.5 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20">
+                                                <i class="fa-solid fa-graduation-cap"></i> Luluskan
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    <form action="{{ route('admin.santri.destroy', $santri->id) }}" method="POST"
+                                        class="block {{ ($kelulusanSiap && ! $santri->sudah_lulus) ? '' : 'col-span-2' }}"
+                                        onsubmit="return confirm('Pindahkan data santri ini ke Tempat Sampah? Riwayat tetap tersimpan dan dapat dipulihkan Superadmin.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                            class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-50 px-3 py-3.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
+                                            <i class="fa-solid fa-trash-can"></i> Hapus
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+
+                            {{-- Detail singkat versi mobile --}}
+                            <div x-show="barisDibuka === {{ $santri->id }}" x-cloak
+                                class="mt-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div>
+                                        <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Tempat, tanggal lahir</p>
+                                        <p class="mt-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $v($p->tempat_tanggal_lahir ?? null) }}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Alamat domisili</p>
+                                        <p class="mt-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $v($p->alamat_domisili ?? ($santri->alamat ?: null)) }}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Nama orang tua / wali</p>
+                                        <p class="mt-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $v($p->nama_ortu_wali ?? ($santri->nama_wali ?: null)) }}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">No. HP orang tua</p>
+                                        <p class="mt-1 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $v($p->no_hp_ortu ?? null) }}</p>
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Email orang tua / wali (akun login)</p>
+                                        <p class="mt-1 break-all text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $v($p->email ?? ($santri->user->email ?? null)) }}</p>
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Alamat sekolah asal</p>
+                                        <p class="mt-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $v($p->alamat_sekolah ?? null) }}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Tahun lulus</p>
+                                        <p class="mt-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $v($p->tahun_lulus ?? null) }}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">NISN</p>
+                                        <p class="mt-1 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $v($p->nisn ?? null) }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="px-5 py-14 text-center">
+                            <span
+                                class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                                <i class="fa-solid fa-user-slash text-lg"></i>
+                            </span>
+                            <p class="mt-3 text-sm font-black text-slate-700 dark:text-slate-300">Belum ada santri ditampilkan</p>
+                            <p class="mt-1 text-[11px] text-slate-400">
+                                {{ $filterAktif ? 'Coba ubah kata kunci atau reset filter.' : 'Data santri belum tersimpan di database.' }}
+                            </p>
+                            @if ($filterAktif)
+                                <a href="{{ route('admin.santri.index') }}"
+                                    class="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700">
+                                    <i class="fa-solid fa-rotate-left"></i> Reset filter
+                                </a>
+                            @endif
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+
             @if (method_exists($santris, 'links'))
-                <div class="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+                <div class="custom-scrollbar overflow-x-auto border-t border-slate-100 px-5 py-4 dark:border-slate-800">
                     {{ $santris->links() }}
                 </div>
             @endif
@@ -612,21 +830,43 @@
 
     @if ($kelulusanSiap && $bisaUbah)
         <script>
+            // Tabel desktop dan kartu mobile sama-sama dirender; salah satunya
+            // disembunyikan CSS. Hanya checkbox yang benar-benar tampil yang
+            // boleh dihitung dan dikirim, supaya jumlahnya tidak dobel.
+            function checkboxTerlihat() {
+                return Array.from(document.querySelectorAll('input[name="pilih_santri[]"]')).filter(function (cb) {
+                    return cb.offsetParent !== null;
+                });
+            }
+
             function hitungDipilih() {
-                const penanda = document.getElementById('jumlah-dipilih');
-                if (!penanda) return;
-                penanda.textContent = document.querySelectorAll('input[name="pilih_santri[]"]:checked').length;
+                const semua = checkboxTerlihat();
+                const jumlah = semua.filter(function (cb) {
+                    return cb.checked;
+                }).length;
+
+                ['jumlah-dipilih', 'jumlah-dipilih-mobile'].forEach(function (id) {
+                    const penanda = document.getElementById(id);
+                    if (penanda) penanda.textContent = jumlah;
+                });
+
+                document.querySelectorAll('.pilih-semua-santri').forEach(function (cb) {
+                    cb.checked = semua.length > 0 && jumlah === semua.length;
+                });
             }
 
             function pilihSemuaSantri(checkbox) {
-                document.querySelectorAll('input[name="pilih_santri[]"]').forEach(function (cb) {
+                checkboxTerlihat().forEach(function (cb) {
                     cb.checked = checkbox.checked;
                 });
                 hitungDipilih();
             }
 
             function luluskanMassal() {
-                const terpilih = Array.from(document.querySelectorAll('input[name="pilih_santri[]"]:checked'))
+                const terpilih = checkboxTerlihat()
+                    .filter(function (cb) {
+                        return cb.checked;
+                    })
                     .map(function (cb) {
                         return cb.value;
                     });

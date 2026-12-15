@@ -141,7 +141,8 @@
 
         return [
             'judul'       => $a['judul'],
-            'kategori'    => $a['kategori'],
+            // Data contoh / data lama ikut dipetakan ke kategori baku.
+            'kategori'    => \App\Models\Album::kategoriBaku($a['kategori'] ?? null),
             'tanggal'     => ! empty($a['tanggal']) ? \Illuminate\Support\Carbon::parse($a['tanggal'])->locale('id')->translatedFormat('d F Y') : '',
             'deskripsi'   => $a['deskripsi'] ?? '',
             'sampul'      => $sampul,
@@ -156,7 +157,11 @@
     $totalAlbum    = count($albums);
     $totalFoto     = collect($albums)->sum('jml_foto');
     $totalVideo    = collect($albums)->sum('jml_video');
-    $totalKategori = collect($albums)->pluck('kategori')->filter()->unique()->count();
+
+    // Dropdown kategori menampilkan seluruh kategori baku, termasuk yang belum dipakai.
+    $jumlahKategori = collect($albums)->countBy('kategori');
+    $kategoriPilihan = collect(\App\Models\Album::KATEGORI);
+    $totalKategori = $kategoriPilihan->count();
 @endphp
 
 <style>
@@ -236,16 +241,30 @@
     .gl-sec-note { font-size: 12px; color: var(--muted); }
     .gl-sec-note b { color: var(--green); }
 
-    .gl-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 22px; }
-    .gl-chip {
-        display: inline-flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12px;
-        font-weight: 500; color: var(--muted); background: #fff; border: 1px solid var(--line);
-        border-radius: 999px; padding: 8px 16px; cursor: pointer;
-        transition: color .2s ease, border-color .2s ease, background .2s ease, transform .2s ease;
+    /* Filter ringkas: pencarian + dropdown kategori. */
+    .gl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .gl-search { position: relative; flex: 1 1 260px; min-width: 0; }
+    .gl-search i {
+        position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
+        font-size: 12px; color: var(--muted); pointer-events: none;
     }
-    .gl-chip b { font-size: 10.5px; font-weight: 700; opacity: .75; }
-    .gl-chip:hover { border-color: var(--green); color: var(--green); transform: translateY(-1px); }
-    .gl-chip.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+    .gl-search input, .gl-select {
+        font-family: inherit; font-size: 12.5px; color: var(--ink); background: #fff;
+        border: 1px solid var(--line); border-radius: 999px; padding: 11px 16px; outline: none;
+        transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .gl-search input { width: 100%; padding-left: 38px; }
+    .gl-search input::placeholder { color: #9aa8a0; }
+    .gl-select { flex: 0 1 240px; min-width: 0; cursor: pointer; padding-right: 34px; font-size: 11.5px; }
+    .gl-search input:focus, .gl-select:focus {
+        border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(16, 122, 87, .12);
+    }
+    .gl-reset {
+        display: inline-flex; align-items: center; gap: 7px; flex: none; white-space: nowrap;
+        font-family: inherit; font-size: 12px; font-weight: 600; color: var(--muted);
+        background: none; border: 0; padding: 8px 4px; cursor: pointer; transition: color .2s ease;
+    }
+    .gl-reset:hover { color: var(--green); }
 
     /* Kartu album */
     .gl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
@@ -270,8 +289,8 @@
     .gl-badge-vid { right: auto; left: 14px; }
     .gl-info { padding: 16px 20px 20px; }
     .gl-cat {
-        display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 600;
-        letter-spacing: .1em; text-transform: uppercase; color: var(--gold);
+        display: inline-flex; align-items: center; gap: 7px; font-size: 9.5px; font-weight: 600;
+        letter-spacing: .08em; text-transform: uppercase; color: var(--gold);
     }
     .gl-cat::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
     .gl-date { font-size: 11.5px; color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
@@ -360,30 +379,43 @@
         .gl-hero-meta { gap: 8px; margin-top: 18px; }
         .gl-meta-chip { font-size: 11.5px; padding: 7px 12px; }
         .gl-body { padding: 30px 0 56px; }
-        .gl-ticker { gap: 10px; padding: 11px 13px; }
+        .gl-ticker { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
         .gl-ticker-left { width: 100%; }
         .gl-ticker-text { white-space: normal; overflow-wrap: anywhere; }
+        .gl-ticker-btn {
+            width: 100%; min-height: 42px; justify-content: space-between; padding: 0 14px;
+            background: var(--cream); border: 1px solid var(--line); border-radius: 999px;
+        }
         .gl-sec-head { gap: 8px; }
-        /* Filter satu baris yang bisa digeser, seperti Berita/Alumni. */
-        .gl-filter { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; margin-inline: -5%; padding-inline: 5%; scrollbar-width: none; }
-        .gl-filter::-webkit-scrollbar { display: none; }
-        .gl-chip { white-space: nowrap; flex: none; }
+        .gl-sec-note { width: 100%; }
+        .gl-tools { gap: 8px; }
+        .gl-search, .gl-select { flex: 1 1 100%; width: 100%; }
+        .gl-search input, .gl-select { height: 46px; }
+        .gl-reset {
+            width: 100%; min-height: 44px; justify-content: center; margin-left: 0; padding: 0 16px;
+            background: #fff; border: 1px solid var(--line); border-radius: 999px; color: var(--green);
+        }
         .gl-grid { grid-template-columns: 1fr; }
         .gl-info { padding: 16px 18px 18px; }
+        .gl-more { margin-top: 30px; }
+        .gl-more button { width: 100%; min-height: 48px; }
         .gl-lb { --h: 42vh; --hp: 56vh; padding: 64px 14px 14px; align-items: flex-start; }
         .gl-prev { left: 8px; } .gl-next { right: 8px; }
-        .gl-prev, .gl-next { width: 38px; height: 38px; }
+        .gl-prev, .gl-next { width: 44px; height: 44px; }
+        .gl-th { width: 72px; height: 54px; }
         .gl-lb-cap h3 { overflow-wrap: anywhere; }
         .gl-lb-cap p { font-size: 12.5px; }
     }
     @media (max-width: 480px) {
         .gl-ticker { padding: 10px 12px; }
+        .gl-ticker-btn { min-height: 40px; font-size: 11.5px; }
         .gl-hero-meta { gap: 6px; }
         .gl-meta-chip { font-size: 11px; padding: 6px 10px; }
+        .gl-more button { font-size: 13px; padding: 0 20px; }
         .gl-lb { padding: 58px 10px 10px; }
-        .gl-prev, .gl-next { width: 34px; height: 34px; }
+        .gl-prev, .gl-next { width: 42px; height: 42px; }
         .gl-prev { left: 4px; } .gl-next { right: 4px; }
-        .gl-close { top: 12px; right: 12px; }
+        .gl-close { width: 42px; height: 42px; top: 12px; right: 12px; }
     }
 </style>
 
@@ -408,13 +440,22 @@
         Alpine.data('galeri', (albums) => ({
             albums,
             aktif: 'Semua',
+            cari: '',
             batas: 6,
             langkah: 6,
             a: null,   // indeks album yang dibuka (pada daftar tersaring)
             f: 0,      // indeks media di dalam album
 
-            get kategori() { return ['Semua', ...new Set(this.albums.map(x => x.kategori))]; },
-            get tersaring() { return this.aktif === 'Semua' ? this.albums : this.albums.filter(x => x.kategori === this.aktif); },
+            get tersaring() {
+                const q = this.cari.trim().toLowerCase();
+
+                return this.albums.filter(x => {
+                    if (this.aktif !== 'Semua' && x.kategori !== this.aktif) return false;
+                    if (!q) return true;
+
+                    return [x.judul, x.deskripsi, x.kategori].join(' ').toLowerCase().includes(q);
+                });
+            },
             get tampil() { return this.tersaring.slice(0, this.batas); },
             get sisa() { return this.tersaring.length - this.batas; },
             get album() { return this.a === null ? null : this.tersaring[this.a]; },
@@ -432,7 +473,6 @@
                 return p.join(' • ');
             },
 
-            pilih(k) { this.aktif = k; this.batas = this.langkah; },
             lagi() { this.batas += this.langkah; },
 
             buka(i) { this.a = i; this.f = 0; document.body.style.overflow = 'hidden'; },
@@ -477,19 +517,30 @@
                 <span class="gl-pill"><i class="fa-solid fa-bolt"></i> Terbaru</span>
                 <span class="gl-ticker-text" x-text="albums.length ? albums[0].judul : ''"></span>
             </div>
-            <button type="button" class="gl-ticker-btn" @click="aktif = 'Semua'; batas = langkah; buka(0)">
+            <button type="button" class="gl-ticker-btn" @click="aktif = 'Semua'; cari = ''; batas = langkah; buka(0)">
                 Lihat album <i class="fa-solid fa-arrow-right" style="font-size:11px"></i>
             </button>
         </div>
 
-        {{-- Filter kategori --}}
-        <div class="gl-filter">
-            <template x-for="k in kategori" :key="k">
-                <button type="button" class="gl-chip" :class="{ 'on': aktif === k }" @click="pilih(k)">
-                    <span x-text="k"></span>
-                    <b x-text="k === 'Semua' ? albums.length : albums.filter(x => x.kategori === k).length"></b>
-                </button>
-            </template>
+        {{-- Filter ringkas: pencarian judul + dropdown kategori --}}
+        <div class="gl-tools">
+            <label class="gl-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" x-model="cari" @input="batas = langkah"
+                    placeholder="Cari judul atau deskripsi album..." aria-label="Cari album">
+            </label>
+
+            <select class="gl-select" x-model="aktif" @change="batas = langkah" aria-label="Filter kategori">
+                <option value="Semua">Semua kategori ({{ $totalAlbum }})</option>
+                @foreach ($kategoriPilihan as $k)
+                    <option value="{{ $k }}">{{ $k }} ({{ $jumlahKategori[$k] ?? 0 }})</option>
+                @endforeach
+            </select>
+
+            <button type="button" class="gl-reset" x-show="aktif !== 'Semua' || cari !== ''"
+                @click="aktif = 'Semua'; cari = ''; batas = langkah" x-cloak>
+                <i class="fa-solid fa-rotate-left"></i> Reset
+            </button>
         </div>
 
         {{-- Header daftar album --}}
@@ -537,7 +588,7 @@
         {{-- Kosong --}}
         <div class="gl-empty" x-show="tersaring.length === 0" x-cloak>
             <i class="fa-regular fa-images"></i>
-            <span x-text="albums.length === 0 ? 'Belum ada album yang dipublikasikan.' : 'Belum ada album pada kategori ini.'"></span>
+            <span x-text="albums.length === 0 ? 'Belum ada album yang dipublikasikan.' : (cari.trim() !== '' ? 'Tidak ada album yang cocok dengan pencarian.' : 'Belum ada album pada kategori ini.')"></span>
         </div>
 
         {{-- Muat lebih banyak --}}

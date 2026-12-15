@@ -27,8 +27,79 @@
             @endif
         </div>
 
-        @include('dashboard.akademik._tabs')
         @include('dashboard.akademik._peringatan-jenjang')
+
+        {{-- PANDUAN GURU PENGAMPU --}}
+        <section class="rounded-3xl border border-emerald-100 bg-emerald-50/70 p-5 shadow-sm dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <div class="flex items-start gap-3">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-600 text-white">
+                    <i class="fa-solid fa-user-tie"></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white">Cara mengisi Guru Pengampu</h3>
+                    <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                        Guru tidak memiliki akun login. Data guru cukup nama dan jabatan, lalu dipilih saat menyusun jadwal.
+                    </p>
+                    <ol class="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                        <li>Pastikan guru sudah terdaftar di menu <b>Kelas &amp; Guru</b> ({{ $daftarGuru->count() }} guru aktif terdaftar).</li>
+                        <li>Klik <b>Tambah Jadwal</b> atau <b>Edit</b> pada jadwal yang ada.</li>
+                        <li>Pada kolom <b>Guru Pengampu</b>, pilih nama guru. Kosongkan bila guru belum ditentukan.</li>
+                        <li>Sistem otomatis menolak jika guru sudah mengajar pada jam yang sama.</li>
+                    </ol>
+
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        @if (auth()->user()->bisa('kelas.lihat'))
+                            <a href="{{ route('admin.kelas.index') }}"
+                                class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-[11px] font-bold text-emerald-700 transition hover:border-emerald-400 dark:border-emerald-500/30 dark:bg-slate-900 dark:text-emerald-300">
+                                <i class="fa-solid fa-users-gear"></i> Kelola Data Guru
+                            </a>
+                        @endif
+                        @if ($bisaUbah && $daftarGuru->isEmpty())
+                            <span class="rounded-xl bg-amber-100 px-3 py-2 text-[10px] font-bold text-amber-800">
+                                <i class="fa-solid fa-triangle-exclamation mr-1"></i> Belum ada guru aktif. Tambahkan dulu agar bisa dipilih di jadwal.
+                            </span>
+                        @endif
+                    </div>
+
+                    @if (auth()->user()->bisa('guru.ubah'))
+                        <details class="mt-3 rounded-2xl border border-emerald-200 bg-white p-3 dark:border-emerald-500/30 dark:bg-slate-900">
+                            <summary class="cursor-pointer text-[11px] font-black text-emerald-700 marker:content-none dark:text-emerald-300">
+                                <i class="fa-solid fa-plus mr-1"></i> Tambah Guru Langsung di Sini
+                            </summary>
+                            <form method="POST" action="{{ route('admin.guru.store') }}" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                @csrf
+                                <div class="sm:col-span-2">
+                                    <label class="mb-1.5 block text-[11px] font-bold text-slate-600 dark:text-slate-300">Nama Guru</label>
+                                    <input type="text" name="nama" value="{{ old('nama') }}" required maxlength="150"
+                                        placeholder="Contoh: Ustadz Ahmad Fauzi"
+                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                </div>
+                                <div>
+                                    <label class="mb-1.5 block text-[11px] font-bold text-slate-600 dark:text-slate-300">Jenis Kelamin</label>
+                                    <select name="jenis_kelamin"
+                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                        <option value="L">Laki-laki</option>
+                                        <option value="P">Perempuan</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="mb-1.5 block text-[11px] font-bold text-slate-600 dark:text-slate-300">NIP (opsional)</label>
+                                    <input type="text" name="nip" value="{{ old('nip') }}" maxlength="50"
+                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                </div>
+                                <input type="hidden" name="aktif" value="1">
+                                <div class="flex items-end sm:col-span-1">
+                                    <button type="submit"
+                                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-black text-white transition hover:bg-emerald-800">
+                                        <i class="fa-solid fa-floppy-disk"></i> Simpan Guru
+                                    </button>
+                                </div>
+                            </form>
+                        </details>
+                    @endif
+                </div>
+            </div>
+        </section>
 
         @if (session('success'))
             <div class="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-800 dark:text-emerald-300">
@@ -38,6 +109,13 @@
         @if (session('error'))
             <div class="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-800 dark:text-rose-300">
                 <i class="fa-solid fa-triangle-exclamation mr-1.5"></i>{{ session('error') }}
+            </div>
+        @endif
+        @if ($errors->any())
+            <div class="space-y-1 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                @foreach ($errors->all() as $error)
+                    <p class="flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation mt-0.5"></i> {{ $error }}</p>
+                @endforeach
             </div>
         @endif
 
@@ -63,8 +141,34 @@
 
                 <div class="space-y-1.5">
                     <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Kelas</label>
-                    <input type="text" name="kelas" maxlength="50" value="{{ $filter['kelas'] }}" placeholder="Contoh: 7A"
+                    @php $kelasTerpilihAda = false; @endphp
+                    <select name="kelas"
                         class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
+                        <option value="">Semua kelas</option>
+                        @foreach ($daftarJenjang as $j)
+                            @if ($filter['jenjang'] && $filter['jenjang'] !== $j['slug'])
+                                @continue
+                            @endif
+                            @php $daftarKelasJenjang = $kelasPerJenjang[$j['slug']] ?? []; @endphp
+                            @if ($daftarKelasJenjang !== [])
+                                <optgroup label="{{ $j['kode'] }} — {{ $j['nama'] }}">
+                                    @foreach ($daftarKelasJenjang as $namaKelas)
+                                        @php if ($filter['kelas'] === $namaKelas) { $kelasTerpilihAda = true; } @endphp
+                                        <option value="{{ $namaKelas }}" @selected($filter['kelas'] === $namaKelas)>{{ $namaKelas }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endif
+                        @endforeach
+                        @if ($filter['kelas'] && ! $kelasTerpilihAda)
+                            <option value="{{ $filter['kelas'] }}" selected>{{ $filter['kelas'] }}</option>
+                        @endif
+                    </select>
+                    <p class="text-[10px] text-slate-400">
+                        <i class="fa-solid fa-diagram-project mr-1"></i>
+                        Pilihan kelas mengikuti peta kelas jenjang di
+                        <a href="{{ route('admin.akademik.transkrip.index', array_filter(['jenjang' => $filter['jenjang'], 'tahun_ajaran' => $filter['tahun'], 'semester' => $filter['semester']])) }}"
+                            class="font-bold text-emerald-700 hover:underline dark:text-emerald-400">Transkrip Nilai</a>.
+                    </p>
                 </div>
 
                 <div class="space-y-1.5">

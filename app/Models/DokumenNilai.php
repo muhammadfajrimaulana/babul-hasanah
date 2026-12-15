@@ -86,7 +86,19 @@ class DokumenNilai extends Model
     protected static function booted(): void
     {
         static::deleting(function (DokumenNilai $dokumen) {
-            if (filled($dokumen->file_path)) {
+            if (blank($dokumen->file_path)) {
+                return;
+            }
+
+            // PDF transkrip per kelas dipakai bersama oleh seluruh santri di
+            // kelas tersebut, jadi berkas fisik baru dihapus saat tidak ada
+            // baris lain yang masih merujuk path yang sama.
+            $dipakaiLain = static::query()
+                ->where('file_path', $dokumen->file_path)
+                ->whereKeyNot($dokumen->getKey())
+                ->exists();
+
+            if (! $dipakaiLain) {
                 Storage::disk('public')->delete($dokumen->file_path);
             }
         });

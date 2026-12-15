@@ -10,15 +10,37 @@ class BeritaController extends Controller
 {
     public function index(Request $request)
     {
+        $perKategori = Berita::published()
+            ->selectRaw('kategori, count(*) as total')
+            ->groupBy('kategori')
+            ->orderByDesc('total')
+            ->pluck('total', 'kategori');
+
+        // Kategori baku + kategori lama yang sudah dipakai, agar dropdown
+        // menampilkan semua pilihan tanpa menyembunyikan data lama.
+        $kategoriPilihan = collect(Berita::KATEGORI)
+            ->merge($perKategori->keys())
+            ->filter(fn ($k) => filled($k))
+            ->unique()
+            ->values();
+
         // Filter kategori opsional (?kategori=Kegiatan) — hanya nilai yang dikenal.
-        $kategori = $request->query('kategori');
-        if ($kategori !== null && ! in_array($kategori, Berita::KATEGORI, true)) {
+        $kategori = trim((string) $request->query('kategori', ''));
+        if ($kategori === '' || ! $kategoriPilihan->contains($kategori)) {
             $kategori = null;
         }
 
+        $cari = mb_substr(trim((string) $request->query('q', '')), 0, 100);
+
+        $cariFilter = fn ($q) => $q->where(function ($w) use ($cari) {
+            $w->where('judul', 'like', "%{$cari}%")
+                ->orWhere('ringkasan', 'like', "%{$cari}%");
+        });
+
         $query = Berita::published()
             ->terbaru()
-            ->when($kategori, fn ($q, $k) => $q->where('kategori', $k));
+            ->when($kategori, fn ($q, $k) => $q->where('kategori', $k))
+            ->when($cari !== '', $cariFilter);
 
         // Berita terbaru selalu jadi headline di kolom utama.
         $headline = (clone $query)->first();
@@ -32,6 +54,7 @@ class BeritaController extends Controller
 
         $populer = Berita::published()
             ->when($kategori, fn ($q, $k) => $q->where('kategori', $k))
+            ->when($cari !== '', $cariFilter)
             ->whereNotIn('id', $sudahTampil)
             ->orderByDesc('views')
             ->terbaru()
@@ -43,17 +66,11 @@ class BeritaController extends Controller
             ->paginate(6)
             ->withQueryString();
 
-        $perKategori = Berita::published()
-            ->selectRaw('kategori, count(*) as total')
-            ->groupBy('kategori')
-            ->orderByDesc('total')
-            ->pluck('total', 'kategori');
-
         $totalBerita = Berita::published()->count();
 
         return view('pages.berita', compact(
             'headline', 'sub', 'populer', 'indeks',
-            'kategori', 'perKategori', 'totalBerita'
+            'kategori', 'cari', 'perKategori', 'kategoriPilihan', 'totalBerita'
         ));
     }
 

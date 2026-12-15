@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Santri;
 use App\Models\User;
 use App\Support\Akses;
+use App\Support\Jenjang;
 use App\Support\Kelulusan;
 use App\Support\KodeUnik;
 use Illuminate\Http\Request;
@@ -21,22 +22,12 @@ use Illuminate\Validation\Rule;
  */
 class SantriFormController extends Controller
 {
-    private const JENJANG = [
-        'MTs',
-        'MA',
-        'Madrasah Diniyah Takmiliyah',
-        'PPS Wustha',
-        'Diniyah Formal Wustha',
-        'Diniyah Formal Ulya',
-        "Ma'had 'Aly",
-    ];
-
     public function create()
     {
         Gate::authorize('create', Santri::class);
 
         $user = auth()->user();
-        $jenjangList = self::JENJANG;
+        $jenjangList = Jenjang::namaSemua();
 
         // Admin Jenjang hanya boleh memilih jenjang yang ditanganinya.
         if (Akses::dibatasiJenjang($user)) {
@@ -53,16 +44,16 @@ class SantriFormController extends Controller
         Gate::authorize('create', Santri::class);
 
         $data = $request->validate([
-            'nama_lengkap'       => ['required', 'string', 'max:255'],
-            'jenis_kelamin'      => ['nullable', Rule::in(array_keys(Santri::JENIS_KELAMIN))],
-            'nomor_induk'        => ['nullable', 'string', 'max:50', 'unique:santri,nomor_induk'],
-            'jenjang_pendidikan' => ['required', 'string', 'max:100'],
-            'kelas'              => ['nullable', 'string', 'max:50'],
-            'nama_wali'          => ['nullable', 'string', 'max:255'],
-            'alamat'             => ['nullable', 'string'],
-            'email_wali'         => ['nullable', 'email', 'max:255'],
-            'email_santri'       => ['nullable', 'email', 'max:255', 'different:email_wali'],
-            'no_hp_wali'         => ['nullable', 'string', 'max:20'],
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'jenis_kelamin' => ['nullable', Rule::in(array_keys(Santri::JENIS_KELAMIN))],
+            'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:santri,nomor_induk'],
+            'jenjang_pendidikan' => ['required', 'string', 'max:150'],
+            'kelas' => ['nullable', 'string', 'max:50'],
+            'nama_wali' => ['nullable', 'string', 'max:255'],
+            'alamat' => ['nullable', 'string'],
+            'email_wali' => ['nullable', 'email', 'max:255'],
+            'email_santri' => ['nullable', 'email', 'max:255', 'different:email_wali'],
+            'no_hp_wali' => ['nullable', 'string', 'max:20'],
         ]);
 
         // Admin Jenjang tidak boleh menambah santri di luar jenjangnya.
@@ -114,14 +105,14 @@ class SantriFormController extends Controller
                     // Wali sudah punya akun (misalnya anak kedua): tautkan saja
                     $user = $userLama;
                 } else {
-                    $rawPassword = 'babul' . Str::random(6);
+                    $rawPassword = 'babul'.Str::random(6);
 
                     $user = User::create([
-                        'name'     => $data['nama_wali'] ?: $data['nama_lengkap'],
-                        'email'    => $data['email_wali'],
+                        'name' => $data['nama_wali'] ?: $data['nama_lengkap'],
+                        'email' => $data['email_wali'],
                         'password' => Hash::make($rawPassword),
-                        'role'     => 'wali_santri',
-                        'phone'    => $data['no_hp_wali'] ?? null,
+                        'role' => 'wali_santri',
+                        'phone' => $data['no_hp_wali'] ?? null,
                     ]);
                 }
             }
@@ -133,13 +124,13 @@ class SantriFormController extends Controller
             }
 
             $dataSantri = [
-                'user_id'            => $user?->id,
-                'nomor_induk'        => $nomorInduk,
-                'nama_lengkap'       => $data['nama_lengkap'],
+                'user_id' => $user?->id,
+                'nomor_induk' => $nomorInduk,
+                'nama_lengkap' => $data['nama_lengkap'],
                 'jenjang_pendidikan' => $data['jenjang_pendidikan'],
-                'kelas'              => $data['kelas'] ?? null,
-                'alamat'             => $data['alamat'] ?? null,
-                'nama_wali'          => $data['nama_wali'] ?? null,
+                'kelas' => $data['kelas'] ?? null,
+                'alamat' => $data['alamat'] ?? null,
+                'nama_wali' => $data['nama_wali'] ?? null,
             ];
 
             if (Santri::siapEmailSantri() && ! empty($data['email_santri'])) {
@@ -163,16 +154,16 @@ class SantriFormController extends Controller
         if ($hasil['rawPassword'] && ! empty($data['no_hp_wali'])) {
             $phone = preg_replace('/\D/', '', $data['no_hp_wali']);
             if (str_starts_with($phone, '0')) {
-                $phone = '62' . substr($phone, 1);
+                $phone = '62'.substr($phone, 1);
             }
 
             $pesan = "Assalamu'alaikum, data santri atas nama *{$data['nama_lengkap']}* telah terdaftar di Pesantren Babul Hasanah.\n\n"
-                . "Silakan login ke Portal Wali Santri:\n"
-                . "Email: {$data['email_wali']}\n"
-                . "Password: {$hasil['rawPassword']}\n\n"
-                . "Link login:\n" . route('login');
+                ."Silakan login ke Portal Wali Santri:\n"
+                ."Email: {$data['email_wali']}\n"
+                ."Password: {$hasil['rawPassword']}\n\n"
+                ."Link login:\n".route('login');
 
-            $flash['wa_link'] = "https://wa.me/{$phone}?text=" . urlencode($pesan);
+            $flash['wa_link'] = "https://wa.me/{$phone}?text=".urlencode($pesan);
             $flash['nama_santri'] = $data['nama_lengkap'];
             $flash['success'] .= ' Akun portal wali telah dibuat.';
         }
@@ -206,14 +197,14 @@ class SantriFormController extends Controller
         );
 
         $data = $request->validate([
-            'nomor_induk'        => ['nullable', 'string', 'max:50', 'unique:santri,nomor_induk,' . $santri->id],
-            'nama_lengkap'       => ['required', 'string', 'max:255'],
-            'jenis_kelamin'      => ['nullable', Rule::in(array_keys(Santri::JENIS_KELAMIN))],
-            'jenjang_pendidikan' => ['required', 'string', 'max:100'],
-            'kelas'              => ['nullable', 'string', 'max:50'],
-            'nama_wali'          => ['nullable', 'string', 'max:255'],
-            'email_santri'       => ['nullable', 'email', 'max:255'],
-            'alamat'             => ['nullable', 'string'],
+            'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:santri,nomor_induk,'.$santri->id],
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'jenis_kelamin' => ['nullable', Rule::in(array_keys(Santri::JENIS_KELAMIN))],
+            'jenjang_pendidikan' => ['required', 'string', 'max:150'],
+            'kelas' => ['nullable', 'string', 'max:50'],
+            'nama_wali' => ['nullable', 'string', 'max:255'],
+            'email_santri' => ['nullable', 'email', 'max:255'],
+            'alamat' => ['nullable', 'string'],
         ]);
 
         if (! empty($data['email_santri'])) {

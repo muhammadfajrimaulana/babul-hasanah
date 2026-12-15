@@ -133,6 +133,24 @@ class Santri extends Model
         return $this->hasMany(RaporSantri::class, 'santri_id');
     }
 
+    /** Prestasi santri (tidak termasuk tugas harian). */
+    public function prestasi()
+    {
+        return $this->hasMany(PrestasiSantri::class, 'santri_id');
+    }
+
+    /** Tugas harian dari admin jenjang. */
+    public function tugasHarian()
+    {
+        return $this->hasMany(TugasHarian::class, 'santri_id');
+    }
+
+    /** Dokumen rapor/transkrip PDF per periode. */
+    public function dokumenNilai()
+    {
+        return $this->hasMany(DokumenNilai::class, 'santri_id');
+    }
+
     /** Hafalan / setoran santri. */
     public function hafalan()
     {

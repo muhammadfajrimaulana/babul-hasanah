@@ -72,6 +72,46 @@
             ])
         </div>
 
+        {{-- Akses cepat mengelola konten website --}}
+        <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-3">
+                <h2 class="text-sm font-black text-slate-900 dark:text-white">Kelola Konten Website</h2>
+                <p class="text-[10px] text-slate-400">Unggah berita, album galeri, dan info harian seperti Superadmin.</p>
+            </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <a href="{{ route('admin.berita.create') }}"
+                    class="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-3 transition hover:border-emerald-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800">
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+                        <i class="fa-solid fa-newspaper text-xs"></i>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-[11px] font-black text-slate-800 dark:text-slate-100">Tulis Berita</span>
+                        <span class="block text-[10px] text-slate-400">Tambah &amp; unggah gambar</span>
+                    </span>
+                </a>
+                <a href="{{ route('admin.galeri.create') }}"
+                    class="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-3 transition hover:border-emerald-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800">
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
+                        <i class="fa-solid fa-photo-film text-xs"></i>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-[11px] font-black text-slate-800 dark:text-slate-100">Unggah Galeri</span>
+                        <span class="block text-[10px] text-slate-400">Album foto &amp; video</span>
+                    </span>
+                </a>
+                <a href="{{ route('admin.info.create', ['jenis' => 'info']) }}"
+                    class="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-3 transition hover:border-emerald-200 hover:bg-white dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800">
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+                        <i class="fa-solid fa-bullhorn text-xs"></i>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-[11px] font-black text-slate-800 dark:text-slate-100">Input Info Harian</span>
+                        <span class="block text-[10px] text-slate-400">Info &amp; jadwal kegiatan</span>
+                    </span>
+                </a>
+            </div>
+        </div>
+
         {{-- Komposisi santri per jenjang --}}
         <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">

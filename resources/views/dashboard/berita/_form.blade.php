@@ -4,7 +4,7 @@
 --}}
 @php
     $berita = $berita ?? null;
-    $kategoriList = ['Kegiatan', 'Pengumuman', 'Prestasi', 'Artikel', 'Informasi PSB'];
+    $kategoriList = \App\Models\Berita::KATEGORI;
     $publishedAt = old('published_at', optional($berita?->published_at)->format('Y-m-d\TH:i'));
     $statusNow = old('status', $berita?->status ?? 'draft');
     $isPublished = ($berita?->status ?? 'draft') === 'published';

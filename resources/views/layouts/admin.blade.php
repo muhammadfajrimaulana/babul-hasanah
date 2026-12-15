@@ -127,14 +127,11 @@
 
                         <!-- Ringkasan akun yang sedang login -->
                         <div class="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3 text-left dark:border-emerald-500/20 dark:bg-emerald-500/5">
-                            @php
-                                $logoutAvatar = auth()->user()->avatar
-                                    ? asset('storage/' . auth()->user()->avatar)
-                                    : asset('assets/img/logo/logo.png');
-                            @endphp
-                            <img src="{{ $logoutAvatar }}" alt="Foto profil {{ auth()->user()->name }}"
-                                class="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-slate-700"
-                                onerror="this.src='{{ asset('assets/img/logo/logo.png') }}'">
+                            @include('partials.avatar', [
+                                'user' => auth()->user(),
+                                'class' => 'h-10 w-10 text-xs',
+                                'ring' => 'ring-2 ring-white dark:ring-slate-700',
+                            ])
                             <div class="min-w-0">
                                 <p class="truncate text-xs font-bold text-slate-900 dark:text-white">{{ auth()->user()->name }}</p>
                                 <p class="truncate text-[11px] text-slate-500 dark:text-slate-400">{{ \App\Support\Akses::label(auth()->user()->role) }}</p>

@@ -75,6 +75,13 @@
                         <i class="fa-regular fa-eye"></i>
                     </button>
                 </div>
+                <p class="pp-match neutral" id="matchSandi" aria-live="polite">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Ulangi kata sandi baru dengan tepat.</span>
+                </p>
+                @error('password_confirmation')
+                    <span class="pp-error"><i class="fa-solid fa-circle-exclamation"></i> {{ $message }}</span>
+                @enderror
             </div>
 
             <button type="submit" class="pp-btn" id="resetBtn">
@@ -129,7 +136,44 @@
         });
     });
 
-    document.getElementById('resetForm').addEventListener('submit', function () {
+    // Verifikasi: kata sandi baru dan ulangannya harus sama.
+    const sandi = document.getElementById('password');
+    const ulang = document.getElementById('password_confirmation');
+    const match = document.getElementById('matchSandi');
+
+    function cekKecocokan() {
+        ulang.setCustomValidity('');
+
+        if (ulang.value === '') {
+            match.hidden = false;
+            match.classList.add('neutral');
+            match.classList.remove('bad');
+            match.innerHTML = '<i class="fa-solid fa-circle-info"></i>'
+                + '<span>Ulangi kata sandi baru dengan tepat.</span>';
+            return;
+        }
+
+        const cocok = sandi.value === ulang.value;
+        match.hidden = false;
+        match.classList.remove('neutral');
+        match.classList.toggle('bad', !cocok);
+        match.innerHTML = '<i class="fa-solid ' + (cocok ? 'fa-circle-check' : 'fa-circle-xmark') + '"></i>'
+            + '<span>' + (cocok ? 'Kata sandi cocok.' : 'Konfirmasi kata sandi belum cocok.') + '</span>';
+    }
+
+    sandi.addEventListener('input', cekKecocokan);
+    ulang.addEventListener('input', cekKecocokan);
+
+    document.getElementById('resetForm').addEventListener('submit', function (e) {
+        if (sandi.value !== ulang.value) {
+            e.preventDefault();
+            cekKecocokan();
+            ulang.setCustomValidity('Konfirmasi kata sandi belum cocok.');
+            ulang.reportValidity();
+            ulang.focus();
+            return;
+        }
+
         const btn = document.getElementById('resetBtn');
         btn.classList.add('loading');
         document.getElementById('resetText').textContent = 'Menyimpan...';

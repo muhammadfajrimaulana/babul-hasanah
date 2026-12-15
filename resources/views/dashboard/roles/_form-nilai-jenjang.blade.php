@@ -18,7 +18,7 @@
                 <i class="fa-solid fa-book-open-reader mr-1 text-emerald-600"></i> Input Nilai Santri
             </h2>
             <p class="text-[10px] text-slate-400 mt-0.5">
-                Nilai langsung terbit di portal wali santri.
+                Tersimpan sebagai draft. Terbitkan lewat menu Nilai Santri agar tampil di portal wali.
             </p>
         </div>
         <div class="flex shrink-0 flex-col items-end gap-1">
@@ -129,7 +129,7 @@
 
             <button type="submit"
                 class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-xs font-black text-white transition inline-flex items-center justify-center gap-2">
-                <i class="fa-solid fa-floppy-disk"></i> Simpan & Terbitkan Nilai
+                <i class="fa-solid fa-floppy-disk"></i> Simpan sebagai Draft
             </button>
         </form>
     @endif

@@ -128,6 +128,10 @@
             position: absolute; left: 0; top: 100%; margin-top: 10px; width: 260px; background: #fff;
             border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-lg); padding: 8px; z-index: 60;
         }
+        @media (min-width: 1025px) {
+            /* Daftar jenjang bisa bertambah dari Dashboard; batasi tinggi panel. */
+            .dd-panel.dd-scroll { max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; }
+        }
         .dd-title {
             padding: 8px 12px; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
             color: var(--gold); border-bottom: 1px solid var(--line); margin-bottom: 6px;
@@ -391,7 +395,7 @@
                             <span class="label">Jenjang</span>
                             <i class="fa-solid fa-chevron-down chev" :class="{ 'open': open }"></i>
                         </button>
-                        <div class="dd-panel" x-show="open" x-cloak
+                        <div class="dd-panel dd-scroll" x-show="open" x-cloak
                             x-transition:enter="transition ease-out duration-200"
                             x-transition:enter-start="opacity-0 translate-y-2"
                             x-transition:enter-end="opacity-100 translate-y-0"
@@ -400,13 +404,17 @@
                             x-transition:leave-end="opacity-0 translate-y-2"
                             style="display: none;">
                             <div class="dd-title">Jenjang Pendidikan</div>
-                            <a href="{{ route('jenjang.show', 'mdta') }}" class="dd-item {{ request()->is('jenjang/mdta') ? 'active' : '' }}"><span class="ic"><i class="fa-solid fa-book-quran"></i></span>Madrasah Diniyah Takmiliyah</a>
-                            <a href="{{ route('jenjang.show', 'pps-wustha') }}" class="dd-item {{ request()->is('jenjang/pps-wustha') ? 'active' : '' }}"><span class="ic"><i class="fa-solid fa-award"></i></span>PPS Wustha</a>
-                            <a href="{{ route('jenjang.show', 'mts') }}" class="dd-item {{ request()->is('jenjang/mts') ? 'active' : '' }}"><span class="ic"><i class="fa-solid fa-school"></i></span>MTs</a>
-                            <a href="{{ route('jenjang.show', 'ma') }}" class="dd-item {{ request()->is('jenjang/ma') ? 'active' : '' }}"><span class="ic"><i class="fa-solid fa-school-flag"></i></span>MA</a>
-                            <a href="{{ route('jenjang.show', 'pdf-wustha') }}" class="dd-item {{ request()->is('jenjang/pdf-wustha') ? 'active' : '' }}"><span class="ic"><i class="fa-solid fa-book"></i></span>Diniyah Formal Wustha</a>
-                            <a href="{{ route('jenjang.show', 'pdf-ulya') }}" class="dd-item {{ request()->is('jenjang/pdf-ulya') ? 'active' : '' }}"><span class="ic"><i class="fa-solid fa-book-open"></i></span>Diniyah Formal Ulya</a>
-                            <a href="{{ route('jenjang.show', 'mahad-aly') }}" class="dd-item {{ request()->is('jenjang/mahad-aly') ? 'active' : '' }}"><span class="ic"><i class="fa-solid fa-graduation-cap"></i></span>Ma'had 'Aly</a>
+                            {{-- Daftar mengikuti jenjang bawaan + tambahan dari Dashboard Jenjang. --}}
+                            @foreach (\App\Support\Jenjang::daftarLengkap() as $jenjang)
+                                <a href="{{ route('jenjang.show', $jenjang['slug']) }}"
+                                    class="dd-item {{ request()->is('jenjang/'.$jenjang['slug']) ? 'active' : '' }}">
+                                    <span class="ic"><i class="fa-solid {{ $jenjang['ikon'] ?: 'fa-graduation-cap' }}"></i></span>{{ $jenjang['nama'] }}
+                                </a>
+                            @endforeach
+                            <a href="{{ route('jenjang.index') }}"
+                                class="dd-item {{ request()->routeIs('jenjang.index') ? 'active' : '' }}">
+                                <span class="ic"><i class="fa-solid fa-table-cells-large"></i></span>Semua Jenjang
+                            </a>
                         </div>
                     </div>
 
@@ -487,7 +495,7 @@
                     <h5>Tautan Cepat</h5>
                     <ul>
                         <li><a href="{{ route('profil.sejarah') }}">Tentang Pesantren</a></li>
-                        <li><a href="{{ route('jenjang.show', 'mdta') }}">Jenjang Pendidikan</a></li>
+                        <li><a href="{{ route('jenjang.index') }}">Jenjang Pendidikan</a></li>
                         <li><a href="{{ route('info-harian.index') }}">Info Harian</a></li>
                         <li><a href="{{ route('pendaftaran.index') }}">Pendaftaran Santri Baru</a></li>
                         <li><a href="{{ route('login') }}">Portal Wali Santri</a></li>

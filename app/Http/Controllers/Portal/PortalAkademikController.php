@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\DokumenNilai;
+use App\Models\DokumenSantri;
 use App\Models\JadwalPelajaran;
 use App\Models\Kurikulum;
 use App\Models\NilaiSantri;
+use App\Models\Pelanggaran;
+use App\Models\PrestasiSantri;
+use App\Models\RaporSantri;
 use App\Models\Santri;
 use App\Support\Akademik;
 use App\Support\Jenjang;
 use App\Support\Rapor;
+use App\Support\TugasHarian;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +41,13 @@ class PortalAkademikController extends Controller
                 'jadwal' => collect(),
                 'kurikulum' => null,
                 'rapor' => null,
+                'tugasHarian' => collect(),
+                'tugasBelum' => collect(),
+                'tugasSelesai' => collect(),
+                'prestasiSantri' => collect(),
+                'dokumenSantri' => collect(),
+                'pelanggaran' => collect(),
+                'transkripSemua' => collect(),
                 'siap' => false,
             ]);
         }
@@ -43,16 +55,83 @@ class PortalAkademikController extends Controller
         $filter = $this->filter($request, $anak);
         $data = $anak ? $this->data($anak, $filter) : null;
 
+        $tugasBelum = $anak
+            ? TugasHarian::untukSantri($anak->id)
+                ->where(function ($query) {
+                    $query->where('label', '!=', TugasHarian::SELESAI)
+                        ->orWhereNull('label');
+                })
+                ->orderBy('created_at')
+                ->get()
+            : collect();
+
+        $tugasSelesai = $anak
+            ? TugasHarian::untukSantri($anak->id)
+                ->where('label', TugasHarian::SELESAI)
+                ->latest('updated_at')
+                ->get()
+            : collect();
+
+        $tugasHarian = $tugasBelum->concat($tugasSelesai);
+
+        $prestasiSantri = $anak
+            ? PrestasiSantri::query()
+                ->where('santri_id', $anak->id)
+                ->orderByDesc('tahun')
+                ->orderByDesc('id')
+                ->take(12)
+                ->get()
+            : collect();
+
+        $dokumenSantri = $anak
+            ? DokumenSantri::query()
+                ->where('santri_id', $anak->id)
+                ->where('status', 'published')
+                ->orderBy('jenis')
+                ->get()
+                ->keyBy('jenis')
+            : collect();
+
+        $pelanggaran = $anak
+            ? Pelanggaran::query()
+                ->where('santri_id', $anak->id)
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $dokumenPeriode = $anak ? $this->dokumen($anak, $filter) : collect();
+        $idDokumenPeriode = $dokumenPeriode->pluck('id')->all();
+
+        // Transkrip periode terpilih sudah tampil sebagai Rapor PDF di atas,
+        // jadi daftar arsip hanya menampilkan periode lainnya.
+        $transkripSemua = $anak && $this->dokumenSiap()
+            ? DokumenNilai::query()
+                ->where('santri_id', $anak->id)
+                ->where('status', 'published')
+                ->whereNotIn('id', $idDokumenPeriode)
+                ->orderByDesc('tahun_ajaran')
+                ->orderByDesc('semester')
+                ->get()
+            : collect();
+
         return view('portal.akademik.index', [
             'anakList' => $anakList,
             'anak' => $anak,
             'filter' => $filter,
             'opsi' => $anak ? $this->opsi($anak) : collect(),
             'data' => $data,
-            'dokumen' => $anak ? $this->dokumen($anak, $filter) : collect(),
+            'dokumen' => $dokumenPeriode,
             'jadwal' => $anak ? $this->jadwal($anak, $filter) : collect(),
             'kurikulum' => $anak ? $this->kurikulum($anak, $filter) : null,
             'rapor' => $anak ? Rapor::untukPortal($anak, $filter['tahun'], $filter['semester']) : null,
+            'tugasHarian' => $tugasHarian,
+            'tugasBelum' => $tugasBelum,
+            'tugasSelesai' => $tugasSelesai,
+            'prestasiSantri' => $prestasiSantri,
+            'dokumenSantri' => $dokumenSantri,
+            'pelanggaran' => $pelanggaran,
+            'transkripSemua' => $transkripSemua,
             'siap' => true,
         ]);
     }
@@ -165,13 +244,13 @@ class PortalAkademikController extends Controller
         $semester = strtolower((string) $request->input('semester'));
 
         if ($anak && $tahun === '') {
-            $terakhir = $this->periodeTerakhir($anak->id);
+            $terakhir = $this->periodeTerakhir($anak);
 
             $tahun = $terakhir?->tahun_ajaran ?? Akademik::tahunAjaranSekarang();
         }
 
         if ($anak && ! array_key_exists($semester, Akademik::SEMESTER)) {
-            $terakhir = $this->periodeTerakhir($anak->id, $tahun);
+            $terakhir = $this->periodeTerakhir($anak, $tahun);
 
             $semester = $terakhir?->semester ?? Akademik::semesterSekarang();
         }
@@ -203,20 +282,46 @@ class PortalAkademikController extends Controller
                 ->get()
             : collect();
 
+        // Catatan admin jenjang juga menjadi penanda periode yang bisa dipilih.
+        $rapor = Rapor::siap()
+            ? RaporSantri::query()
+                ->where('santri_id', $anak->id)
+                ->where('status', 'published')
+                ->whereNotNull('catatan_wali_kelas')
+                ->select('tahun_ajaran', 'semester')
+                ->distinct()
+                ->get()
+            : collect();
+
+        // Kurikulum terbit juga menjadi pilihan periode walau anak belum
+        // memiliki nilai/rapor pada periode tersebut.
+        $kurikulum = $this->tabelAda('kurikulum')
+            ? Kurikulum::query()
+                ->where('status', 'published')
+                ->where('jenjang', Jenjang::normalisasi($anak->jenjang_pendidikan))
+                ->select('tahun_ajaran', 'semester')
+                ->distinct()
+                ->get()
+            : collect();
+
         return $nilai
             ->concat($dokumen)
+            ->concat($rapor)
+            ->concat($kurikulum)
             ->unique(fn ($baris) => $baris->tahun_ajaran.'|'.$baris->semester)
             ->sortByDesc(fn ($baris) => $baris->tahun_ajaran.'|'.$baris->semester)
             ->values();
     }
 
     /**
-     * Periode terbaru yang punya nilai atau rapor PDF terbit.
+     * Periode terbaru yang punya nilai, rapor PDF, atau kurikulum terbit.
      * Dipakai agar halaman tetap membuka periode yang benar meskipun
-     * santri hanya punya rapor PDF tanpa nilai angka.
+     * santri hanya punya rapor PDF/kurikulum tanpa nilai angka.
      */
-    private function periodeTerakhir(int $santriId, ?string $tahun = null): ?object
+    private function periodeTerakhir(Santri $anak, ?string $tahun = null): ?object
     {
+        $santriId = (int) $anak->id;
+
         $nilai = NilaiSantri::query()
             ->where('santri_id', $santriId)
             ->where('status', 'published')
@@ -235,14 +340,31 @@ class PortalAkademikController extends Controller
                 ->first()
             : null;
 
-        if ($nilai && $dokumen) {
-            $kunciNilai = $nilai->tahun_ajaran.'|'.$nilai->semester;
-            $kunciDokumen = $dokumen->tahun_ajaran.'|'.$dokumen->semester;
+        $rapor = Rapor::siap()
+            ? RaporSantri::query()
+                ->where('santri_id', $santriId)
+                ->where('status', 'published')
+                ->whereNotNull('catatan_wali_kelas')
+                ->when($tahun, fn ($q) => $q->where('tahun_ajaran', $tahun))
+                ->orderByDesc('tahun_ajaran')
+                ->orderByDesc('semester')
+                ->first()
+            : null;
 
-            return $kunciDokumen > $kunciNilai ? $dokumen : $nilai;
-        }
+        $kurikulum = $this->tabelAda('kurikulum')
+            ? Kurikulum::query()
+                ->where('status', 'published')
+                ->where('jenjang', Jenjang::normalisasi($anak->jenjang_pendidikan))
+                ->when($tahun, fn ($q) => $q->where('tahun_ajaran', $tahun))
+                ->orderByDesc('tahun_ajaran')
+                ->orderByDesc('semester')
+                ->first()
+            : null;
 
-        return $dokumen ?? $nilai;
+        return collect([$nilai, $dokumen, $rapor, $kurikulum])
+            ->filter()
+            ->sortByDesc(fn ($baris) => $baris->tahun_ajaran.'|'.$baris->semester)
+            ->first();
     }
 
     /** Rapor PDF terbit untuk satu anak pada periode terpilih. */
@@ -304,6 +426,57 @@ class PortalAkademikController extends Controller
         return Storage::disk('public')->download(
             $dokumen->file_path,
             $dokumen->file_name ?: 'rapor-'.$dokumen->tahun_ajaran.'.pdf'
+        );
+    }
+
+    /**
+     * Pastikan dokumen kurikulum sudah terbit, sesuai jenjang salah satu anak
+     * milik wali, dan berkas PDF-nya masih tersedia.
+     */
+    private function pastikanKurikulumMilik(Request $request, Kurikulum $kurikulum): void
+    {
+        abort_unless($kurikulum->status === 'published', 404, 'Kurikulum belum diterbitkan.');
+
+        $jenjangAnak = $request->user()
+            ->anakQuery()
+            ->pluck('jenjang_pendidikan')
+            ->map(fn ($jenjang) => Jenjang::normalisasi((string) $jenjang))
+            ->filter()
+            ->unique()
+            ->all();
+
+        abort_unless(
+            in_array($kurikulum->jenjang, $jenjangAnak, true),
+            403,
+            'Kurikulum ini bukan untuk jenjang anak Anda.'
+        );
+
+        abort_unless(
+            filled($kurikulum->berkas_path) && Storage::disk('public')->exists($kurikulum->berkas_path),
+            404,
+            'Berkas kurikulum tidak ditemukan.'
+        );
+    }
+
+    /** Tampilkan PDF kurikulum langsung di browser (pratinjau). */
+    public function kurikulumBerkasLihat(Request $request, Kurikulum $kurikulum)
+    {
+        $this->pastikanKurikulumMilik($request, $kurikulum);
+
+        return response()->file(
+            Storage::disk('public')->path($kurikulum->berkas_path),
+            ['Content-Type' => 'application/pdf']
+        );
+    }
+
+    /** Unduh PDF kurikulum ke perangkat wali. */
+    public function kurikulumBerkasUnduh(Request $request, Kurikulum $kurikulum)
+    {
+        $this->pastikanKurikulumMilik($request, $kurikulum);
+
+        return Storage::disk('public')->download(
+            $kurikulum->berkas_path,
+            $kurikulum->berkas_nama ?: 'kurikulum-'.$kurikulum->id.'.pdf'
         );
     }
 

@@ -12,9 +12,10 @@ class DokumenSantri extends Model
     public const JENIS = [
         'ijazah' => 'Ijazah',
         'skl' => 'Surat Keterangan Lulus',
-        'transkrip' => 'Transkrip Nilai Final',
+        'transkrip' => 'Transkrip Kelulusan (Final)',
         'sertifikat_tahfidz' => 'Sertifikat Tahfidz',
         'sertifikat_kegiatan' => 'Sertifikat Kegiatan',
+        'sertifikat_prestasi' => 'Sertifikat Prestasi',
     ];
 
     protected $fillable = [

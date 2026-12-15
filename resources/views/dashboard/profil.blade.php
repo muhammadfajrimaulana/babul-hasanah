@@ -3,239 +3,253 @@
 @section('title', 'Pengaturan Akun | Pondok Pesantren Babul Hasanah')
 
 @section('content')
-@php
-    $user = auth()->user();
-    $avatarUrl = $user->avatar ? asset('storage/' . $user->avatar) : asset('assets/img/logo/logo.png');
-    $dashboardUrl = route(\App\Support\Akses::dashboardRoute($user));
-@endphp
+    @php
+        $user = auth()->user();
+        $dashboardUrl = route(\App\Support\Akses::dashboardRoute($user));
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+        $card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6';
+        $in =
+            'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 placeholder:text-slate-400 transition focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
+        $lb = 'mb-1.5 block text-[10px] font-black uppercase tracking-wider text-slate-400';
+        $error = 'mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400';
+        $input = fn (string $field) => $in .
+            ($errors->has($field) ? ' border-rose-400 focus:border-rose-400 focus:ring-rose-500/20' : '');
+    @endphp
 
-<style>
-    .pf {
-        --surface: #ffffff; --border: #e6e3d8; --text: #1f2a24; --muted: #6b756f; --head: #17402f;
-        --tint: #eef3ec; --chip: #f4f2ea; --accent: #12b886; --gold: #a98532;
-        font-family: 'Poppins', system-ui, -apple-system, sans-serif;
-        color: var(--text); display: flex; flex-direction: column; gap: 24px;
-    }
-    .dark .pf {
-        --surface: #14201a; --border: #26362d; --text: #e8efe9; --muted: #9db0a5; --head: #e8efe9;
-        --tint: #1a2b23; --chip: #1c2c24; --accent: #2fe0a0; --gold: #d3b265;
-    }
-    .pf *, .pf *::before, .pf *::after { box-sizing: border-box; }
-    .pf a { text-decoration: none; color: inherit; }
-    .pf h1, .pf h2, .pf h3, .pf p { margin: 0; }
+    <div class="space-y-6 pb-8">
 
-    .pf-top {
-        display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
-    }
-    .pf-title h1 { font-size: 26px; font-weight: 700; color: var(--head); }
-    .pf-title p { font-size: 14px; color: var(--muted); margin-top: 6px; }
-
-    .pf-back {
-        display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;
-        color: var(--head); border: 1px solid var(--border); background: var(--surface);
-        padding: 10px 16px; border-radius: 12px; transition: all .2s ease;
-    }
-    .pf-back:hover { border-color: var(--accent); color: var(--accent); }
-
-    .pf-grid { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
-    @media (max-width: 900px) { .pf-grid { grid-template-columns: 1fr; } }
-
-    /* Avatar card */
-    .pf-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
-    .pf-avatar-wrap { padding: 26px; display: flex; flex-direction: column; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); }
-    .pf-avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 4px solid var(--tint); background: var(--chip); }
-    .pf-avatar-edit {
-        position: relative; display: inline-flex; align-items: center; justify-content: center;
-        width: 40px; height: 40px; border-radius: 50%; background: var(--head); color: #fff;
-        cursor: pointer; transition: all .2s ease; margin-top: -20px;
-    }
-    .pf-avatar-edit:hover { background: var(--accent); transform: scale(1.05); }
-    .pf-avatar-edit i { font-size: 14px; }
-    .pf-name { font-size: 20px; font-weight: 700; color: var(--head); text-align: center; }
-    .pf-email { font-size: 13px; color: var(--muted); text-align: center; word-break: break-all; }
-    .pf-role {
-        font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
-        padding: 4px 12px; border-radius: 999px; background: var(--chip); color: var(--head);
-        display: inline-block; margin-top: 6px;
-    }
-
-    .pf-avatar-actions { margin-top: 10px; display: flex; gap: 10px; }
-    .pf-avatar-form { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .pf-avatar-form .pf-avatar-actions { margin-top: 0; }
-    .pf-file { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
-        clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-    .pf-btn-upload {
-        display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;
-        background: var(--head); color: #fff; border: none; padding: 10px 18px; border-radius: 12px;
-        cursor: pointer; transition: all .2s ease;
-    }
-    .pf-btn-upload:hover { background: var(--accent); }
-    .pf-btn-upload input { display: none; }
-
-    /* Form section */
-    .pf-section { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-    .pf-section h3 { font-size: 16px; font-weight: 700; color: var(--head); display: flex; align-items: center; gap: 10px; }
-    .pf-section h3 i { color: var(--accent); font-size: 15px; }
-
-    .pf-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 640px) { .pf-form { grid-template-columns: 1fr; } }
-
-    .pf-field { display: flex; flex-direction: column; gap: 7px; }
-    .pf-field.full { grid-column: 1 / -1; }
-    .pf-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-    .pf-input {
-        width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px;
-        background: var(--surface); color: var(--text); font-family: inherit; font-size: 14px;
-        transition: all .2s ease; box-sizing: border-box;
-    }
-    .pf-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
-    .pf-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-    .pf-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px; }
-    .pf-btn-save {
-        display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700;
-        background: var(--head); color: #fff; border: none; padding: 12px 24px; border-radius: 12px;
-        cursor: pointer; transition: all .2s ease;
-    }
-    .pf-btn-save:hover { background: var(--accent); transform: translateY(-1px); }
-    .pf-btn-cancel {
-        display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;
-        background: var(--surface); color: var(--text); border: 1px solid var(--border);
-        padding: 12px 24px; border-radius: 12px; cursor: pointer; transition: all .2s ease;
-    }
-    .pf-btn-cancel:hover { background: var(--chip); }
-
-    /* Password section */
-    .pf-password { background: var(--tint); border-radius: 16px; padding: 20px; }
-    .pf-password h3 { font-size: 16px; font-weight: 700; color: var(--head); }
-    .pf-note { font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
-
-    .pf-alert { padding: 12px 16px; border-radius: 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; }
-    .pf-alert.ok { background: #e3f1e8; color: #17603f; }
-    .pf-alert.bad { background: #fbe3e3; color: #a02b2b; }
-
-    .pf-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; }
-    .pf-divider::before, .pf-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-</style>
-
-<div class="pf">
-
-    @if (session('success'))
-        <div class="pf-alert ok"><i class="fa-solid fa-circle-check"></i>{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="pf-alert bad"><i class="fa-solid fa-circle-exclamation"></i>{{ session('error') }}</div>
-    @endif
-    @if ($errors->any())
-        <div class="pf-alert bad">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <div>
-                @foreach ($errors->all() as $pesan)
-                    <div>{{ $pesan }}</div>
-                @endforeach
+        {{-- HEADER --}}
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-3">
+                <span
+                    class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                    <i class="fa-solid fa-user-gear"></i>
+                </span>
+                <div class="min-w-0">
+                    <h1 class="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                        Pengaturan Akun
+                    </h1>
+                    <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                        Kelola foto profil, nama, email, dan password akun Anda. Perubahan langsung berlaku pada sesi
+                        berikutnya.
+                    </p>
+                </div>
             </div>
-        </div>
-    @endif
 
-    <div class="pf-top">
-        <div class="pf-title">
-            <h1>Pengaturan Akun</h1>
-            <p>Kelola nama, email, foto profil, dan password Anda.</p>
+            <a href="{{ $dashboardUrl }}"
+                class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500/50 dark:hover:text-emerald-300 sm:self-auto">
+                <i class="fa-solid fa-arrow-left"></i> Kembali ke Dashboard
+            </a>
         </div>
-        <a href="{{ $dashboardUrl }}" class="pf-back"><i class="fa-solid fa-arrow-left"></i> Kembali ke Dashboard</a>
-    </div>
 
-    <div class="pf-grid">
-        <!-- Kolom kiri: Foto profil -->
-        <div class="pf-card">
-            <div class="pf-avatar-wrap">
-                <img src="{{ $avatarUrl }}" alt="Foto profil {{ $user->name }}" class="pf-avatar" onerror="this.src='{{ asset('assets/img/logo/logo.png') }}'">
-                <label for="avatarInput" class="pf-avatar-edit" title="Ubah Foto Profil">
-                    <i class="fa-solid fa-camera"></i>
-                </label>
-                <form method="POST" action="{{ route('admin.profil.avatar') }}" enctype="multipart/form-data" class="pf-avatar-form">
+        {{-- NOTIFIKASI --}}
+        @if (session('success'))
+            <div
+                class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-xs font-bold text-emerald-800 shadow-sm dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <i class="fa-solid fa-circle-check mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+        @if (session('error'))
+            <div
+                class="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs font-bold text-rose-800 shadow-sm dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+                <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-rose-600 dark:text-rose-400"></i>
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+        @if ($errors->any())
+            <div
+                class="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs font-bold text-rose-800 shadow-sm dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+                <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-rose-600 dark:text-rose-400"></i>
+                <span>Periksa kembali isian yang ditandai merah.</span>
+            </div>
+        @endif
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+            {{-- KARTU FOTO PROFIL --}}
+            <div class="{{ $card }} flex h-fit flex-col items-center text-center">
+                <div class="relative">
+                    @include('partials.avatar', [
+                        'user' => $user,
+                        'class' => 'h-28 w-28 text-3xl shadow-lg',
+                        'ring' => 'ring-4 ring-white dark:ring-slate-800',
+                    ])
+                    <label for="avatarInput" title="Ubah foto profil"
+                        class="absolute -bottom-1 -right-1 grid h-9 w-9 cursor-pointer place-items-center rounded-full border-4 border-white bg-emerald-700 text-white shadow-md transition hover:bg-emerald-800 dark:border-slate-900">
+                        <i class="fa-solid fa-camera text-[11px]"></i>
+                    </label>
+                </div>
+
+                <h2 class="mt-4 truncate text-base font-black text-slate-900 dark:text-white">{{ $user->name }}</h2>
+                <p class="mt-0.5 break-all text-xs text-slate-500 dark:text-slate-400">{{ $user->email }}</p>
+                <span
+                    class="mt-2 rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    {{ \App\Support\Akses::label($user->role) }}
+                </span>
+
+                <form method="POST" action="{{ route('admin.profil.avatar') }}" enctype="multipart/form-data"
+                    class="mt-5 w-full space-y-2 border-t border-slate-100 pt-5 dark:border-slate-800">
                     @csrf
                     <input type="file" id="avatarInput" name="avatar" accept="image/jpeg,image/png,image/webp"
-                        class="pf-file" onchange="this.form.submit()">
-                    <div class="pf-avatar-actions">
-                        <label for="avatarInput" class="pf-btn-upload">
-                            <i class="fa-solid fa-image"></i> Pilih Foto
-                        </label>
-                        <noscript>
-                            <button type="submit" class="pf-btn-upload"><i class="fa-solid fa-upload"></i> Unggah</button>
-                        </noscript>
-                    </div>
-                    <span class="pf-hint">JPG, PNG, atau WEBP &middot; maks. 2 MB</span>
+                        class="sr-only" onchange="this.form.submit()">
+                    <label for="avatarInput"
+                        class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white transition hover:bg-emerald-700 dark:bg-slate-800 dark:hover:bg-emerald-700">
+                        <i class="fa-solid fa-image"></i> Pilih Foto Baru
+                    </label>
+                    <noscript>
+                        <button type="submit"
+                            class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-black text-white">
+                            <i class="fa-solid fa-upload"></i> Unggah Foto
+                        </button>
+                    </noscript>
+                    <p class="text-[10px] leading-relaxed text-slate-400">JPG, PNG, atau WEBP &middot; maks. 2 MB</p>
+                    @error('avatar')
+                        <p class="{{ $error }}">{{ $message }}</p>
+                    @enderror
                 </form>
-                <h2 class="pf-name">{{ $user->name }}</h2>
-                <span class="pf-email">{{ $user->email }}</span>
-                <span class="pf-role">{{ \App\Support\Akses::label($user->role) }}</span>
+
+                <p class="mt-4 text-[10px] text-slate-400">
+                    <i class="fa-regular fa-clock mr-1"></i>
+                    Terdaftar sejak
+                    {{ $user->created_at?->locale('id')->translatedFormat('d M Y') ?? '-' }}
+                </p>
             </div>
-        </div>
 
-        <!-- Kolom kanan: Form -->
-        <div>
-            <!-- Form Ubah Nama & Email -->
-            <form method="POST" action="{{ route('admin.profil.update') }}">
-                @csrf
-                @method('PUT')
-                <div class="pf-section">
-                    <h3><i class="fa-solid fa-user"></i> Ubah Nama &amp; Email</h3>
-                    <div class="pf-form">
-                        <div class="pf-field">
-                            <label class="pf-label">Nama Lengkap</label>
-                            <input type="text" name="name" class="pf-input" value="{{ old('name', $user->name) }}" required>
-                        </div>
-                        <div class="pf-field">
-                            <label class="pf-label">Email Login</label>
-                            <input type="email" name="email" class="pf-input" value="{{ old('email', $user->email) }}" required>
-                            <span class="pf-hint">Email ini digunakan untuk masuk ke panel admin.</span>
-                        </div>
-                        <div class="pf-field full">
-                            <label class="pf-label">Peran Akun</label>
-                            <input type="text" class="pf-input" value="{{ \App\Support\Akses::label($user->role) }}" disabled>
-                            <span class="pf-hint">Peran hanya dapat diubah oleh Super Admin melalui menu Pengguna.</span>
-                        </div>
-                    </div>
-                    <div class="pf-actions">
-                        <button type="submit" class="pf-btn-save"><i class="fa-solid fa-save"></i> Simpan Perubahan</button>
-                    </div>
-                </div>
-            </form>
+            {{-- KOLOM FORM --}}
+            <div class="space-y-6 lg:col-span-2">
 
-            <!-- Form Ubah Password -->
-            <div class="pf-password">
-                <h3><i class="fa-solid fa-key"></i> Reset / Ganti Password</h3>
-                <form method="POST" action="{{ route('admin.profil.password') }}">
+                {{-- INFORMASI AKUN --}}
+                <form method="POST" action="{{ route('admin.profil.update') }}" class="{{ $card }} space-y-5">
                     @csrf
                     @method('PUT')
-                    <div class="pf-form">
-                        <div class="pf-field full">
-                            <label class="pf-label">Password Baru</label>
-                            <input type="password" name="password" class="pf-input" placeholder="••••••••" required>
-                            <span class="pf-hint">Minimal 6 karakter.</span>
-                        </div>
-                        <div class="pf-field full">
-                            <label class="pf-label">Konfirmasi Password Baru</label>
-                            <input type="password" name="password_confirmation" class="pf-input" placeholder="••••••••" required>
+
+                    <div class="flex items-start gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+                        <span
+                            class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                            <i class="fa-solid fa-user-pen"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-black text-slate-900 dark:text-white">Informasi Akun</h2>
+                            <p class="mt-0.5 text-[10px] leading-relaxed text-slate-400">Nama dan email ini digunakan untuk
+                                masuk ke panel admin.</p>
                         </div>
                     </div>
-                    <div class="pf-actions" style="justify-content: flex-end;">
-                        <button type="submit" class="pf-btn-save"><i class="fa-solid fa-key"></i> Ubah Password</button>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="name" class="{{ $lb }}">Nama Lengkap <span
+                                    class="text-rose-500">*</span></label>
+                            <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}"
+                                maxlength="255" required autocomplete="name" class="{{ $input('name') }}"
+                                placeholder="Nama lengkap">
+                            @error('name')
+                                <p class="{{ $error }}">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="email" class="{{ $lb }}">Email Login <span
+                                    class="text-rose-500">*</span></label>
+                            <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}"
+                                maxlength="255" required autocomplete="email" class="{{ $input('email') }}"
+                                placeholder="nama@email.com">
+                            @error('email')
+                                <p class="{{ $error }}">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <span class="{{ $lb }}">Peran Akun</span>
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+                                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">
+                                    <i class="fa-solid fa-shield-halved mr-1.5 text-emerald-600 dark:text-emerald-400"></i>
+                                    {{ \App\Support\Akses::label($user->role) }}
+                                </span>
+                                <span class="text-[10px] text-slate-400">Peran hanya dapat diubah oleh Super Admin.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
+                        <button type="submit"
+                            class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
+                        </button>
                     </div>
                 </form>
-            </div>
 
-            <div class="pf-note">
-                <strong>Catatan:</strong> Setelah mengubah email atau password, Anda mungkin perlu login ulang pada sesi berikutnya. Foto profil akan langsung diperbarui setelah diunggah.
+                {{-- KEAMANAN AKUN --}}
+                <div class="{{ $card }} space-y-5">
+                    <div class="flex items-start gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+                        <span
+                            class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-black text-slate-900 dark:text-white">Keamanan Akun</h2>
+                            <p class="mt-0.5 text-[10px] leading-relaxed text-slate-400">Gunakan password yang kuat dan
+                                tidak dipakai di layanan lain.</p>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.profil.password') }}" class="space-y-5">
+                        @csrf
+                        @method('PUT')
+
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="password" class="{{ $lb }}">Password Baru <span
+                                        class="text-rose-500">*</span></label>
+                                <div x-data="{ tampil: false }" class="relative">
+                                    <input :type="tampil ? 'text' : 'password'" id="password" name="password"
+                                        required minlength="6" autocomplete="new-password"
+                                        class="{{ $input('password') }} pr-10" placeholder="Minimal 6 karakter">
+                                    <button type="button" @click="tampil = !tampil"
+                                        class="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                                        :aria-label="tampil ? 'Sembunyikan password' : 'Tampilkan password'">
+                                        <i class="fa-solid text-[11px]" :class="tampil ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                    </button>
+                                </div>
+                                @error('password')
+                                    <p class="{{ $error }}">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="password_confirmation" class="{{ $lb }}">Konfirmasi Password <span
+                                        class="text-rose-500">*</span></label>
+                                <div x-data="{ tampil: false }" class="relative">
+                                    <input :type="tampil ? 'text' : 'password'" id="password_confirmation"
+                                        name="password_confirmation" required minlength="6" autocomplete="new-password"
+                                        class="{{ $input('password_confirmation') }} pr-10"
+                                        placeholder="Ulangi password baru">
+                                    <button type="button" @click="tampil = !tampil"
+                                        class="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                                        :aria-label="tampil ? 'Sembunyikan password' : 'Tampilkan password'">
+                                        <i class="fa-solid text-[11px]" :class="tampil ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[11px] leading-relaxed text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
+                            <i class="fa-solid fa-circle-info mt-0.5 shrink-0"></i>
+                            <span>Setelah password diubah, Anda mungkin perlu login ulang pada sesi berikutnya.</span>
+                        </div>
+
+                        <div class="flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
+                            <button type="submit"
+                                class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:bg-slate-800 dark:hover:bg-emerald-700">
+                                <i class="fa-solid fa-key"></i> Perbarui Password
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
             </div>
         </div>
     </div>
-
-</div>
-
 @endsection

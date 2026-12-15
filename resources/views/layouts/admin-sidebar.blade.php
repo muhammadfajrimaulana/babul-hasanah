@@ -2,7 +2,6 @@
     $u = auth()->user();
     $dashRoute = \App\Support\Akses::dashboardRoute($u);
     $roleLabel = \App\Support\Akses::label($u?->role);
-    $avatarUrl = $u?->avatar ? asset('storage/' . $u->avatar) : asset('assets/img/logo/logo.png');
     $isGlobal = $u && ! \App\Support\Akses::dibatasiJenjang($u);
 
     $dashboardAktif =
@@ -13,7 +12,11 @@
 
     $dashboardJenjangAktif = $isGlobal && request()->routeIs('admin.dashboard.jenjang');
 
-    $akademikAktif = request()->routeIs('admin.akademik.*');
+    $nilaiAktif = request()->routeIs('admin.akademik.nilai.*') || request()->routeIs('admin.akademik.rapor.*');
+    $transkripAktif = request()->routeIs('admin.akademik.transkrip.*');
+    $jadwalAktif = request()->routeIs('admin.akademik.jadwal.*');
+    $kurikulumAktif = request()->routeIs('admin.akademik.kurikulum.*');
+    $mapelAktif = request()->routeIs('admin.akademik.mapel.*');
     $prestasiAktif = request()->routeIs('admin.prestasi.*') || request()->routeIs('admin.dashboard.jenjang.prestasi.form');
 
     $itemClass = fn(bool $active) => 'sb-item' . ($active ? ' sb-on' : '');
@@ -25,7 +28,8 @@
         $u?->bisa('berita') ||
         $u?->bisa('galeri') ||
         $u?->bisa('info') ||
-        $u?->bisa('struktur');
+        $u?->bisa('struktur') ||
+        $u?->bisa('konten');
     $grupSistem = $u?->bisa('konten') || $u?->bisa('pengguna.lihat');
     $grupLayanan =
         $u?->bisa('pembinaan.lihat') ||
@@ -211,7 +215,7 @@
     class="fixed inset-0 z-40 bg-emerald-950/70 backdrop-blur-sm md:hidden" x-transition.opacity></div>
 
 <!-- SIDEBAR -->
-<aside x-cloak @keydown.escape.window="sidebarOpen = false"
+<aside id="admin-sidebar" x-cloak @keydown.escape.window="sidebarOpen = false"
     :class="{
         'translate-x-0': sidebarOpen,
         '-translate-x-full': !sidebarOpen,
@@ -341,10 +345,44 @@
 
             @if ($u?->bisa('akademik.lihat'))
                 <a href="{{ route('admin.akademik.nilai.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass($akademikAktif) }}" @if ($akademikAktif) aria-current="page" @endif
-                    title="Akademik">
+                    class="{{ $itemClass($nilaiAktif) }}" @if ($nilaiAktif) aria-current="page" @endif
+                    title="Nilai Santri">
                     <i class="fa-solid fa-book-open-reader"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Akademik</span>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Nilai Santri</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+
+                <a href="{{ route('admin.akademik.transkrip.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($transkripAktif) }}" @if ($transkripAktif) aria-current="page" @endif
+                    title="Transkrip Nilai">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Transkrip Nilai</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+
+                <a href="{{ route('admin.akademik.jadwal.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($jadwalAktif) }}" @if ($jadwalAktif) aria-current="page" @endif
+                    title="Jadwal Pelajaran">
+                    <i class="fa-solid fa-calendar-week"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Jadwal Pelajaran</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+
+                <a href="{{ route('admin.akademik.kurikulum.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($kurikulumAktif) }}" @if ($kurikulumAktif) aria-current="page" @endif
+                    title="Kurikulum">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Kurikulum</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+
+            @if ($u?->bisa('akademik.mapel'))
+                <a href="{{ route('admin.akademik.mapel.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($mapelAktif) }}" @if ($mapelAktif) aria-current="page" @endif
+                    title="Mata Pelajaran">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Mata Pelajaran</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
@@ -480,6 +518,16 @@
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
+
+            @if ($u?->bisa('konten'))
+                <a href="{{ route('admin.jenjang-profil.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('admin.jenjang-profil.*')) }}"
+                    @if (request()->routeIs('admin.jenjang-profil.*')) aria-current="page" @endif title="Profil Jenjang">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Profil Jenjang</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
         @endif
 
         {{-- ============ SISTEM ============ --}}
@@ -531,9 +579,11 @@
         <a href="{{ route('admin.profil') }}" @click="sidebarOpen = false" title="Pengaturan akun"
             class="mb-2 flex min-w-0 items-center gap-3 rounded-xl p-1.5 transition hover:bg-white/5"
             :class="sidebarMinimize && 'md:justify-center'">
-            <img src="{{ $avatarUrl }}" alt="Foto profil {{ $u?->name }}"
-                class="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-400/40"
-                onerror="this.src='{{ asset('assets/img/logo/logo.png') }}'">
+            @include('partials.avatar', [
+                'user' => $u,
+                'class' => 'h-9 w-9 text-[11px]',
+                'ring' => 'ring-2 ring-emerald-400/40',
+            ])
             <span x-show="!sidebarMinimize" class="min-w-0 whitespace-nowrap">
                 <span class="block truncate text-[11.5px] font-bold text-white">{{ $u?->name }}</span>
                 <span

@@ -5,7 +5,7 @@
         <div>
             <h2 class="text-2xl font-black text-slate-900">Dokumen Anak</h2>
             <p class="text-xs text-slate-500">
-                Ijazah, surat keterangan lulus, transkrip, dan sertifikat diunggah oleh Admin Jenjang. Wali tetap bisa mengunduh meskipun anak sudah lulus.
+                Ijazah, surat keterangan lulus, transkrip kelulusan, dan sertifikat diunggah oleh Admin Jenjang. Wali tetap bisa mengunduh meskipun anak sudah lulus.
             </p>
         </div>
 

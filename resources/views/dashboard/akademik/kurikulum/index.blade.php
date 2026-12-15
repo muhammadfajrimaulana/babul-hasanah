@@ -3,6 +3,7 @@
 @section('title', 'Kurikulum - Akademik')
 
 @use('App\Support\Akademik')
+@use('App\Support\Jenjang')
 
 @section('content')
     @php $slugAdmin = auth()->user()->jenjangSlug(); @endphp
@@ -23,7 +24,6 @@
             @endif
         </div>
 
-        @include('dashboard.akademik._tabs')
         @include('dashboard.akademik._peringatan-jenjang')
 
         @if (session('success'))
@@ -86,7 +86,7 @@
                         <div>
                             <h3 class="text-sm font-black text-slate-900 dark:text-white">{{ $row->nama }}</h3>
                             <p class="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                {{ $row->jenjang }} · {{ $row->tahun_ajaran }} · {{ Akademik::labelSemester($row->semester) }}
+                                {{ Jenjang::label($row->jenjang) }} · {{ $row->tahun_ajaran }} · {{ Akademik::labelSemester($row->semester) }}
                             </p>
                         </div>
                         @if ($row->status === 'published')
@@ -101,11 +101,25 @@
                     <p class="mt-3 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         <i class="fa-solid fa-list-check mr-1 text-emerald-600"></i>{{ $row->item_count }} item mata pelajaran
                     </p>
+                    <p class="mt-1 text-[10px] font-bold {{ $row->punyaBerkas() ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400' }}">
+                        <i class="fa-solid fa-file-pdf mr-1"></i>
+                        {{ $row->punyaBerkas() ? 'Dokumen PDF tersedia ('.$row->ukuranBerkasManusia().')' : 'Belum ada dokumen PDF' }}
+                    </p>
                     <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
                         <a href="{{ route('admin.akademik.kurikulum.show', $row) }}"
                             class="rounded-lg border border-emerald-200 px-3 py-1.5 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-300">
                             Kelola Item
                         </a>
+                        @if (($bisaTerbit ?? false) && $row->status !== 'published' && $row->item_count > 0)
+                            <form method="POST" action="{{ route('admin.akademik.kurikulum.terbitkan', $row) }}"
+                                onsubmit="return confirm('Kirim kurikulum ini ke portal wali santri?')">
+                                @csrf
+                                <button type="submit"
+                                    class="rounded-lg bg-emerald-700 px-3 py-1.5 text-[10px] font-black text-white transition hover:bg-emerald-800">
+                                    <i class="fa-solid fa-paper-plane mr-1"></i> Kirim ke Wali
+                                </button>
+                            </form>
+                        @endif
                         @if ($bisaUbah)
                             <a href="{{ route('admin.akademik.kurikulum.edit', $row) }}"
                                 class="rounded-lg border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300">

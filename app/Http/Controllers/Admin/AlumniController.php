@@ -13,6 +13,7 @@ use App\Support\CatatanAktivitas;
 use App\Support\Jenjang;
 use App\Support\Kelulusan;
 use App\Support\RekapJenjang;
+use App\Support\Unggah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -57,26 +58,41 @@ class AlumniController extends Controller
             ? (Akses::nilaiJenjangDb($user, Alumni::class, 'jenjang') ?: ['__tidak_ada__'])
             : null;
 
+        // Data Alumni hanya menampilkan lulusan yang berasal dari Data Santri
+        // berstatus lulus. Data manual (tanpa santri) tidak ikut ditampilkan.
+        $hanyaAlumniSah = function ($query) use ($tautanSiap) {
+            if ($tautanSiap) {
+                $query->whereHas('santri', fn ($santri) => $santri
+                    ->where('status_kelulusan', Santri::STATUS_LULUS));
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+
+            return $query;
+        };
+
         // Statistik mengikuti ringkasan pada halaman publik /alumni.
         $statistik = [
-            'total' => Alumni::query()->when($jenjangDb, fn ($q) => $q->whereIn('jenjang', $jenjangDb))->count(),
-            'angkatan' => Alumni::query()
+            'total' => $hanyaAlumniSah(Alumni::query())
+                ->when($jenjangDb, fn ($q) => $q->whereIn('jenjang', $jenjangDb))
+                ->count(),
+            'angkatan' => $hanyaAlumniSah(Alumni::query())
                 ->when($jenjangDb, fn ($q) => $q->whereIn('jenjang', $jenjangDb))
                 ->whereNotNull('tahun_lulus')
                 ->distinct()
                 ->count('tahun_lulus'),
-            'kuliah' => Alumni::query()
+            'kuliah' => $hanyaAlumniSah(Alumni::query())
                 ->when($jenjangDb, fn ($q) => $q->whereIn('jenjang', $jenjangDb))
                 ->where('kegiatan', 'Kuliah')
                 ->count(),
-            'bekerja' => Alumni::query()
+            'bekerja' => $hanyaAlumniSah(Alumni::query())
                 ->when($jenjangDb, fn ($q) => $q->whereIn('jenjang', $jenjangDb))
                 ->whereIn('kegiatan', ['Bekerja', 'Wirausaha'])
                 ->count(),
         ];
 
         // Daftar kegiatan yang benar-benar dipakai, seperti chip pada /alumni.
-        $daftarKegiatan = Alumni::query()
+        $daftarKegiatan = $hanyaAlumniSah(Alumni::query())
             ->when($jenjangDb, fn ($q) => $q->whereIn('jenjang', $jenjangDb))
             ->whereNotNull('kegiatan')
             ->distinct()
@@ -84,7 +100,7 @@ class AlumniController extends Controller
             ->pluck('kegiatan')
             ->all();
 
-        $query = Alumni::query()
+        $query = $hanyaAlumniSah(Alumni::query())
             ->when($tautanSiap, fn ($q) => $q->with('santri'))
             ->when(Alumni::siapKolom('user_id'), fn ($q) => $q->with('user'))
             ->when($jenjangFilterDb, fn ($q) => $q->whereIn('jenjang', $jenjangFilterDb))
@@ -119,7 +135,7 @@ class AlumniController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $daftarAngkatan = Alumni::query()
+        $daftarAngkatan = $hanyaAlumniSah(Alumni::query())
             ->select('tahun_lulus')
             ->distinct()
             ->when($jenjangDb, fn ($q) => $q->whereIn('jenjang', $jenjangDb))
@@ -131,7 +147,7 @@ class AlumniController extends Controller
 
         // Alumni yang belum memiliki akun login (dibatasi jenjang user).
         $tanpaAkun = Alumni::siapKolom('user_id')
-            ? Alumni::query()
+            ? $hanyaAlumniSah(Alumni::query())
                 ->when($tautanSiap, fn ($q) => $q->with('santri'))
                 ->when($jenjangDb, fn ($q) => $q->whereIn('jenjang', $jenjangDb))
                 ->whereNull('user_id')
@@ -233,11 +249,13 @@ class AlumniController extends Controller
         foreach ($alumnis as $alumni) {
             if (! Akses::cocokJenjang($request->user(), $alumni->jenjang)) {
                 $dilewati++;
+
                 continue;
             }
 
             if ($alumni->user_id) {
                 $dilewati++;
+
                 continue;
             }
 
@@ -391,6 +409,8 @@ class AlumniController extends Controller
             'tautanSiap' => $tautanSiap,
             'akunSiap' => $akunSiap,
             'akunAlumni' => $akunSiap ? $alumni->user : null,
+            'santriSudahLulus' => $this->alumniSudahLulus($alumni),
+            'batasUnggah' => Unggah::labelBatas(),
         ]);
     }
 
@@ -485,12 +505,23 @@ class AlumniController extends Controller
             );
         }
 
+        if (! $this->alumniSudahLulus($alumni)) {
+            return back()->with(
+                'error',
+                'Nilai akhir hanya dapat diunggah setelah santri dinyatakan lulus.'
+            );
+        }
+
+        $batasKb = Unggah::batasKb();
+        $batasLabel = Unggah::label($batasKb);
+
         $request->validate([
-            'file_nilai' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+            'file_nilai' => ['required', 'file', 'mimes:pdf', 'max:'.$batasKb],
         ], [
             'file_nilai.required' => 'Pilih berkas PDF nilai/transkrip alumni.',
+            'file_nilai.uploaded' => 'Berkas gagal diunggah — kemungkinan ukurannya melebihi batas server (maks '.$batasLabel.').',
             'file_nilai.mimes' => 'Berkas nilai harus berformat PDF.',
-            'file_nilai.max' => 'Ukuran berkas nilai maksimal 10 MB.',
+            'file_nilai.max' => 'Ukuran berkas nilai maksimal '.$batasLabel.'.',
         ]);
 
         $file = $request->file('file_nilai');
@@ -539,6 +570,13 @@ class AlumniController extends Controller
             return back()->with(
                 'error',
                 'Kolom nilai alumni belum tersedia. Jalankan php artisan migrate terlebih dahulu.'
+            );
+        }
+
+        if (! $this->alumniSudahLulus($alumni)) {
+            return back()->with(
+                'error',
+                'Nilai akhir hanya dapat dihapus untuk santri yang sudah dinyatakan lulus.'
             );
         }
 
@@ -600,6 +638,27 @@ class AlumniController extends Controller
         }
     }
 
+    /**
+     * Apakah alumni sudah memenuhi syarat lulus untuk unggah nilai akhir.
+     *
+     * Alumni yang tertaut ke santri mengikuti status kelulusan santrinya;
+     * alumni yang diinput manual dianggap sudah lulus.
+     */
+    private function alumniSudahLulus(Alumni $alumni): bool
+    {
+        if (! Kelulusan::siapTautan()) {
+            return true;
+        }
+
+        $alumni->loadMissing('santri');
+
+        if (! $alumni->santri) {
+            return true;
+        }
+
+        return $alumni->santri->sudah_lulus;
+    }
+
     /** Tolak akses bila data alumni berada di luar jenjang user. */
     private function pastikanJenjang(?string $jenjang): void
     {
@@ -620,24 +679,10 @@ class AlumniController extends Controller
     private function jenjangUntukUser(): array
     {
         $user = auth()->user();
-
-        try {
-            $semua = Alumni::query()
-                ->whereNotNull('jenjang')
-                ->distinct()
-                ->orderBy('jenjang')
-                ->pluck('jenjang')
-                ->all();
-        } catch (\Throwable $e) {
-            $semua = [];
-        }
-
-        if ($semua === []) {
-            $semua = Alumni::JENJANG;
-        }
+        $semua = Jenjang::namaSemua();
 
         if (! Akses::dibatasiJenjang($user)) {
-            return array_values($semua);
+            return $semua;
         }
 
         $slug = Akses::jenjangSlug($user);
@@ -668,7 +713,7 @@ class AlumniController extends Controller
             'jenis_kelamin' => 'nullable|in:L,P',
             'tahun_masuk' => 'nullable|integer|min:1998|max:'.(now()->year + 1),
             'tahun_lulus' => 'required|integer|min:1998|max:'.(now()->year + 1),
-            'jenjang' => 'nullable|string|max:50',
+            'jenjang' => 'nullable|string|max:150',
             'kegiatan' => 'nullable|in:'.implode(',', Alumni::KEGIATAN),
             'instansi' => 'nullable|string|max:255',
             'pekerjaan' => 'nullable|string|max:150',

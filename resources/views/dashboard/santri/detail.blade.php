@@ -490,41 +490,35 @@
             </div>
         @endif
 
-        {{-- DOKUMEN KELULUSAN --}}
+        {{-- DOKUMEN KELULUSAN (HANYA LIHAT; UNGGAH DI HALAMAN DATA ALUMNI) --}}
         <div class="{{ $cardCls }}">
             <div class="flex items-center gap-3 mb-5 pb-4 border-b border-slate-100 dark:border-slate-800">
-                <div class="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
                     <i class="fa-solid fa-folder-open"></i>
                 </div>
                 <div>
                     <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Dokumen Kelulusan</h2>
-                    <p class="text-[11px] text-slate-400">Ijazah, SKL, transkrip, dan sertifikat diunggah Admin Jenjang; alumni hanya mengunduh.</p>
+                    <p class="text-[11px] text-slate-400">Ijazah, SKL, transkrip kelulusan final, dan sertifikat. Unggah dikelola di halaman Data Alumni setelah santri dinyatakan lulus; alumni hanya mengunduh.</p>
                 </div>
             </div>
 
-            @if (auth()->user()->bisa('alumni.ubah'))
-                <form action="{{ route('admin.santri.dokumen.store', $santri->id) }}" method="POST" enctype="multipart/form-data"
-                    class="mb-5 grid grid-cols-1 gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40 sm:grid-cols-3">
-                    @csrf
-                    <div>
-                        <label class="mb-1 block text-[10px] font-bold text-slate-500">Jenis Dokumen</label>
-                        <select name="jenis" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                            @foreach (\App\Models\DokumenSantri::JENIS as $kunci => $label)
-                                <option value="{{ $kunci }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="mb-1 block text-[10px] font-bold text-slate-500">Berkas (PDF/JPG/PNG, maks 10 MB)</label>
-                        <div class="flex gap-2">
-                            <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png"
-                                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                            <button type="submit" class="shrink-0 rounded-xl bg-sky-600 px-4 py-2 text-[11px] font-black text-white hover:bg-sky-700">
-                                <i class="fa-solid fa-upload mr-1"></i> Unggah
-                            </button>
-                        </div>
-                    </div>
-                </form>
+            @if (! $santri->sudah_lulus)
+                <div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                    <p class="font-black"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Santri belum dinyatakan lulus.</p>
+                    <p class="mt-1">Dokumen akhir dan nilai akhir hanya dapat diunggah setelah status santri diubah menjadi <b>Lulus</b>.</p>
+                </div>
+            @elseif ($alumniTertaut && auth()->user()->bisa('alumni.lihat'))
+                <div class="mb-5 flex flex-col gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> Dokumen kelulusan dan nilai akhir dikelola di halaman Data Alumni.</p>
+                    <a href="{{ route('admin.alumni.show', $alumniTertaut) }}#dokumen"
+                        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-[10px] font-black text-white transition hover:bg-emerald-800">
+                        <i class="fa-solid fa-folder-open"></i> Kelola Dokumen di Data Alumni
+                    </a>
+                </div>
+            @elseif ($santri->sudah_lulus)
+                <div class="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    <p class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> Santri sudah lulus. Dokumen kelulusan dan nilai akhir dikelola di halaman Data Alumni.</p>
+                </div>
             @endif
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -548,19 +542,10 @@
                         </div>
                         @if ($d)
                             <div class="mt-2 flex items-center gap-2">
-                                <a href="{{ asset('storage/'.$d->file_path) }}" target="_blank" rel="noopener"
+                                <a href="{{ $d->url() }}" target="_blank" rel="noopener"
                                     class="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-emerald-800">
                                     <i class="fa-solid fa-eye"></i> Lihat
                                 </a>
-                                @if (auth()->user()->bisa('alumni.ubah'))
-                                    <form action="{{ route('admin.santri.dokumen.hapus', $d) }}" method="POST" onsubmit="return confirm('Hapus dokumen ini?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </form>
-                                @endif
                             </div>
                         @endif
                     </div>

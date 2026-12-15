@@ -61,6 +61,9 @@
     /* Kartu info (menumpuk ke hero) */
     /* Kartu info diletakkan di bawah hero hijau dengan jarak tetap (tanpa overlap). */
     .kt-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 0; }
+    /* Cegah isi grid/iframes mendorong lebar halaman di layar kecil. */
+    .kt-info > *, .kt-main > *, .kt-side > *, .kt-card { min-width: 0; }
+    .kt-map iframe { max-width: 100%; }
     .kt-box {
         background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 24px 22px;
         box-shadow: 0 12px 34px rgba(23, 64, 47, .08); display: block;
@@ -157,7 +160,7 @@
     .kt-cta h3 { color: #fff; font-size: clamp(22px, 3vw, 32px); font-weight: 800; line-height: 1.28; letter-spacing: -.01em; }
     .kt-cta p { font-size: 13.5px; line-height: 1.7; margin-top: 8px; max-width: 520px; }
     .kt-cta-btn {
-        display: inline-flex; align-items: center; gap: 9px; background: var(--cream); color: var(--green);
+        display: inline-flex; align-items: center; justify-content: center; gap: 9px; background: var(--cream); color: var(--green);
         font-size: 13.5px; font-weight: 600; padding: 14px 28px; border-radius: 999px; white-space: nowrap;
         box-shadow: 0 10px 24px rgba(0, 0, 0, .18); transition: all .25s ease;
     }
@@ -170,33 +173,58 @@
         .kt-main { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
-        .kt-hero { padding: 32px 0 46px; }
+        .kt-hero { padding: 28px 0 40px; }
         .kt-hero::after { display: none; }
-        .kt-wrap { padding-top: 20px; }
-        .kt-info { grid-template-columns: 1fr; margin-top: 0; gap: 14px; }
-        .kt-main { margin-top: 44px; }
+        .kt-hero .site-container { width: min(1200px, 92%); }
+        .kt-wrap { width: min(1200px, 92%); padding: 20px 0 56px; }
+        .kt-title { font-size: clamp(1.6rem, 7vw, 2.1rem); }
+        .kt-sub { font-size: .95rem; line-height: 1.7; }
+
+        /* Kartu info dibuat ringkas: ikon di kiri, teks di kanan. */
+        .kt-info { grid-template-columns: 1fr; margin-top: 0; gap: 12px; }
+        .kt-box {
+            display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; align-items: start;
+            padding: 18px 16px;
+        }
+        .kt-ic { width: 44px; height: 44px; margin-bottom: 0; grid-row: 1 / span 3; }
+        .kt-box h3, .kt-box p, .kt-box small { grid-column: 2; }
+        .kt-box p { margin-top: 2px; }
+        .kt-box small { margin-top: 2px; }
+
+        .kt-main { margin-top: 36px; gap: 18px; }
         .kt-card { padding: 22px 18px; border-radius: 22px; }
         /* 16px mencegah Safari iOS meng-zoom otomatis saat field difokus. */
         .kt-field input, .kt-field select, .kt-field textarea { font-size: 16px; }
         .kt-row { grid-template-columns: 1fr; gap: 0; }
         .kt-actions { gap: 10px; }
-        .kt-actions .site-btn { min-width: 100%; }
+        .kt-actions .site-btn { min-width: 100%; justify-content: center; }
+
         .kt-map iframe { height: 260px; }
-        .kt-map-foot { padding: 14px 16px; }
+        .kt-map-foot { padding: 14px 16px; flex-direction: column; align-items: flex-start; gap: 4px; }
+        .kt-map-foot a { display: inline-flex; align-items: center; min-height: 44px; }
         .kt-social { padding: 22px 18px; }
-        .kt-sec-head { margin-top: 48px; }
-        .kt-q button { font-size: 13.5px; padding: 16px 18px; gap: 12px; }
+        .kt-social-list a { width: 44px; height: 44px; }
+
+        .kt-sec-head { margin-top: 44px; padding-top: 24px; gap: 10px; }
+        .kt-sec-note { width: 100%; }
+        .kt-q button { font-size: 13.5px; padding: 16px 18px; gap: 12px; min-height: 54px; }
         .kt-a { padding: 0 18px 18px; font-size: 13px; }
-        .kt-cta { padding: 30px 22px; border-radius: 22px; }
+
+        .kt-cta { margin-top: 48px; padding: 30px 22px; border-radius: 22px; }
+        .kt-cta > div { width: 100%; }
         .kt-cta h3 { font-size: 21px; }
-        .kt-cta .kt-cta-btn { width: 100%; }
+        .kt-cta .kt-cta-btn { width: 100%; white-space: normal; }
     }
     @media (max-width: 480px) {
-        .kt-box { padding: 20px 18px; }
+        .kt-hero { padding: 26px 0 36px; }
+        .kt-box { padding: 16px 14px; grid-template-columns: 40px 1fr; column-gap: 12px; }
+        .kt-ic { width: 40px; height: 40px; font-size: 16px; }
         .kt-card { padding: 20px 16px; }
-        .kt-q button { font-size: 13px; }
+        .kt-q button { font-size: 13px; padding: 14px 16px; }
+        .kt-a { padding: 0 16px 16px; }
         .kt-map iframe { height: 220px; }
-        .kt-cta { padding: 26px 18px; }
+        .kt-social { padding: 20px 16px; }
+        .kt-cta { margin-top: 40px; padding: 26px 18px; }
         .kt-cta-btn { font-size: 12.5px; padding: 13px 18px; }
     }
 </style>

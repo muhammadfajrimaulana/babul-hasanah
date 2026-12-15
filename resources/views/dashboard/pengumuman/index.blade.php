@@ -52,7 +52,7 @@
                         </div>
                         <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Pengumuman</h1>
                         <p class="mt-2 max-w-2xl text-xs leading-relaxed text-emerald-50/80">
-                            Superadmin, Pengurus &amp; Pembina dapat mengirim ke semua jenjang. Admin Jenjang hanya bisa mengirim ke jenjangnya sendiri. Pengumuman langsung tampil di portal sesuai target.
+                            Superadmin, Pengurus &amp; Pembina dapat mengirim ke semua jenjang. Admin Jenjang hanya bisa mengirim ke jenjangnya sendiri. Centang penerima <b>Wali Santri</b>, <b>Alumni</b>, dan/atau <b>Admin Jenjang</b>. Pengumuman langsung tampil di portal sesuai target.
                         </p>
                     </div>
                 </div>
@@ -93,7 +93,7 @@
                         </span>
                         <div class="min-w-0">
                             <h2 class="text-sm font-black text-slate-900 dark:text-white">Buat Pengumuman Baru</h2>
-                            <p class="mt-0.5 text-[10px] text-slate-400">Tampil di portal wali/alumni sesuai target jenjang.</p>
+                            <p class="mt-0.5 text-[10px] text-slate-400">Tampil di portal wali dan/atau alumni sesuai penerima yang dipilih.</p>
                         </div>
                     </div>
                     <button type="button" @click="buka = !buka"
@@ -127,23 +127,32 @@
                     </div>
 
                     <div>
-                        <label class="{{ $lb }}">Target Jenjang</label>
-                        @if ($jenjangAdmin)
-                            <input type="hidden" name="target_jenjang" value="{{ $jenjangAdmin }}">
-                            <div
-                                class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-black text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
-                                <i class="fa-solid fa-lock mr-1"></i> {{ \App\Support\Jenjang::label($jenjangAdmin) }} (dikunci sistem)
-                            </div>
-                        @else
-                            <select name="target_jenjang" class="{{ $in }}">
-                                <option value="">Semua Jenjang (Yayasan)</option>
-                                @foreach ($daftarJenjang as $j)
-                                    <option value="{{ $j['slug'] }}" @selected(old('target_jenjang') === $j['slug'])>
-                                        {{ $j['kode'] }} — {{ $j['nama'] }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        @endif
+                        <label class="{{ $lb }}">Sebarkan Ke <span class="text-rose-500">*</span></label>
+                        @php $penerimaForm = (array) old('target_penerima', ['wali', 'alumni']); @endphp
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            @foreach ($daftarPenerima as $nilai => $label)
+                                @php
+                                    $ikonPenerima = $nilai === 'wali'
+                                        ? 'fa-user-group'
+                                        : ($nilai === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                @endphp
+                                <label
+                                    class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10">
+                                    <input type="checkbox" name="target_penerima[]" value="{{ $nilai }}"
+                                        @checked(in_array($nilai, $penerimaForm, true))
+                                        class="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-700">
+                                    <i class="fa-solid {{ $ikonPenerima }} text-[11px] text-slate-400"></i>
+                                    <span>{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <p class="mt-1.5 text-[10px] text-slate-400">
+                            Centang satu atau lebih. Wali Santri &amp; Alumni tampil di portal masing-masing;
+                            Admin Jenjang sebagai penanda audiens internal.
+                        </p>
+                        @error('target_penerima')
+                            <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
@@ -163,37 +172,6 @@
             </section>
         @endif
 
-        {{-- FILTER JENJANG --}}
-        @if (! $jenjangAdmin)
-            <section class="{{ $card }}">
-                <div class="mb-3 flex items-start gap-3">
-                    <span
-                        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                        <i class="fa-solid fa-filter"></i>
-                    </span>
-                    <div>
-                        <h2 class="text-sm font-black text-slate-900 dark:text-white">Filter Jenjang</h2>
-                        <p class="mt-0.5 text-[10px] text-slate-400">Klik jenjang untuk menyaring daftar pengumuman.</p>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    @php
-                        $filterAktif = \App\Support\Jenjang::normalisasi($targetTerpilih);
-                    @endphp
-                    <a href="{{ route('admin.pengumuman.index') }}"
-                        class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-black transition {{ ! $filterAktif ? 'bg-emerald-700 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300' }}">
-                        <i class="fa-solid fa-list"></i> Semua
-                    </a>
-                    @foreach ($daftarJenjang as $j)
-                        <a href="{{ route('admin.pengumuman.index', ['jenjang' => $j['slug']]) }}"
-                            class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-black transition {{ $filterAktif === $j['slug'] ? 'bg-emerald-700 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300' }}">
-                            {{ $j['kode'] }}
-                        </a>
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
         {{-- DAFTAR PENGUMUMAN --}}
         <div class="space-y-4">
             @forelse ($pengumuman as $item)
@@ -205,6 +183,23 @@
                                     class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
                                     <i class="fa-solid fa-layer-group"></i> {{ $item->labelTarget() }}
                                 </span>
+                                @foreach ($item->penerimaKode() as $kodePenerima)
+                                    @php
+                                        $kelasPenerima = $kodePenerima === 'wali'
+                                            ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300'
+                                            : ($kodePenerima === 'alumni'
+                                                ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300'
+                                                : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300');
+                                        $ikonPenerima = $kodePenerima === 'wali'
+                                            ? 'fa-user-group'
+                                            : ($kodePenerima === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                    @endphp
+                                    <span
+                                        class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider {{ $kelasPenerima }}">
+                                        <i class="fa-solid {{ $ikonPenerima }}"></i>
+                                        {{ \App\Models\Pengumuman::PENERIMA[$kodePenerima] ?? $kodePenerima }}
+                                    </span>
+                                @endforeach
                                 <span class="text-[10px] font-semibold text-slate-400">
                                     {{ $item->tanggal?->translatedFormat('d M Y') }}</span>
                                 <span class="text-[10px] text-slate-400">· {{ $item->pembuat?->name ?? 'Sistem' }}</span>
@@ -247,23 +242,29 @@
                                 <input type="date" name="tanggal" value="{{ $item->tanggal?->toDateString() }}" required
                                     class="{{ $in }}">
                             </div>
+                            <input type="hidden" name="target_jenjang" value="{{ $item->target_jenjang }}">
                             <div>
-                                @if ($jenjangAdmin)
-                                    <input type="hidden" name="target_jenjang" value="{{ $jenjangAdmin }}">
-                                    <div
-                                        class="rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-black text-emerald-700 dark:border-emerald-500/20 dark:bg-slate-900 dark:text-emerald-300">
-                                        <i class="fa-solid fa-lock mr-1"></i> {{ \App\Support\Jenjang::label($jenjangAdmin) }} (dikunci sistem)
-                                    </div>
-                                @else
-                                    <select name="target_jenjang" class="{{ $in }}">
-                                        <option value="">Semua Jenjang</option>
-                                        @foreach ($daftarJenjang as $j)
-                                            <option value="{{ $j['slug'] }}" @selected($item->target_jenjang === $j['slug'])>
-                                                {{ $j['kode'] }} — {{ $j['nama'] }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                @endif
+                                <label class="{{ $lb }}">Sebarkan Ke <span class="text-rose-500">*</span></label>
+                                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    @foreach ($daftarPenerima as $nilai => $label)
+                                        @php
+                                            $ikonPenerima = $nilai === 'wali'
+                                                ? 'fa-user-group'
+                                                : ($nilai === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                        @endphp
+                                        <label
+                                            class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                            <input type="checkbox" name="target_penerima[]" value="{{ $nilai }}"
+                                                @checked(in_array($nilai, $item->penerimaKode(), true))
+                                                class="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-700">
+                                            <i class="fa-solid {{ $ikonPenerima }} text-[11px] text-slate-400"></i>
+                                            <span>{{ $label }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('target_penerima')
+                                    <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                @enderror
                             </div>
                             <textarea name="isi" rows="4" required maxlength="5000" class="{{ $in }} resize-y">{{ $item->isi }}</textarea>
                             <button type="submit"
@@ -277,7 +278,7 @@
                 <div
                     class="rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center text-xs text-slate-400 dark:border-slate-700 dark:bg-slate-900">
                     <i class="fa-solid fa-bullhorn mb-2 block text-2xl text-emerald-300 dark:text-emerald-500/50"></i>
-                    Belum ada pengumuman pada filter ini. Pengumuman yang dibuat akan tampil di portal sesuai jenjang target.
+                    Belum ada pengumuman pada filter ini. Pengumuman yang dibuat akan tampil di portal sesuai jenjang &amp; penerima target.
                 </div>
             @endforelse
         </div>

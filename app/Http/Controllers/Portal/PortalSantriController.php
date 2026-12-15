@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\DokumenNilai;
 use App\Models\Santri;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +22,7 @@ class PortalSantriController extends Controller
             'Data santri ini bukan milik akun Anda.');
         Gate::authorize('portal.lihatAnak', $santri);
 
-        $santri->load([
+        $relasi = [
             'kelasModel.waliKelas',
             'pendaftaranOnline',
             'hafalan' => fn ($q) => $q->latest('tanggal'),
@@ -33,9 +34,25 @@ class PortalSantriController extends Controller
                 ->latest(),
             'absensi' => fn ($q) => $q->latest('tanggal')->limit(50),
             'dokumen',
+            'prestasi' => fn ($q) => $q->latest(),
+            'tugasHarian' => fn ($q) => $q->latest('created_at'),
             'riwayatKelas' => fn ($q) => $q->latest(),
             'alumni',
-        ]);
+        ];
+
+        // Transkrip PDF hanya ditampilkan jika tabelnya tersedia dan
+        // statusnya sudah diterbitkan (draft tidak boleh terlihat wali).
+        if (DokumenNilai::siap()) {
+            $relasi['dokumenNilai'] = fn ($q) => $q->with('pengunggah')
+                ->where('status', 'published')
+                ->orderByDesc('published_at')
+                ->orderByDesc('tahun_ajaran')
+                ->orderByDesc('semester');
+        } else {
+            $santri->setRelation('dokumenNilai', collect());
+        }
+
+        $santri->load($relasi);
 
         return view('portal.anak.show', [
             'santri' => $santri,

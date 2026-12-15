@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use App\Models\Alumni;
 use App\Models\Album;
+use App\Models\Alumni;
 use App\Models\Berita;
 use App\Models\InfoHarian;
 use App\Models\Konten;
@@ -12,10 +12,26 @@ use App\Models\PrestasiSantri;
 use App\Models\Santri;
 use App\Models\StrukturOrganisasi;
 use App\Support\GambarPublik;
+use App\Support\Jenjang;
+use App\Support\KontenJenjang;
 use Illuminate\Support\Facades\Schema;
 
 class HomeController extends Controller
 {
+    /**
+     * Label kategori dan durasi kartu jenjang di beranda untuk jenjang bawaan.
+     * Jenjang tambahan memakai label umum agar otomatis ikut tampil.
+     */
+    private const KARTU_JENJANG = [
+        'mdta' => ['kategori' => 'Diniyah Nonformal', 'durasi' => 'Program 4 tahun'],
+        'pps-wustha' => ['kategori' => 'Ketarbiyahan', 'durasi' => 'Program 3 tahun'],
+        'mts' => ['kategori' => 'Pendidikan Formal', 'durasi' => 'Program 3 tahun'],
+        'ma' => ['kategori' => 'Pendidikan Formal', 'durasi' => 'Program 3 tahun'],
+        'pdf-wustha' => ['kategori' => 'Diniyah Formal', 'durasi' => 'Program 3 tahun'],
+        'pdf-ulya' => ['kategori' => 'Diniyah Formal', 'durasi' => 'Program 3 tahun'],
+        'mahad-aly' => ['kategori' => 'Pendidikan Tinggi', 'durasi' => 'Program 4 tahun'],
+    ];
+
     /**
      * Halaman beranda publik.
      *
@@ -121,11 +137,37 @@ class HomeController extends Controller
                 ]))
             : collect();
 
+        // Kartu jenjang di beranda mengikuti daftar resmi, sehingga jenjang
+        // yang ditambah/dihapus dari Dashboard Jenjang langsung ikut berubah.
+        $jenjangBeranda = [];
+
+        foreach (Jenjang::daftarLengkap() as $jenjang) {
+            $p = KontenJenjang::untuk($jenjang['slug']);
+
+            if ($p === null) {
+                continue;
+            }
+
+            $kartu = self::KARTU_JENJANG[$jenjang['slug']] ?? [
+                'kategori' => 'Jenjang Pendidikan',
+                'durasi' => null,
+            ];
+
+            $jenjangBeranda[] = [
+                'slug' => (string) $jenjang['slug'],
+                'kode' => (string) ($p['kode'] ?? $jenjang['kode']),
+                'nama' => (string) ($p['nama'] ?? $jenjang['nama']),
+                'kategori' => $kartu['kategori'],
+                'deskripsi' => (string) (($jenjang['deskripsi'] ?? '') ?: ($p['tagline'] ?? '')),
+                'durasi' => $kartu['durasi'],
+            ];
+        }
+
         return view('pages.beranda', compact(
             'beritaTerbaru', 'pengurus', 'infoHarian', 'jadwalHariIni', 'teksInfo',
             'jumlahSantri', 'jumlahPrestasi', 'jumlahBerita', 'jumlahAlumni',
             'prestasiTerbaru', 'galeriBeranda', 'gambarDefault',
-            'testimoniAlumni', 'fasilitasBeranda'
+            'testimoniAlumni', 'fasilitasBeranda', 'jenjangBeranda'
         ));
     }
 }

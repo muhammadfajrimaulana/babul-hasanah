@@ -3,6 +3,8 @@
 @section('title', 'Nilai Santri - Portal Wali')
 
 @use('App\Support\Akademik')
+@use('App\Support\Jenjang')
+@use('App\Support\TugasHarian')
 
 @section('content')
     @php
@@ -110,8 +112,9 @@
                         </button>
                         @if ($anak)
                             <a href="{{ route('portal.nilai.cetak', array_filter($queryCetak)) }}" target="_blank"
-                                class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:border-emerald-400 hover:text-emerald-700 transition inline-flex items-center gap-2">
-                                <i class="fa-solid fa-print"></i> Cetak / PDF
+                                class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:border-emerald-400 hover:text-emerald-700 transition inline-flex items-center gap-2"
+                                title="Cetak rincian nilai yang sudah terbit">
+                                <i class="fa-solid fa-print"></i> Cetak Rincian
                             </a>
                         @endif
                     </div>
@@ -150,55 +153,10 @@
                     <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-xs font-bold text-emerald-800 flex items-start gap-2.5">
                         <i class="fa-solid fa-bell mt-0.5"></i>
                         <span>
-                            Nilai atau rapor baru telah diterbitkan untuk ananda {{ $anak->nama_lengkap }}.
-                            Silakan periksa rincian di bawah atau buka rapor PDF.
+                            Nilai atau transkrip baru telah diterbitkan untuk ananda {{ $anak->nama_lengkap }}.
+                            Silakan periksa rincian di bawah atau buka transkrip PDF.
                         </span>
                     </div>
-                @endif
-
-                {{-- RAPOR PDF YANG DIUNGGAH PENGELOLA --}}
-                @if ($dokumen->isNotEmpty())
-                    @foreach ($dokumen as $dok)
-                        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-                            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                <div class="min-w-0">
-                                    <p class="text-[10px] font-black uppercase tracking-wider text-rose-600">
-                                        <i class="fa-solid fa-file-pdf mr-1"></i> Rapor PDF
-                                    </p>
-                                    <h3 class="text-sm font-black text-slate-900 truncate">{{ $dok->judul }}</h3>
-                                    <p class="text-[11px] text-slate-500">
-                                        {{ $dok->tahun_ajaran }} · Semester {{ Akademik::labelSemester($dok->semester) }}
-                                        · {{ $dok->ukuranManusia() }}
-                                    </p>
-                                </div>
-                                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                    <a href="{{ route('portal.nilai.dokumen', $dok) }}" target="_blank" rel="noopener"
-                                        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-[11px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700">
-                                        <i class="fa-solid fa-up-right-from-square"></i> Buka
-                                    </a>
-                                    <a href="{{ route('portal.nilai.dokumen.unduh', $dok) }}"
-                                        class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-2 text-[11px] font-bold text-white transition">
-                                        <i class="fa-solid fa-download"></i> Unduh PDF
-                                    </a>
-                                </div>
-                            </div>
-
-                            <div class="p-4 sm:p-5 space-y-2">
-                                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-                                    <iframe src="{{ route('portal.nilai.dokumen', $dok) }}#toolbar=1&navpanes=0&view=FitH"
-                                        title="Rapor PDF {{ $dok->judul }}"
-                                        class="h-[420px] w-full sm:h-[600px]"></iframe>
-                                </div>
-                                <p class="text-[10px] text-slate-400">
-                                    <i class="fa-solid fa-circle-info mr-1"></i>
-                                    Jika pratinjau tidak muncul di perangkat Anda, gunakan tombol
-                                    <b>Buka</b> atau <b>Unduh PDF</b>.
-                                    Diunggah {{ $dok->created_at?->translatedFormat('d F Y H:i') }} WIB
-                                    @if ($dok->pengunggah) · oleh {{ $dok->pengunggah->name }} @endif
-                                </p>
-                            </div>
-                        </div>
-                    @endforeach
                 @endif
 
                 @if (! $data || $data['mapel']->isEmpty())
@@ -207,14 +165,14 @@
                             <i class="fa-solid fa-folder-open text-3xl text-slate-300"></i>
                             <h3 class="text-sm font-black text-slate-900">Belum ada nilai terbit</h3>
                             <p class="text-xs text-slate-500 max-w-md mx-auto">
-                                Pengajar belum menerbitkan nilai untuk tahun ajaran dan semester ini.
-                                Silakan pilih periode lain atau cek kembali nanti.
+                                Admin jenjang belum menerbitkan nilai untuk tahun ajaran dan semester ini.
+                                Nilai yang masih berupa draft tidak ditampilkan. Silakan pilih periode lain atau cek kembali nanti.
                             </p>
                         </div>
                     @else
                         <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-xs text-slate-500">
                             <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>
-                            Rincian nilai angka belum diterbitkan untuk periode ini. Rapor PDF di atas tetap
+                            Rincian nilai angka belum diterbitkan untuk periode ini. Transkrip PDF di bawah tetap
                             dapat dibuka dan diunduh.
                         </div>
                     @endif
@@ -262,7 +220,7 @@
                             </div>
                             <a href="{{ route('portal.nilai.cetak', array_filter($queryCetak)) }}" target="_blank"
                                 class="inline-flex items-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 text-[11px] font-bold transition">
-                                <i class="fa-solid fa-print"></i> Cetak Rapor
+                                <i class="fa-solid fa-print"></i> Cetak Rincian Nilai
                             </a>
                         </div>
 
@@ -308,7 +266,7 @@
                                                         <i class="fa-solid fa-check"></i> Tuntas
                                                     </span>
                                                 @else
-                                                    <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-black text-rose-700">
+                                                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-700">
                                                         <i class="fa-solid fa-arrow-trend-down"></i> Belum
                                                     </span>
                                                 @endif
@@ -326,15 +284,297 @@
                         </p>
                     @endif
                 @endif
+
+                {{-- TRANSKRIP NILAI PDF PERIODE INI --}}
+                @if ($dokumen->isNotEmpty())
+                    @foreach ($dokumen as $dok)
+                        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-black uppercase tracking-wider text-emerald-600">
+                                        <i class="fa-solid fa-file-pdf mr-1"></i> Transkrip Nilai (PDF) · Periode Ini
+                                    </p>
+                                    <h3 class="text-sm font-black text-slate-900 truncate">{{ $dok->judul }}</h3>
+                                    <p class="text-[11px] text-slate-500">
+                                        {{ $dok->tahun_ajaran }} · Semester {{ Akademik::labelSemester($dok->semester) }}
+                                        · {{ $dok->ukuranManusia() }}
+                                    </p>
+                                    <p class="text-[10px] text-slate-400">Dokumen resmi yang diunggah admin jenjang.</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                    <a href="{{ route('portal.nilai.dokumen', $dok) }}" target="_blank" rel="noopener"
+                                        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-[11px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700">
+                                        <i class="fa-solid fa-up-right-from-square"></i> Buka
+                                    </a>
+                                    <a href="{{ route('portal.nilai.dokumen.unduh', $dok) }}"
+                                        class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-2 text-[11px] font-bold text-white transition">
+                                        <i class="fa-solid fa-download"></i> Unduh PDF
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="p-4 sm:p-5 space-y-2">
+                                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                                    <iframe src="{{ route('portal.nilai.dokumen', $dok) }}#toolbar=1&navpanes=0&view=FitH"
+                                        title="Transkrip PDF {{ $dok->judul }}"
+                                        class="h-[420px] w-full sm:h-[600px]"></iframe>
+                                </div>
+                                <p class="text-[10px] text-slate-400">
+                                    <i class="fa-solid fa-circle-info mr-1"></i>
+                                    Jika pratinjau tidak muncul di perangkat Anda, gunakan tombol
+                                    <b>Buka</b> atau <b>Unduh PDF</b>.
+                                    Diunggah {{ $dok->created_at?->translatedFormat('d F Y H:i') }} WIB
+                                    @if ($dok->pengunggah) · oleh {{ $dok->pengunggah->name }} @endif
+                                </p>
+                            </div>
+                        </div>
+                    @endforeach
+                @endif
+
+
+                {{-- ARSIP TRANSKRIP NILAI --}}
+                @if ($transkripSemua->isNotEmpty())
+                    <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-900">
+                                    <i class="fa-solid fa-file-lines mr-1.5 text-emerald-600"></i> Arsip Transkrip Nilai
+                                </h3>
+                                <p class="mt-0.5 text-[10px] text-slate-400">Transkrip PDF periode lain yang diunggah admin jenjang.</p>
+                            </div>
+                            <span class="rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-black text-emerald-700">{{ $transkripSemua->count() }}</span>
+                        </div>
+                        <div class="space-y-2">
+                            @foreach ($transkripSemua as $dok)
+                                <div class="flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-black text-slate-800">{{ $dok->judul }}</p>
+                                        <p class="text-[10px] text-slate-500">{{ $dok->tahun_ajaran }} · Semester {{ Akademik::labelSemester($dok->semester) }} · Kelas {{ $dok->kelas ?: '—' }}</p>
+                                        <p class="text-[10px] text-slate-400">{{ $dok->file_name }} · {{ $dok->ukuranManusia() }}</p>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a href="{{ route('portal.nilai.dokumen', $dok) }}" target="_blank" rel="noopener"
+                                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700">
+                                            <i class="fa-solid fa-up-right-from-square"></i> Buka
+                                        </a>
+                                        <a href="{{ route('portal.nilai.dokumen.unduh', $dok) }}"
+                                            class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-[10px] font-black text-white transition hover:bg-emerald-800">
+                                            <i class="fa-solid fa-download"></i> Unduh
+                                        </a>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+
+                {{-- TUGAS HARIAN --}}
+                <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                    <div class="mb-4 flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h3 class="text-sm font-black text-slate-900">
+                                <i class="fa-solid fa-list-check mr-1.5 text-emerald-600"></i> Tugas Harian
+                            </h3>
+                            <p class="mt-0.5 text-[10px] text-slate-400">Checklist tugas dari admin jenjang beserta lampirannya. Status diperbarui admin dan langsung tampil di akun Anda.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-black text-amber-700">{{ $tugasBelum->count() }} belum</span>
+                            <span class="rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-black text-emerald-700">{{ $tugasSelesai->count() }} selesai</span>
+                        </div>
+                    </div>
+
+                    @if ($tugasHarian->isEmpty())
+                        <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-[11px] text-slate-400">
+                            <i class="fa-solid fa-list-check mr-1"></i>
+                            Belum ada tugas harian untuk ananda saat ini.
+                        </div>
+                    @endif
+
+                        @if ($tugasBelum->isNotEmpty())
+                            <div class="mb-3 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-bold text-amber-800">
+                                <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+                                <span>Ada {{ $tugasBelum->count() }} tugas yang belum dikerjakan. Mohon dampingi ananda untuk menyelesaikannya.</span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <h4 class="text-[11px] font-black uppercase tracking-wider text-amber-700">Belum Dikerjakan</h4>
+                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-black text-amber-700">{{ $tugasBelum->count() }}</span>
+                            </div>
+                            <div class="mt-2 space-y-2">
+                                @foreach ($tugasBelum as $tugas)
+                                    <div class="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-3.5">
+                                        <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl border-2 border-slate-300 bg-white text-transparent">
+                                            <i class="fa-solid fa-check text-[11px]"></i>
+                                        </span>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <p class="text-xs font-black text-slate-800">{{ $tugas->judul }}</p>
+                                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-black text-amber-700">
+                                                    {{ TugasHarian::labelStatus($tugas->label) }}
+                                                </span>
+                                            </div>
+                                            <p class="text-[10px] text-slate-400">Tugas tanggal {{ $tugas->created_at?->translatedFormat('d M Y') }}</p>
+                                            @if ($tugas->deskripsi)
+                                                <p class="mt-0.5 text-[10px] leading-relaxed text-slate-600">{{ $tugas->deskripsi }}</p>
+                                            @endif
+                                            @if ($tugas->punyaBerkas())
+                                                <a href="{{ $tugas->urlBerkas() }}" target="_blank" rel="noopener"
+                                                    class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">
+                                                    <i class="fa-solid fa-paperclip"></i> {{ $tugas->namaBerkas() }}
+                                                    <span class="text-slate-400">({{ $tugas->ukuranBerkasManusia() }})</span>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if ($tugasSelesai->isNotEmpty())
+                            <details class="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-3" @if ($tugasBelum->isEmpty()) open @endif>
+                                <summary class="cursor-pointer text-[11px] font-black text-emerald-700 marker:content-none">
+                                    <i class="fa-solid fa-circle-check mr-1"></i> Tugas Sudah Dikerjakan ({{ $tugasSelesai->count() }})
+                                </summary>
+                                <div class="mt-2 space-y-2">
+                                    @foreach ($tugasSelesai as $tugas)
+                                        <div class="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-3.5">
+                                            <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white">
+                                                <i class="fa-solid fa-check text-[11px]"></i>
+                                            </span>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <p class="text-xs font-black text-emerald-800 line-through decoration-emerald-400">{{ $tugas->judul }}</p>
+                                                    <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-black text-emerald-700">
+                                                        {{ TugasHarian::labelStatus($tugas->label) }}
+                                                    </span>
+                                                </div>
+                                                <p class="text-[10px] text-slate-400">
+                                                    Tugas tanggal {{ $tugas->created_at?->translatedFormat('d M Y') }}
+                                                    @if ($tugas->updated_at && $tugas->updated_at->ne($tugas->created_at))
+                                                        · diselesaikan {{ $tugas->updated_at->translatedFormat('d M Y') }}
+                                                    @endif
+                                                </p>
+                                                @if ($tugas->deskripsi)
+                                                    <p class="mt-0.5 text-[10px] leading-relaxed text-slate-600">{{ $tugas->deskripsi }}</p>
+                                                @endif
+                                                @if ($tugas->punyaBerkas())
+                                                    <a href="{{ $tugas->urlBerkas() }}" target="_blank" rel="noopener"
+                                                        class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">
+                                                        <i class="fa-solid fa-paperclip"></i> {{ $tugas->namaBerkas() }}
+                                                        <span class="text-slate-400">({{ $tugas->ukuranBerkasManusia() }})</span>
+                                                    </a>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endif
+                    </section>
+
+                {{-- PRESTASI --}}
+                @if ($prestasiSantri->isNotEmpty())
+                    <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-900">
+                                    <i class="fa-solid fa-trophy mr-1.5 text-amber-600"></i> Prestasi Ananda
+                                </h3>
+                                <p class="mt-0.5 text-[10px] text-slate-400">Capaian dan penghargaan yang dicatat admin jenjang.</p>
+                            </div>
+                            <span class="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-black text-amber-700">{{ $prestasiSantri->count() }}</span>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            @foreach ($prestasiSantri as $prestasi)
+                                <div class="rounded-2xl border border-amber-100 bg-amber-50/60 p-3.5">
+                                    <p class="text-[9px] font-black uppercase tracking-wider text-amber-700">{{ $prestasi->label ?: 'Prestasi' }} · {{ $prestasi->tingkat }}</p>
+                                    <p class="mt-1 text-xs font-black text-slate-800">{{ $prestasi->judul }}</p>
+                                    <p class="mt-0.5 text-[10px] text-slate-500">{{ $prestasi->kategori }} · {{ $prestasi->wilayah }} · {{ $prestasi->tahun }}</p>
+                                    @if ($prestasi->deskripsi)
+                                        <p class="mt-1 text-[10px] leading-relaxed text-slate-600">{{ $prestasi->deskripsi }}</p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                {{-- DOKUMEN --}}
+                @if ($dokumenSantri->isNotEmpty())
+                    <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-900">
+                                    <i class="fa-solid fa-folder-open mr-1.5 text-emerald-600"></i> Dokumen &amp; Sertifikat
+                                </h3>
+                                <p class="mt-0.5 text-[10px] text-slate-400">Ijazah, SKL, transkrip kelulusan, dan sertifikat ananda.</p>
+                            </div>
+                            <span class="rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-black text-emerald-700">{{ $dokumenSantri->count() }}</span>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($dokumenSantri as $dok)
+                                <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="text-[11px] font-black text-slate-800">{{ $dok->labelJenis() }}</p>
+                                            <p class="mt-0.5 truncate text-[10px] text-slate-500">{{ $dok->file_name }}</p>
+                                            <p class="text-[10px] text-slate-400">{{ $dok->ukuranManusia() }} · {{ $dok->created_at?->translatedFormat('d M Y') }}</p>
+                                        </div>
+                                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white">
+                                            <i class="fa-solid fa-file-pdf text-[11px]"></i>
+                                        </span>
+                                    </div>
+                                    <a href="{{ route('portal.dokumen.unduh', $dok) }}"
+                                        class="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-[11px] font-black text-white transition hover:bg-emerald-800">
+                                        <i class="fa-solid fa-download"></i> Unduh
+                                    </a>
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                {{-- PELANGGARAN --}}
+                @if ($pelanggaran->isNotEmpty())
+                    <section class="rounded-3xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-4 flex items-center justify-between gap-3 border-b border-rose-100 pb-4">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-900">
+                                    <i class="fa-solid fa-shield-halved mr-1.5 text-rose-600"></i> Catatan Pelanggaran
+                                </h3>
+                                <p class="mt-0.5 text-[10px] text-slate-400">Informasi pembinaan dan pelanggaran aturan pesantren.</p>
+                            </div>
+                            <span class="rounded-full bg-rose-100 px-3 py-1 text-[10px] font-black text-rose-700">{{ $pelanggaran->sum('poin') }} poin</span>
+                        </div>
+                        <div class="space-y-2">
+                            @foreach ($pelanggaran as $pel)
+                                <div class="rounded-2xl border border-rose-100 bg-rose-50/60 p-3.5">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <p class="text-[11px] font-black text-slate-800">{{ $pel->jenis }}</p>
+                                        <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[9px] font-black text-rose-700">{{ $pel->poin }} poin</span>
+                                        <span class="text-[10px] text-slate-400">{{ $pel->tanggal?->translatedFormat('d M Y') }}</span>
+                                    </div>
+                                    @if ($pel->deskripsi)<p class="mt-1 text-[10px] leading-relaxed text-slate-600">{{ $pel->deskripsi }}</p>@endif
+                                    @if ($pel->tindakan)<p class="mt-1 text-[10px] font-bold text-emerald-700">Tindakan: {{ $pel->tindakan }}</p>@endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
             @endif
 
             {{-- RAPOR REKAP --}}
             @if ($rapor)
                 <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 space-y-4">
                     <div class="flex items-center justify-between gap-3">
-                        <h3 class="text-sm font-black text-slate-900">
-                            <i class="fa-solid fa-file-lines mr-1.5 text-emerald-600"></i> Rapor Akademik
-                        </h3>
+                        <div>
+                            <h3 class="text-sm font-black text-slate-900">
+                                <i class="fa-solid fa-square-poll-vertical mr-1.5 text-emerald-600"></i> Rekap Rapor Akademik
+                            </h3>
+                            <p class="mt-0.5 text-[10px] text-slate-400">Ringkasan otomatis dari nilai yang sudah terbit.</p>
+                        </div>
                         <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-emerald-700">
                             <i class="fa-solid fa-circle-check mr-1"></i> Terbit
                         </span>
@@ -359,7 +599,7 @@
                     </div>
                     @if ($rapor->catatan_wali_kelas)
                         <div class="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3">
-                            <p class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Catatan Wali Kelas</p>
+                            <p class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Catatan Admin Jenjang</p>
                             <p class="mt-1 text-xs leading-relaxed text-emerald-900 whitespace-pre-line">{{ $rapor->catatan_wali_kelas }}</p>
                         </div>
                     @endif
@@ -424,10 +664,44 @@
                             <i class="fa-solid fa-book-open mr-1.5 text-emerald-600"></i> Kurikulum
                         </h3>
                         <p class="mt-0.5 text-xs font-bold text-slate-700">{{ $kurikulum->nama }}</p>
-                        <p class="mt-0.5 text-[10px] text-slate-400">{{ $kurikulum->jenjang }} · {{ $filter['tahun'] }} · Semester {{ Akademik::labelSemester($filter['semester']) }}</p>
+                        <p class="mt-0.5 text-[10px] text-slate-400">{{ Jenjang::label($kurikulum->jenjang) }} · {{ $filter['tahun'] }} · Semester {{ Akademik::labelSemester($filter['semester']) }}</p>
                     </div>
                     @if ($kurikulum->deskripsi)
                         <p class="text-xs leading-relaxed text-slate-600 whitespace-pre-line">{{ $kurikulum->deskripsi }}</p>
+                    @endif
+                    @if ($kurikulum->punyaBerkas())
+                        <div class="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 space-y-3">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-black uppercase tracking-wider text-emerald-600">
+                                        <i class="fa-solid fa-file-pdf mr-1"></i> Dokumen Kurikulum (PDF)
+                                    </p>
+                                    <p class="mt-0.5 truncate text-xs font-black text-slate-800">{{ $kurikulum->berkas_nama ?: 'Dokumen Kurikulum.pdf' }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ $kurikulum->ukuranBerkasManusia() }}</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                    <a href="{{ route('portal.nilai.kurikulum.berkas', $kurikulum) }}" target="_blank" rel="noopener"
+                                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700">
+                                        <i class="fa-solid fa-up-right-from-square"></i> Buka
+                                    </a>
+                                    <a href="{{ route('portal.nilai.kurikulum.berkas.unduh', $kurikulum) }}"
+                                        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-[10px] font-black text-white transition hover:bg-emerald-800">
+                                        <i class="fa-solid fa-download"></i> Unduh PDF
+                                    </a>
+                                </div>
+                            </div>
+                            <details class="group">
+                                <summary class="cursor-pointer text-[10px] font-bold text-emerald-700 list-none">
+                                    <i class="fa-solid fa-eye mr-1"></i> Pratinjau dokumen
+                                </summary>
+                                <div class="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                                    <iframe src="{{ route('portal.nilai.kurikulum.berkas', $kurikulum) }}#toolbar=1&navpanes=0&view=FitH"
+                                        title="Dokumen Kurikulum {{ $kurikulum->nama }}"
+                                        loading="lazy"
+                                        class="h-[420px] w-full sm:h-[560px]"></iframe>
+                                </div>
+                            </details>
+                        </div>
                     @endif
                     @if ($kurikulum->item->isNotEmpty())
                         <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200">

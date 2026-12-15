@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PendaftaranController extends Controller
 {
@@ -298,7 +299,7 @@ class PendaftaranController extends Controller
 
         return view('dashboard.pendaftaran.edit', [
             'pendaftaran' => $pendaftaran,
-            'jenjangList' => PublicPendaftaranController::JENJANG,
+            'jenjangList' => PublicPendaftaranController::pilihanJenjang(),
         ]);
     }
 
@@ -307,6 +308,14 @@ class PendaftaranController extends Controller
     {
         $pendaftaran = PendaftaranOnline::findOrFail($id);
         $this->pastikanJenjang($pendaftaran);
+
+        $pilihanJenjang = PublicPendaftaranController::pilihanJenjang();
+        $jenjangLama = trim((string) $pendaftaran->jenjang_tujuan);
+
+        // Data lama tetap bisa disimpan walau jenjangnya sudah dihapus.
+        if ($jenjangLama !== '' && ! in_array($jenjangLama, $pilihanJenjang, true)) {
+            $pilihanJenjang[] = $jenjangLama;
+        }
 
         $validated = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:255'],
@@ -322,7 +331,7 @@ class PendaftaranController extends Controller
             'alamat_sekolah' => ['required', 'string', 'max:1000'],
             'tahun_lulus' => ['required', 'digits:4'],
             'nisn' => ['nullable', 'string', 'max:20'],
-            'jenjang_tujuan' => ['required', 'in:'.implode(',', PublicPendaftaranController::JENJANG)],
+            'jenjang_tujuan' => ['required', Rule::in($pilihanJenjang)],
         ], [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
             'tempat_tanggal_lahir.required' => 'Tempat tanggal lahir wajib diisi.',

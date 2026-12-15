@@ -7,10 +7,7 @@
     $labelCls = 'block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5';
     $inputCls = 'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-slate-800 dark:text-slate-100 px-4 py-3 text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition outline-none';
 
-    $jenjangList = [
-        'MTs', 'MA', 'Madrasah Diniyah Takmiliyah', 'PPS Wustha',
-        'Diniyah Formal Wustha', 'Diniyah Formal Ulya', "Ma'had 'Aly",
-    ];
+    $jenjangList = \App\Support\Jenjang::namaSemua();
 
     // Admin Jenjang hanya melihat jenjangnya sendiri di pilihan.
     if (\App\Support\Akses::dibatasiJenjang(auth()->user())) {

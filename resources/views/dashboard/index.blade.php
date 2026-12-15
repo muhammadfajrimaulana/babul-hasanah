@@ -9,7 +9,6 @@
         $user = auth()->user();
         $namaDepan = \Illuminate\Support\Str::before($user->name ?? 'Admin', ' ');
         $tanggal = now()->locale('id')->translatedFormat('l, d F Y');
-        $avatarUrl = $user->avatar ? asset('storage/' . $user->avatar) : asset('assets/img/logo/logo.png');
         $ada = function ($nama, $param = []) {
             return Route::has($nama) ? route($nama, $param) : null;
         };
@@ -443,6 +442,88 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 16px;
+        }
+
+        /* ===================== PENGUMUMAN (KOLOM KANAN) ===================== */
+        .db-peng-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .db-peng-item {
+            display: block;
+            padding: 12px 14px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            transition: all 0.2s ease;
+        }
+
+        .db-peng-item:hover {
+            border-color: var(--accent);
+            background: var(--tint);
+            transform: translateY(-1px);
+        }
+
+        .db-peng-top {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .db-peng-ico {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: var(--gold-soft);
+            color: var(--gold);
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .db-peng-title {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .db-peng-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 10px;
+            margin-top: 8px;
+            padding-left: 40px;
+            font-size: 10px;
+            color: var(--muted);
+        }
+
+        .db-peng-meta i {
+            font-size: 9px;
+            color: var(--accent);
+            margin-right: 4px;
+        }
+
+        .db-peng-target {
+            margin-left: auto;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--chip);
+            color: var(--ink);
+            font-size: 9px;
+            font-weight: 700;
+            max-width: 55%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         /* ===================== INFO HARIAN ===================== */
@@ -2491,6 +2572,158 @@
                 border-radius: 20px;
             }
         }
+
+        /* =========================================================
+           MOBILE POLISH FINAL — seluruh section dashboard.
+           Ditulis paling akhir agar menimpa aturan dasar di atas.
+           ========================================================= */
+        .db-page {
+            min-width: 0;
+        }
+
+        .db-stats,
+        .db-main,
+        .db-left,
+        .db-right,
+        .db-charts-grid,
+        .db-panel {
+            min-width: 0;
+        }
+
+        .db-greeting,
+        .db-title,
+        .db-sub,
+        .db-panel-title,
+        .db-panel-sub,
+        .db-stat-label,
+        .db-stat-desc,
+        .db-stat-num,
+        .db-info-title,
+        .db-event-title {
+            overflow-wrap: anywhere;
+        }
+
+        .db-greeting > div:first-child {
+            flex-wrap: wrap;
+        }
+
+        .db-greeting > div:first-child > span {
+            max-width: 100%;
+        }
+
+        .db-panel-left,
+        .db-panel-left > div {
+            min-width: 0;
+        }
+
+        .db-info-meta,
+        .db-event-meta {
+            flex-wrap: wrap;
+            row-gap: 4px;
+        }
+
+        .db-chart-caption {
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+
+            /* Judul panel dan tautan aksi tidak berdesakan. */
+            .db-panel-header {
+                row-gap: 10px;
+            }
+
+            .db-panel-left {
+                flex: 1 1 100%;
+            }
+
+            .db-panel-link {
+                align-self: flex-start;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 40px;
+                padding: 0 14px;
+                border: 1px solid var(--line);
+                border-radius: 999px;
+                background: var(--tint);
+            }
+
+            .db-cal-btn {
+                width: 36px;
+                height: 36px;
+            }
+
+            .db-cal-today-btn {
+                min-height: 34px;
+                padding: 0 12px;
+            }
+
+            .db-info-item,
+            .db-event-item {
+                border-radius: 12px;
+            }
+
+            .db-note-icon-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 640px) {
+
+            /* Cegah Safari iOS meng-zoom otomatis saat field difokus,
+               termasuk pencarian dan pilihan jenjang pada section bawah. */
+            .db-page input:not([type="checkbox"]):not([type="radio"]),
+            .db-page select,
+            .db-page textarea {
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .db-stat {
+                padding: 12px;
+            }
+
+            .db-stat-num {
+                font-size: 19px;
+            }
+
+            .db-stat-desc {
+                font-size: 9.5px;
+            }
+
+            .db-panel-header {
+                padding: 13px 14px;
+            }
+
+            .db-panel-body {
+                padding: 12px;
+            }
+
+            .db-chart-caption {
+                font-size: 11px;
+            }
+
+            .db-form-actions {
+                flex-direction: column;
+            }
+
+            .db-btn-primary,
+            .db-btn-ghost {
+                width: 100%;
+            }
+
+            .db-cal-add-hint {
+                display: none;
+            }
+
+            .db-cal-add {
+                justify-content: flex-end;
+            }
+        }
     </style>
 
     <div class="db-page">
@@ -2553,11 +2786,51 @@
                 </button>
                 <span class="db-date">{{ $tanggal }}</span>
                 <div class="db-avatar-wrap" @click="location.href='{{ route('admin.profil') }}'">
-                    <img src="{{ $avatarUrl }}" alt="Foto profil {{ $user->name }}"
-                        onerror="this.src='{{ asset('assets/img/logo/logo.png') }}'">
+                    @include('partials.avatar', [
+                        'user' => $user,
+                        'class' => 'h-full w-full text-sm',
+                        'ring' => '',
+                    ])
                 </div>
             </div>
         </div>
+
+        {{-- ===================== NOTIFIKASI BARU ===================== --}}
+        @php
+            $notifDashboard = \App\Support\NotifikasiAdmin::ringkasan(3);
+            $daftarNotifBaru = collect($notifDashboard['daftar'])->where('baru', true);
+        @endphp
+        @if ($daftarNotifBaru->isNotEmpty())
+            <div
+                class="mb-5 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10 sm:flex-row sm:items-start">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white">
+                    <i class="fa-solid fa-bell"></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-black text-emerald-900 dark:text-emerald-200">
+                        {{ $notifDashboard['belumDibaca'] }} notifikasi baru dari berbagai modul
+                    </p>
+                    <div class="mt-1.5 space-y-1">
+                        @foreach ($daftarNotifBaru as $item)
+                            <a href="{{ $item['url'] }}"
+                                class="flex items-center gap-2 text-[11px] font-semibold text-emerald-800 hover:underline dark:text-emerald-300">
+                                <i class="fa-solid {{ $item['ikon'] }} w-3 text-center text-[9px]"></i>
+                                <span class="truncate">{{ $item['judul'] }}</span>
+                                <span class="shrink-0 text-emerald-600/70 dark:text-emerald-400/70">&middot;
+                                    {{ $item['label'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+                <form method="POST" action="{{ route('admin.notifikasi.dibaca') }}" class="shrink-0">
+                    @csrf
+                    <button type="submit"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] font-black text-emerald-700 shadow-sm transition hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/70">
+                        <i class="fa-solid fa-check-double text-[10px]"></i> Tandai dibaca
+                    </button>
+                </form>
+            </div>
+        @endif
 
         {{-- ===================== STAT CARDS ===================== --}}
         <div class="db-stats">
@@ -2708,7 +2981,7 @@
                                     class="fa-solid fa-layer-group"></i></span>
                             <div>
                                 <h3 class="db-panel-title">Data per Jenjang</h3>
-                                <p class="db-panel-sub">Ringkasan santri, pendaftar, dan alumni pada 7 jenjang pendidikan.
+                                <p class="db-panel-sub">Ringkasan santri, pendaftar, dan alumni pada {{ count($jenjangStats) }} jenjang pendidikan.
                                 </p>
                             </div>
                         </div>
@@ -2808,6 +3081,59 @@
             {{-- KANAN: KALENDER ===================== --}}
             <div class="db-right" x-data="kalenderApp()" @keydown.escape.window="tutupModal()"
                 x-effect="document.body.style.overflow = modalOpen ? 'hidden' : ''">
+
+                {{-- Pengumuman Terbaru (di atas kalender) --}}
+                <div class="db-panel">
+                    <div class="db-panel-header">
+                        <div class="db-panel-left">
+                            <span class="db-panel-ico" style="background: #b7791f"><i
+                                    class="fa-solid fa-bullhorn"></i></span>
+                            <div>
+                                <h3 class="db-panel-title">Pengumuman</h3>
+                                <p class="db-panel-sub">
+                                    @if ($totalPengumuman > 0)
+                                        {{ number_format($totalPengumuman, 0, ',', '.') }} pengumuman tercatat
+                                    @else
+                                        Belum ada pengumuman
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+                        <a href="{{ $ada('admin.pengumuman.index') }}" class="db-panel-link">Kelola <i
+                                class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <div class="db-panel-body" style="padding: 16px 18px;">
+                        @if ($pengumumanTerbaru->isNotEmpty())
+                            <div class="db-peng-list">
+                                @foreach ($pengumumanTerbaru as $p)
+                                    <a href="{{ $ada('admin.pengumuman.index') }}" class="db-peng-item">
+                                        <div class="db-peng-top">
+                                            <span class="db-peng-ico"><i class="fa-solid fa-bullhorn"></i></span>
+                                            <span class="db-peng-title">{{ $p->judul }}</span>
+                                        </div>
+                                        <div class="db-peng-meta">
+                                            <span><i
+                                                    class="fa-regular fa-calendar"></i>{{ $p->tanggal?->locale('id')->translatedFormat('d M Y') ?? '-' }}</span>
+                                            <span class="db-peng-target"
+                                                title="{{ $p->labelTarget() }}">{{ $p->labelTarget() }}</span>
+                                        </div>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="db-empty" style="padding: 28px 12px;">
+                                <i class="fa-regular fa-bullhorn"></i>
+                                <div>Belum ada pengumuman yang dipublikasikan.</div>
+                                @if ($user->bisa('pengumuman.ubah'))
+                                    <div class="mt-3"><a href="{{ $ada('admin.pengumuman.index') }}"
+                                            class="db-panel-link">Tulis Pengumuman <i
+                                                class="fa-solid fa-plus"></i></a></div>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
                 <div class="db-cal-panel" id="db-kalender">
                     <div class="db-cal-header">
                         <div class="db-cal-top">

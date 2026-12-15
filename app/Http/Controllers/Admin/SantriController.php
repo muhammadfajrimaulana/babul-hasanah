@@ -26,6 +26,7 @@ class SantriController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
+        $kelulusanSiap = Kelulusan::siap();
         $tautanSiap = Kelulusan::siapTautan();
         $batasiJenjang = Akses::dibatasiJenjang($user);
 
@@ -39,6 +40,15 @@ class SantriController extends Controller
         $cari = mb_substr(trim((string) $request->input('q', '')), 0, 100);
 
         $query = Santri::with($tautanSiap ? ['user', 'pendaftaranOnline', 'alumni'] : ['user', 'pendaftaranOnline'])->latest();
+
+        // Santri yang sudah lulus dipindahkan ke menu Data Alumni dan tidak
+        // lagi ditampilkan di daftar Data Santri.
+        if ($kelulusanSiap) {
+            $query->where(function ($w) {
+                $w->whereNull('status_kelulusan')
+                    ->orWhere('status_kelulusan', '!=', Santri::STATUS_LULUS);
+            });
+        }
 
         if ($batasiJenjang) {
             $query->whereIn('jenjang_pendidikan', Akses::nilaiJenjangDb($user, Santri::class, 'jenjang_pendidikan') ?: ['__tidak_ada__']);
@@ -88,7 +98,7 @@ class SantriController extends Controller
 
         return view('dashboard.santri.index', [
             'santris' => $santris,
-            'kelulusanSiap' => Kelulusan::siap(),
+            'kelulusanSiap' => $kelulusanSiap,
             'tautanSiap' => $tautanSiap,
             'filterJenjang' => $filterJenjang,
             'cari' => $cari,

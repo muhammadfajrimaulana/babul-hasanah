@@ -27,12 +27,13 @@ class SantriPolicy
 
     public function create(User $user): bool
     {
-        return Akses::bisa($user, 'santri.ubah');
+        return Akses::bisa($user, 'santri.ubah')
+            || Akses::bisa($user, 'santri.tambah');
     }
 
     public function update(User $user, Santri $santri): bool
     {
-        return $this->create($user) && $this->view($user, $santri);
+        return Akses::bisa($user, 'santri.ubah') && $this->view($user, $santri);
     }
 
     public function delete(User $user, Santri $santri): bool
