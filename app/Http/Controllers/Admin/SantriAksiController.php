@@ -99,7 +99,28 @@ class SantriAksiController extends Controller
             return back()->with('error', 'Santri sudah berada di jenjang tersebut.');
         }
 
-        DB::transaction(function () use ($santri, $tujuan, $data, $slug) {
+        $tahunTujuan = Jenjang::tahunAjaran($slug, $this->tahunAjaran());
+        $kelasNama = trim((string) $data['kelas']);
+        $kelasTujuan = Kelas::query()
+            ->where('jenjang', $slug)
+            ->where('nama', $kelasNama)
+            ->where('tahun_ajaran', $tahunTujuan)
+            ->first();
+
+        if ($kelasTujuan) {
+            $kapasitas = Jenjang::kapasitasKelas($slug);
+            $terisi = $this->jumlahSantriKelas($kelasTujuan->id, (int) $santri->id);
+
+            if ($terisi >= $kapasitas) {
+                return back()->withInput()->with(
+                    'error',
+                    'Kelas tujuan '.$kelasNama.' sudah penuh ('.$terisi.'/'.$kapasitas
+                    .' santri). Pilih kelas lain atau naikkan kapasitas jenjang di Pengaturan Akademik.'
+                );
+            }
+        }
+
+        DB::transaction(function () use ($santri, $tujuan, $data, $slug, $tahunTujuan) {
             $lama = [
                 'jenjang' => $santri->jenjang_pendidikan,
                 'kelas' => $santri->kelas,
@@ -110,7 +131,7 @@ class SantriAksiController extends Controller
                 [
                     'jenjang' => $slug,
                     'nama' => $data['kelas'],
-                    'tahun_ajaran' => $this->tahunAjaran(),
+                    'tahun_ajaran' => $tahunTujuan,
                 ],
                 ['aktif' => true]
             );
@@ -127,7 +148,7 @@ class SantriAksiController extends Controller
                 'jenjang' => $tujuan,
                 'kelas' => $data['kelas'],
                 'kamar' => $santri->kamar,
-                'tahun_ajaran' => $this->tahunAjaran(),
+                'tahun_ajaran' => $tahunTujuan,
                 'semester' => '1',
                 'status' => 'pindah',
                 'keterangan' => $data['alasan'].' (dari '.$lama['jenjang'].' '.$lama['kelas'].')',
@@ -251,7 +272,7 @@ class SantriAksiController extends Controller
             'santris' => $santris,
             'daftarKelas' => $daftarKelas,
             'jenjang' => $jenjang,
-            'tahunAjaran' => $this->tahunAjaran(),
+            'tahunAjaran' => Jenjang::tahunAjaran($jenjang, $this->tahunAjaran()),
             'bisaPilihJenjang' => ! Akses::dibatasiJenjang($user),
         ]);
     }
@@ -272,8 +293,9 @@ class SantriAksiController extends Controller
         ]);
 
         $diproses = 0;
+        $dilewati = 0;
 
-        DB::transaction(function () use ($data, &$diproses) {
+        DB::transaction(function () use ($data, &$diproses, &$dilewati) {
             foreach ($data['santri_id'] as $id) {
                 $santri = Santri::find($id);
 
@@ -289,15 +311,33 @@ class SantriAksiController extends Controller
 
                 $kelasLama = (string) $santri->kelas;
                 $kelasBaru = $status === 'naik' ? $this->naikkanKelas($kelasLama) : $kelasLama;
+                $slugJenjang = Jenjang::normalisasi($santri->jenjang_pendidikan)
+                    ?: $santri->jenjang_pendidikan;
 
-                $kelas = Kelas::firstOrCreate(
-                    [
-                        'jenjang' => Jenjang::normalisasi($santri->jenjang_pendidikan) ?: $santri->jenjang_pendidikan,
+                $kelas = Kelas::query()
+                    ->where('jenjang', $slugJenjang)
+                    ->where('nama', $kelasBaru)
+                    ->where('tahun_ajaran', $data['tahun_ajaran'])
+                    ->first();
+
+                $kapasitas = Jenjang::kapasitasKelas($slugJenjang);
+
+                if ($kelas) {
+                    $terisi = $this->jumlahSantriKelas($kelas->id, (int) $santri->id);
+
+                    if ($terisi >= $kapasitas) {
+                        $dilewati++;
+
+                        continue;
+                    }
+                } else {
+                    $kelas = Kelas::create([
+                        'jenjang' => $slugJenjang,
                         'nama' => $kelasBaru,
                         'tahun_ajaran' => $data['tahun_ajaran'],
-                    ],
-                    ['aktif' => true]
-                );
+                        'aktif' => true,
+                    ]);
+                }
 
                 $santri->update(['kelas' => $kelasBaru, 'kelas_id' => $kelas->id]);
 
@@ -328,8 +368,14 @@ class SantriAksiController extends Controller
             }
         });
 
+        $pesan = $diproses.' data santri berhasil diproses. Nilai lama tetap terkunci di riwayat.';
+
+        if ($dilewati > 0) {
+            $pesan .= ' '.$dilewati.' santri dilewati karena kapasitas kelas tujuan penuh.';
+        }
+
         return redirect()->route('admin.santri.index')
-            ->with('success', $diproses.' data santri berhasil diproses. Nilai lama tetap terkunci di riwayat.');
+            ->with($diproses > 0 ? 'success' : 'error', $pesan);
     }
 
     /** Rollback kenaikan kelas (khusus Superadmin, wajib alasan). */
@@ -384,6 +430,23 @@ class SantriAksiController extends Controller
             403,
             'Data santri ini berada di luar jenjang yang Anda tangani.'
         );
+    }
+
+    /** Jumlah santri aktif pada satu kelas, opsional tanpa mengecualikan santri tertentu. */
+    private function jumlahSantriKelas(int $kelasId, ?int $kecualiSantriId = null): int
+    {
+        $query = Santri::query()
+            ->where('kelas_id', $kelasId)
+            ->where(function ($q) {
+                $q->whereNull('status_kelulusan')
+                    ->orWhere('status_kelulusan', Santri::STATUS_AKTIF);
+            });
+
+        if ($kecualiSantriId) {
+            $query->whereKeyNot($kecualiSantriId);
+        }
+
+        return (int) $query->count();
     }
 
     private function naikkanKelas(string $kelas): string

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Kelas;
+use App\Models\PendaftaranOnline;
 use App\Models\Santri;
 use App\Models\User;
 use App\Support\Akses;
@@ -173,7 +175,12 @@ class SantriFormController extends Controller
 
     public function edit($id)
     {
-        $santri = Santri::findOrFail($id);
+        $santri = Santri::with([
+            'user',
+            'pendaftaranOnline',
+            'waliUsers',
+            'kelasModel.waliKelas',
+        ])->findOrFail($id);
 
         Gate::authorize('update', $santri);
         abort_unless(
@@ -182,12 +189,58 @@ class SantriFormController extends Controller
             'Data santri ini berada di luar jenjang yang Anda tangani.'
         );
 
-        return view('dashboard.santri.edit', compact('santri'));
+        $user = auth()->user();
+        $pendaftaranOnline = $this->pendaftaranSantri($santri);
+        $profil = $this->profilEfektif($santri, $pendaftaranOnline);
+
+        $semuaJenjang = Jenjang::semua();
+        if (Akses::dibatasiJenjang($user)) {
+            $slugAdmin = Akses::jenjangSlug($user);
+            $semuaJenjang = array_values(array_filter(
+                $semuaJenjang,
+                fn (array $j) => $j['slug'] === $slugAdmin
+            ));
+        }
+
+        $daftarKelas = [];
+        if (Kelas::siap()) {
+            try {
+                $query = Kelas::query()
+                    ->orderBy('jenjang')
+                    ->orderBy('nama')
+                    ->orderBy('tahun_ajaran');
+
+                if (Akses::dibatasiJenjang($user)) {
+                    $query->where('jenjang', Akses::jenjangSlug($user) ?: '__tidak_ada__');
+                }
+
+                $daftarKelas = $query->get()->map(fn (Kelas $k) => [
+                    'id' => $k->id,
+                    'nama' => (string) $k->nama,
+                    'jenjang' => Jenjang::normalisasi($k->jenjang) ?: (string) $k->jenjang,
+                    'tahun_ajaran' => (string) ($k->tahun_ajaran ?? ''),
+                    'aktif' => (bool) $k->aktif,
+                ])->all();
+            } catch (\Throwable $e) {
+                $daftarKelas = [];
+            }
+        }
+
+        $jenjangAktif = Jenjang::normalisasi($santri->jenjang_pendidikan) ?: '';
+
+        return view('dashboard.santri.edit', compact(
+            'santri',
+            'pendaftaranOnline',
+            'profil',
+            'semuaJenjang',
+            'daftarKelas',
+            'jenjangAktif'
+        ));
     }
 
     public function update(Request $request, $id)
     {
-        $santri = Santri::findOrFail($id);
+        $santri = Santri::with(['user', 'alumni'])->findOrFail($id);
 
         Gate::authorize('update', $santri);
         abort_unless(
@@ -200,12 +253,29 @@ class SantriFormController extends Controller
             'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:santri,nomor_induk,'.$santri->id],
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'jenis_kelamin' => ['nullable', Rule::in(array_keys(Santri::JENIS_KELAMIN))],
+            'tempat_tanggal_lahir' => ['nullable', 'string', 'max:255'],
+            'no_hp' => ['nullable', 'string', 'max:30'],
             'jenjang_pendidikan' => ['required', 'string', 'max:150'],
+            'kelas_id' => ['nullable', 'integer'],
             'kelas' => ['nullable', 'string', 'max:50'],
             'nama_wali' => ['nullable', 'string', 'max:255'],
+            'hubungan_wali' => ['nullable', Rule::in(['ayah', 'ibu', 'wali'])],
+            'no_hp_wali' => ['nullable', 'string', 'max:30'],
+            'pekerjaan_wali' => ['nullable', 'string', 'max:150'],
             'email_santri' => ['nullable', 'email', 'max:255'],
-            'alamat' => ['nullable', 'string'],
+            'alamat' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'hubungan_wali.in' => 'Hubungan wali harus Ayah, Ibu, atau Wali.',
         ]);
+
+        // Jenjang disimpan sebagai nama resmi (konsisten dengan impor & PPDB).
+        $slugJenjang = Jenjang::normalisasi($data['jenjang_pendidikan'] ?? null);
+        if (! $slugJenjang) {
+            return back()->withInput()->withErrors([
+                'jenjang_pendidikan' => 'Jenjang yang dipilih tidak dikenali.',
+            ]);
+        }
+        $data['jenjang_pendidikan'] = Jenjang::label($slugJenjang);
 
         if (! empty($data['email_santri'])) {
             if (! Santri::siapEmailSantri()) {
@@ -242,6 +312,78 @@ class SantriFormController extends Controller
             'Jenjang yang dipilih berada di luar wewenang Anda.'
         );
 
+        // Kolom profil baru: tolak dengan pesan jelas bila migrasi belum jalan.
+        foreach (Santri::KOLOM_PROFIL as $kolom) {
+            if (! Santri::siapKolom($kolom)) {
+                if (filled($data[$kolom] ?? null)) {
+                    return back()->withInput()->withErrors([
+                        $kolom => 'Kolom data santri belum tersedia. Jalankan php artisan migrate terlebih dahulu.',
+                    ]);
+                }
+
+                unset($data[$kolom]);
+            }
+        }
+
+        // Sinkronkan kelas dengan master kelas (bila tabel kelas tersedia).
+        $namaKelas = trim((string) ($data['kelas'] ?? ''));
+        $kelasId = null;
+
+        if (Kelas::siap()) {
+            $master = null;
+
+            if (! empty($data['kelas_id'])) {
+                $master = Kelas::find($data['kelas_id']);
+                $slugMaster = $master ? (Jenjang::normalisasi($master->jenjang) ?: (string) $master->jenjang) : null;
+
+                if (! $master || $slugMaster !== $slugJenjang) {
+                    return back()->withInput()->withErrors([
+                        'kelas_id' => 'Kelas yang dipilih tidak sesuai dengan jenjang santri.',
+                    ]);
+                }
+            } elseif ($namaKelas !== '') {
+                $master = Kelas::query()
+                    ->where('nama', $namaKelas)
+                    ->orderByDesc('aktif')
+                    ->get()
+                    ->first(fn (Kelas $k) => (Jenjang::normalisasi($k->jenjang) ?: (string) $k->jenjang) === $slugJenjang);
+            }
+
+            if ($master) {
+                $kelasLamaId = (int) ($santri->kelas_id ?? 0);
+
+                if ($kelasLamaId !== (int) $master->id) {
+                    $kapasitas = Jenjang::kapasitasKelas($master->jenjang ?: $slugJenjang);
+                    $terisi = Santri::query()
+                        ->where('kelas_id', $master->id)
+                        ->whereKeyNot($santri->id)
+                        ->where(function ($q) {
+                            $q->whereNull('status_kelulusan')
+                                ->orWhere('status_kelulusan', Santri::STATUS_AKTIF);
+                        })
+                        ->count();
+
+                    if ($terisi >= $kapasitas) {
+                        return back()->withInput()->withErrors([
+                            'kelas_id' => 'Kelas '.$master->nama.' sudah penuh ('.$terisi.'/'.$kapasitas
+                                .' santri). Pilih kelas lain atau naikkan kapasitas jenjang di Pengaturan Akademik.',
+                        ]);
+                    }
+                }
+
+                $kelasId = $master->id;
+                $namaKelas = (string) $master->nama;
+            }
+        }
+
+        $data['kelas'] = $namaKelas !== '' ? $namaKelas : null;
+
+        if (Santri::siapKolom('kelas_id')) {
+            $data['kelas_id'] = $kelasId;
+        } else {
+            unset($data['kelas_id']);
+        }
+
         if (! Santri::siapEmailSantri()) {
             unset($data['email_santri']);
         }
@@ -252,10 +394,88 @@ class SantriFormController extends Controller
             $data['jenis_kelamin'] = Santri::normalisasiJenisKelamin($data['jenis_kelamin'] ?? null);
         }
 
+        if (isset($data['hubungan_wali']) && $data['hubungan_wali'] !== null) {
+            $data['hubungan_wali'] = strtolower((string) $data['hubungan_wali']);
+        }
+
         $santri->update($data);
 
         return redirect()
             ->route('admin.santri.detail', $santri->id)
             ->with('success', 'Data santri berhasil diperbarui.');
+    }
+
+    /** Arsip PPDB santri: relasi utama, fallback lewat email akun wali. */
+    private function pendaftaranSantri(Santri $santri): ?PendaftaranOnline
+    {
+        if ($santri->pendaftaranOnline) {
+            return $santri->pendaftaranOnline;
+        }
+
+        $email = $santri->user?->email;
+
+        return $email
+            ? PendaftaranOnline::where('email', $email)->latest()->first()
+            : null;
+    }
+
+    /**
+     * Nilai efektif untuk form edit. Kolom santri menjadi sumber utama;
+     * arsip PPDB dipakai sebagai fallback bila kolom santri masih kosong.
+     *
+     * @return array<string, string>
+     */
+    private function profilEfektif(Santri $santri, ?PendaftaranOnline $p): array
+    {
+        $namaWali = trim((string) (($santri->nama_wali ?: null)
+            ?: ($p->nama_ortu_wali ?? null)
+            ?: ($santri->user?->name ?? '')));
+
+        $hubungan = strtolower(trim((string) ($santri->hubungan_wali ?? '')));
+        if (! in_array($hubungan, ['ayah', 'ibu', 'wali'], true)) {
+            $hubungan = '';
+
+            if ($santri->relationLoaded('waliUsers')) {
+                $waliUtama = $santri->waliUsers
+                    ->sortByDesc(fn ($u) => (int) ($u->pivot->utama ?? 0))
+                    ->first();
+
+                if ($waliUtama && filled($waliUtama->pivot->hubungan ?? null)) {
+                    $kandidat = strtolower(trim((string) $waliUtama->pivot->hubungan));
+                    if (in_array($kandidat, ['ayah', 'ibu', 'wali'], true)) {
+                        $hubungan = $kandidat;
+                    }
+                }
+            }
+
+            if ($hubungan === '' && $p && $namaWali !== '') {
+                $namaKecil = mb_strtolower($namaWali);
+                if ($namaKecil === mb_strtolower(trim((string) ($p->nama_ayah ?? '')))) {
+                    $hubungan = 'ayah';
+                } elseif ($namaKecil === mb_strtolower(trim((string) ($p->nama_ibu ?? '')))) {
+                    $hubungan = 'ibu';
+                }
+            }
+
+            $hubungan = $hubungan ?: 'wali';
+        }
+
+        $ambil = function (string $kolom, mixed $fallback) use ($santri): string {
+            $nilaiSantri = trim((string) ($santri->{$kolom} ?? ''));
+
+            return $nilaiSantri !== '' ? $nilaiSantri : trim((string) ($fallback ?? ''));
+        };
+
+        return [
+            'nama_lengkap' => (string) ($santri->nama_lengkap ?? ''),
+            'nama_wali' => $namaWali,
+            'hubungan_wali' => $hubungan,
+            'tempat_tanggal_lahir' => $ambil('tempat_tanggal_lahir', $p->tempat_tanggal_lahir ?? ''),
+            'no_hp' => $ambil('no_hp', $p->no_hp_aktif ?? ''),
+            'no_hp_wali' => $ambil('no_hp_wali', ($p->no_hp_ortu ?? null) ?: ($santri->user?->phone ?? '')),
+            'pekerjaan_wali' => $ambil('pekerjaan_wali', $p->pekerjaan_ortu ?? ''),
+            'alamat' => trim((string) (($santri->alamat ?: null) ?: ($p->alamat_domisili ?? ''))),
+            'email_santri' => (string) ($santri->email_santri ?? ''),
+        ];
     }
 }

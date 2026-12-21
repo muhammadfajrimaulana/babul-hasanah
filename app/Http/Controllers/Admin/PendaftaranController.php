@@ -17,9 +17,11 @@ use App\Support\Kelulusan;
 use App\Support\KodeUnik;
 use App\Support\RekapJenjang;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -67,16 +69,25 @@ class PendaftaranController extends Controller
             }
         }
 
-        $query->when($jenjangFilterDb, fn ($q) => $q->whereIn('jenjang_tujuan', $jenjangFilterDb));
+        $query->when($jenjangFilterDb, function ($q) use ($jenjangFilterDb, $filterJenjang) {
+            $nilaiSantri = $filterJenjang !== ''
+                ? RekapJenjang::nilaiDb(Santri::class, 'jenjang_pendidikan', $filterJenjang)
+                : [];
+
+            $q->where(function ($w) use ($jenjangFilterDb, $nilaiSantri) {
+                $w->whereIn('jenjang_tujuan', $jenjangFilterDb);
+
+                if ($nilaiSantri !== []) {
+                    $w->orWhereHas('santri', fn ($s) => $s->whereIn('jenjang_pendidikan', $nilaiSantri));
+                }
+            });
+        });
 
         $pendaftar = $query->get();
 
         // Tandai arsip: pendaftar yang sudah menjadi santri/alumni tetap
         // ditampilkan dan tidak boleh dihapus agar riwayat PPDB utuh.
-        $santriArsip = Santri::query()
-            ->whereIn('pendaftaran_online_id', $pendaftar->pluck('id'))
-            ->get()
-            ->keyBy('pendaftaran_online_id');
+        $santriArsip = $this->petaSantriTertaut($pendaftar);
 
         $alumniArsip = collect();
         if (Kelulusan::siapTautan() && $santriArsip->isNotEmpty()) {
@@ -87,10 +98,12 @@ class PendaftaranController extends Controller
         }
 
         foreach ($pendaftar as $item) {
-            $item->santri_tertaut = $santriArsip->get($item->id);
-            $item->alumni_tertaut = $item->santri_tertaut
-                ? $alumniArsip->get($item->santri_tertaut->id)
+            $santriTertaut = $santriArsip->get($item->id);
+            $item->santri_tertaut = $santriTertaut;
+            $item->alumni_tertaut = $santriTertaut
+                ? $alumniArsip->get($santriTertaut->id)
                 : null;
+            $item->profil = $this->profilEfektifPendaftar($item, $santriTertaut);
         }
 
         return view('dashboard.pendaftaran.index', compact(
@@ -179,44 +192,25 @@ class PendaftaranController extends Controller
 
             $nomorInduk = KodeUnik::nomorInduk();
 
-            $alamat = $pendaftaran->alamat_domisili ?: collect([
-                $pendaftaran->alamat_jalan,
-                $pendaftaran->alamat_rt_rw,
-                $pendaftaran->alamat_desa_kelurahan,
-                $pendaftaran->alamat_kecamatan,
-                $pendaftaran->alamat_kabupaten_kota,
-                $pendaftaran->alamat_provinsi,
-            ])->filter()->implode(', ');
+            // Salin seluruh profil PPDB (TTL, HP, data wali, email santri,
+            // jenis kelamin) agar Data Santri langsung sesuai dengan pendaftaran.
+            $profil = $this->saringKolomSantri($this->profilSantriDariPendaftaran($pendaftaran));
+            $hubunganWali = $profil['hubungan_wali'] ?? $this->hubunganWaliDariPendaftaran($pendaftaran);
 
-            $dataSantri = [
+            $dataSantri = array_merge($profil, [
                 'user_id' => $user->id,
                 'pendaftaran_online_id' => $pendaftaran->id,
                 'nomor_induk' => $nomorInduk,
-                'nama_lengkap' => $pendaftaran->nama_lengkap,
-                'jenjang_pendidikan' => Jenjang::label($pendaftaran->jenjang_tujuan),
                 'kelas' => '1',
                 'kamar' => null,
                 'status_kelulusan' => Santri::STATUS_AKTIF,
-                'alamat' => $alamat ?: 'Asal sekolah: '.$pendaftaran->asal_sekolah,
-                'nama_wali' => $namaWali,
-            ];
-
-            // Email santri dibawa ke data santri untuk dipakai akun alumni.
-            if (Santri::siapEmailSantri()) {
-                $dataSantri['email_santri'] = $pendaftaran->email_santri ?: null;
-            }
-
-            // Jenis kelamin dari PPDB ikut disalin agar komposisi putra/putri
-            // pada dashboard langsung terisi tanpa input ulang.
-            if (Santri::siapJenisKelamin()) {
-                $dataSantri['jenis_kelamin'] = Santri::normalisasiJenisKelamin($pendaftaran->jenis_kelamin);
-            }
+            ]);
 
             $santri = Santri::create($dataSantri);
 
             // Dukung ayah & ibu dengan akun berbeda lewat pivot.
             $user->anak()->syncWithoutDetaching([
-                $santri->id => ['hubungan' => 'wali', 'utama' => true],
+                $santri->id => ['hubungan' => $hubunganWali, 'utama' => true],
             ]);
 
             RiwayatKelas::create([
@@ -291,15 +285,19 @@ class PendaftaranController extends Controller
         ]);
     }
 
-    /** Form edit data pendaftar (12 field PPDB). */
+    /** Form edit data pendaftar sekaligus penyelarasan dengan Data Santri. */
     public function edit($id)
     {
         $pendaftaran = PendaftaranOnline::findOrFail($id);
         $this->pastikanJenjang($pendaftaran);
 
+        $santriTertaut = $this->santriTertaut($pendaftaran);
+
         return view('dashboard.pendaftaran.edit', [
             'pendaftaran' => $pendaftaran,
             'jenjangList' => PublicPendaftaranController::pilihanJenjang(),
+            'santriTertaut' => $santriTertaut,
+            'profil' => $this->profilEfektifPendaftar($pendaftaran, $santriTertaut),
         ]);
     }
 
@@ -319,6 +317,7 @@ class PendaftaranController extends Controller
 
         $validated = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:255'],
+            'jenis_kelamin' => ['nullable', Rule::in(array_keys(Santri::JENIS_KELAMIN))],
             'tempat_tanggal_lahir' => ['required', 'string', 'max:255'],
             'no_hp_aktif' => ['required', 'string', 'max:30'],
             'alamat_domisili' => ['required', 'string', 'max:1000'],
@@ -327,6 +326,7 @@ class PendaftaranController extends Controller
             'email_santri' => ['required', 'email', 'max:255', 'different:email'],
             'nama_ortu_wali' => ['required', 'string', 'max:255'],
             'no_hp_ortu' => ['required', 'string', 'max:30'],
+            'pekerjaan_ortu' => ['nullable', 'string', 'max:150'],
             'asal_sekolah' => ['required', 'string', 'max:255'],
             'alamat_sekolah' => ['required', 'string', 'max:1000'],
             'tahun_lulus' => ['required', 'digits:4'],
@@ -334,6 +334,7 @@ class PendaftaranController extends Controller
             'jenjang_tujuan' => ['required', Rule::in($pilihanJenjang)],
         ], [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
+            'jenis_kelamin.in' => 'Jenis kelamin tidak valid.',
             'tempat_tanggal_lahir.required' => 'Tempat tanggal lahir wajib diisi.',
             'no_hp_aktif.required' => 'Nomor handphone aktif wajib diisi.',
             'alamat_domisili.required' => 'Alamat tinggal (domisili) wajib diisi.',
@@ -360,7 +361,7 @@ class PendaftaranController extends Controller
         }
 
         // Santri hasil verifikasi & akun wali yang tertaut (jika sudah diterima).
-        $santri = Santri::where('pendaftaran_online_id', $pendaftaran->id)->first();
+        $santri = $this->santriTertaut($pendaftaran);
         $userTertaut = $santri?->user ?: User::where('email', $pendaftaran->email)->first();
 
         // Email tidak boleh dipakai akun lain (selain akun wali yang tertaut).
@@ -381,8 +382,12 @@ class PendaftaranController extends Controller
         ]);
 
         if ($pemilikEmailSantri && ! in_array($pemilikEmailSantri->id, $pemilikDiperbolehkan, true)) {
+            $rolePemilik = filled($pemilikEmailSantri->role ?? null)
+                ? " (akun {$pemilikEmailSantri->role})"
+                : '';
+
             return back()->withInput()->withErrors([
-                'email_santri' => "Email santri {$emailSantri} sudah dipakai akun lain.",
+                'email_santri' => "Email santri {$emailSantri} sudah dipakai akun lain{$rolePemilik}. Gunakan email berbeda, atau pastikan akun alumni sudah tertaut ke santri ini.",
             ]);
         }
 
@@ -398,7 +403,7 @@ class PendaftaranController extends Controller
         $namaWali = $validated['nama_ortu_wali'] ?: $validated['nama_lengkap'];
 
         DB::transaction(function () use ($validated, $pendaftaran, $santri, $userTertaut, $namaWali, $emailSantri) {
-            $pendaftaran->update([
+            $dataPendaftaran = [
                 'nama_lengkap' => $validated['nama_lengkap'],
                 'tempat_tanggal_lahir' => $validated['tempat_tanggal_lahir'],
                 'no_hp_aktif' => $validated['no_hp_aktif'],
@@ -412,7 +417,23 @@ class PendaftaranController extends Controller
                 'tahun_lulus' => $validated['tahun_lulus'],
                 'nisn' => $validated['nisn'] ?? null,
                 'jenjang_tujuan' => $validated['jenjang_tujuan'],
-            ]);
+            ];
+
+            if (Schema::hasColumn('pendaftaran_online', 'jenis_kelamin')) {
+                $jkArsip = $this->nilaiJenisKelaminArsip(
+                    Santri::normalisasiJenisKelamin($validated['jenis_kelamin'] ?? null)
+                );
+
+                if ($jkArsip !== false) {
+                    $dataPendaftaran['jenis_kelamin'] = $jkArsip;
+                }
+            }
+
+            if (Schema::hasColumn('pendaftaran_online', 'pekerjaan_ortu')) {
+                $dataPendaftaran['pekerjaan_ortu'] = $validated['pekerjaan_ortu'] ?? null;
+            }
+
+            $pendaftaran->update($dataPendaftaran);
 
             // Sinkronkan akun portal wali agar login tetap memakai data terbaru.
             if ($userTertaut) {
@@ -423,26 +444,44 @@ class PendaftaranController extends Controller
                 ]);
             }
 
-            // Sinkronkan data santri yang sudah diverifikasi.
+            // Sinkronkan seluruh profil ke data santri yang sudah diverifikasi
+            // agar halaman Data Santri, detail, dan PPDB menampilkan data sama.
             if ($santri) {
-                $dataSantri = [
-                    'nama_lengkap' => $validated['nama_lengkap'],
-                    'jenjang_pendidikan' => $validated['jenjang_tujuan'],
-                    'nama_wali' => $namaWali,
-                    'alamat' => $validated['alamat_domisili'],
-                ];
+                $profil = $this->profilSantriDariPendaftaran($pendaftaran);
 
-                if (Santri::siapEmailSantri()) {
-                    $dataSantri['email_santri'] = $emailSantri;
+                // Ambil langsung dari input tervalidasi agar tetap tersinkron
+                // walau kolom tambahan pada arsip PPDB belum termigrasi.
+                $profil['jenis_kelamin'] = Santri::normalisasiJenisKelamin($validated['jenis_kelamin'] ?? null);
+                $profil['pekerjaan_wali'] = $validated['pekerjaan_ortu'] ?? null;
+
+                // PPDB tidak menyimpan hubungan wali secara eksplisit; bila nama
+                // wali tidak cocok dengan nama ayah/ibu, pertahankan hubungan
+                // yang sudah diatur admin di Data Santri.
+                $hubunganLama = strtolower(trim((string) ($santri->hubungan_wali ?? '')));
+                if (($profil['hubungan_wali'] ?? 'wali') === 'wali'
+                    && in_array($hubunganLama, ['ayah', 'ibu', 'wali'], true)
+                    && $hubunganLama !== '') {
+                    $profil['hubungan_wali'] = $hubunganLama;
                 }
 
-                $santri->update($dataSantri);
+                $santri->update($this->saringKolomSantri($profil));
+
+                $waliId = $santri->user_id ?: $userTertaut?->id;
+                if ($waliId && Schema::hasTable('santri_wali')) {
+                    $santri->waliUsers()->updateExistingPivot($waliId, [
+                        'hubungan' => $profil['hubungan_wali'] ?? 'wali',
+                    ]);
+                }
             }
         });
 
+        $pesan = $santri
+            ? 'Data pendaftaran berhasil diperbarui dan diselaraskan dengan Data Santri.'
+            : 'Data pendaftaran berhasil diperbarui.';
+
         return redirect()
             ->route('admin.pendaftaran.index')
-            ->with('success', 'Data pendaftaran berhasil diperbarui.');
+            ->with('success', $pesan);
     }
 
     /**
@@ -456,7 +495,7 @@ class PendaftaranController extends Controller
         $pendaftaran = PendaftaranOnline::findOrFail($id);
         $this->pastikanJenjang($pendaftaran);
 
-        $santri = Santri::where('pendaftaran_online_id', $pendaftaran->id)->first();
+        $santri = $this->santriTertaut($pendaftaran);
 
         if ($santri) {
             return back()->with(
@@ -472,5 +511,282 @@ class PendaftaranController extends Controller
         return redirect()
             ->route('admin.pendaftaran.index')
             ->with('success', 'Data pendaftaran berhasil dihapus.');
+    }
+
+    /**
+     * Cari santri yang tertaut ke pendaftar: relasi utama pendaftaran_online_id,
+     * lalu fallback email akun wali + nama santri untuk data lama.
+     */
+    private function santriTertaut(PendaftaranOnline $pendaftaran): ?Santri
+    {
+        $santri = Santri::with('user')
+            ->where('pendaftaran_online_id', $pendaftaran->id)
+            ->first();
+
+        if ($santri || blank($pendaftaran->email)) {
+            return $santri;
+        }
+
+        return Santri::with('user')
+            ->where('nama_lengkap', $pendaftaran->nama_lengkap)
+            ->whereHas('user', fn ($q) => $q->where('email', $pendaftaran->email))
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Peta santri tertaut untuk daftar pendaftar (termasuk fallback data lama).
+     *
+     * @param  Collection<int, PendaftaranOnline>  $pendaftar
+     * @return Collection<int, Santri>
+     */
+    private function petaSantriTertaut($pendaftar)
+    {
+        $santriArsip = Santri::with('user')
+            ->whereIn('pendaftaran_online_id', $pendaftar->pluck('id'))
+            ->get()
+            ->keyBy('pendaftaran_online_id');
+
+        $tanpaTautan = $pendaftar->filter(
+            fn (PendaftaranOnline $item) => ! $santriArsip->has($item->id) && filled($item->email)
+        );
+
+        if ($tanpaTautan->isEmpty()) {
+            return $santriArsip;
+        }
+
+        $emails = $tanpaTautan->pluck('email')->filter()->unique()->values()->all();
+        $namas = $tanpaTautan->pluck('nama_lengkap')->filter()->unique()->values()->all();
+
+        if ($emails === [] || $namas === []) {
+            return $santriArsip;
+        }
+
+        $kandidat = Santri::with('user')
+            ->whereIn('nama_lengkap', $namas)
+            ->whereHas('user', fn ($q) => $q->whereIn('email', $emails))
+            ->get();
+
+        $pasangan = [];
+        foreach ($kandidat as $santri) {
+            $kunci = mb_strtolower(trim((string) ($santri->user?->email ?? '')))
+                .'|'.mb_strtolower(trim((string) $santri->nama_lengkap));
+            $pasangan[$kunci] = $santri;
+        }
+
+        foreach ($tanpaTautan as $item) {
+            $kunci = mb_strtolower(trim((string) $item->email))
+                .'|'.mb_strtolower(trim((string) $item->nama_lengkap));
+
+            if (isset($pasangan[$kunci]) && ! $santriArsip->has($item->id)) {
+                $santriArsip->put($item->id, $pasangan[$kunci]);
+            }
+        }
+
+        return $santriArsip;
+    }
+
+    /**
+     * Nilai jenis kelamin yang aman ditulis ke arsip PPDB.
+     *
+     * Sebagian database lama menyimpan kolom jenis_kelamin sebagai ENUM
+     * berlabel ("Laki-laki"/"Perempuan"), sedangkan form mengirim kode
+     * "L"/"P". Nilai disesuaikan dengan definisi kolom agar tidak memicu
+     * error "Data truncated for column 'jenis_kelamin'". Mengembalikan
+     * false bila tidak ada nilai yang cocok (kolom arsip dilewati).
+     *
+     * @return string|false|null
+     */
+    private function nilaiJenisKelaminArsip(?string $kode)
+    {
+        if ($kode === null || $kode === '') {
+            return null;
+        }
+
+        try {
+            $kolom = Schema::getColumn('pendaftaran_online', 'jenis_kelamin');
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        $tipe = (string) ($kolom['type'] ?? '');
+        $namaTipe = strtolower((string) ($kolom['type_name'] ?? ''));
+
+        if ($namaTipe !== 'enum') {
+            return $kode;
+        }
+
+        if (preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'/", $tipe, $cocok)) {
+            $nilaiEnum = array_map(fn ($v) => stripcslashes($v), $cocok[1]);
+
+            foreach ($nilaiEnum as $nilai) {
+                if (strcasecmp($nilai, $kode) === 0) {
+                    return $nilai;
+                }
+            }
+
+            $label = Santri::JENIS_KELAMIN[$kode] ?? null;
+            if ($label) {
+                foreach ($nilaiEnum as $nilai) {
+                    if (strcasecmp($nilai, $label) === 0) {
+                        return $nilai;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Hubungan wali diturunkan dari nama ayah/ibu pada arsip PPDB.
+     */
+    private function hubunganWaliDariPendaftaran(PendaftaranOnline $pendaftaran, ?string $namaWali = null): string
+    {
+        $nama = mb_strtolower(trim((string) ($namaWali ?? $pendaftaran->nama_ortu_wali ?? '')));
+
+        if ($nama !== '') {
+            $ayah = mb_strtolower(trim((string) ($pendaftaran->nama_ayah ?? '')));
+            $ibu = mb_strtolower(trim((string) ($pendaftaran->nama_ibu ?? '')));
+
+            if ($ayah !== '' && $nama === $ayah) {
+                return 'ayah';
+            }
+
+            if ($ibu !== '' && $nama === $ibu) {
+                return 'ibu';
+            }
+        }
+
+        return 'wali';
+    }
+
+    /**
+     * Profil santri yang diturunkan dari satu arsip pendaftaran PPDB.
+     *
+     * @return array<string, mixed>
+     */
+    private function profilSantriDariPendaftaran(PendaftaranOnline $pendaftaran): array
+    {
+        $namaWali = trim((string) ($pendaftaran->nama_ortu_wali
+            ?: ($pendaftaran->nama_ayah ?: ($pendaftaran->nama_ibu ?: $pendaftaran->nama_lengkap))));
+
+        $alamat = trim((string) ($pendaftaran->alamat_domisili ?? ''));
+        if ($alamat === '') {
+            $alamat = collect([
+                $pendaftaran->alamat_jalan,
+                $pendaftaran->alamat_rt_rw,
+                $pendaftaran->alamat_desa_kelurahan,
+                $pendaftaran->alamat_kecamatan,
+                $pendaftaran->alamat_kabupaten_kota,
+                $pendaftaran->alamat_provinsi,
+            ])->filter()->implode(', ');
+        }
+
+        if ($alamat === '' && filled($pendaftaran->asal_sekolah)) {
+            $alamat = 'Asal sekolah: '.$pendaftaran->asal_sekolah;
+        }
+
+        return [
+            'nama_lengkap' => $pendaftaran->nama_lengkap,
+            'jenis_kelamin' => Santri::normalisasiJenisKelamin($pendaftaran->jenis_kelamin),
+            'tempat_tanggal_lahir' => $pendaftaran->tempat_tanggal_lahir,
+            'no_hp' => $pendaftaran->no_hp_aktif,
+            'email_santri' => $pendaftaran->email_santri ?: null,
+            'alamat' => $alamat ?: null,
+            'nama_wali' => $namaWali,
+            'hubungan_wali' => $this->hubunganWaliDariPendaftaran($pendaftaran, $namaWali),
+            'no_hp_wali' => $pendaftaran->no_hp_ortu ?: null,
+            'pekerjaan_wali' => $pendaftaran->pekerjaan_ortu,
+            'jenjang_pendidikan' => Jenjang::label($pendaftaran->jenjang_tujuan),
+        ];
+    }
+
+    /**
+     * Buang kolom profil yang belum tersedia di tabel santri (bila migrasi
+     * belum dijalankan) agar proses simpan tetap aman.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function saringKolomSantri(array $data): array
+    {
+        $kolomDasar = ['nama_lengkap', 'jenjang_pendidikan', 'nama_wali', 'alamat'];
+
+        foreach (array_keys($data) as $kolom) {
+            if (! in_array($kolom, $kolomDasar, true) && ! Santri::siapKolom($kolom)) {
+                unset($data[$kolom]);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * Nilai efektif pendaftar untuk tampilan admin. Bila sudah tertaut santri,
+     * kolom santri menjadi sumber utama (fallback ke arsip PPDB).
+     *
+     * @return array<string, mixed>
+     */
+    private function profilEfektifPendaftar(PendaftaranOnline $pendaftaran, ?Santri $santri = null): array
+    {
+        $ppdb = $this->profilSantriDariPendaftaran($pendaftaran);
+
+        $ambil = function (string $kolom, mixed $fallback) use ($santri) {
+            if (! $santri) {
+                return $fallback;
+            }
+
+            $nilai = $santri->{$kolom} ?? null;
+
+            return filled($nilai) ? $nilai : $fallback;
+        };
+
+        $namaWali = trim((string) $ambil('nama_wali', $ppdb['nama_wali']));
+        $hubungan = strtolower(trim((string) ($santri?->hubungan_wali ?? '')));
+        if (! in_array($hubungan, ['ayah', 'ibu', 'wali'], true)) {
+            $hubungan = $ppdb['hubungan_wali'];
+        }
+
+        $jenjang = (string) $ambil('jenjang_pendidikan', $pendaftaran->jenjang_tujuan);
+        $jenjangSlug = Jenjang::normalisasi($jenjang);
+        $jenjangInfo = $jenjangSlug ? Jenjang::cari($jenjangSlug) : null;
+
+        $statusKey = null;
+        if ($santri) {
+            $statusKey = match (true) {
+                $santri->sudah_lulus => 'lulus',
+                $santri->status_kelulusan === Santri::STATUS_KELUAR => 'keluar',
+                $santri->status_kelulusan === Santri::STATUS_ARSIP => 'arsip',
+                default => 'aktif',
+            };
+        }
+
+        return [
+            'nama_lengkap' => (string) $ambil('nama_lengkap', $pendaftaran->nama_lengkap),
+            'jenis_kelamin' => Santri::normalisasiJenisKelamin($ambil('jenis_kelamin', $pendaftaran->jenis_kelamin)),
+            'tempat_tanggal_lahir' => (string) $ambil('tempat_tanggal_lahir', $pendaftaran->tempat_tanggal_lahir),
+            'no_hp' => (string) $ambil('no_hp', $pendaftaran->no_hp_aktif),
+            'email_santri' => (string) $ambil('email_santri', $pendaftaran->email_santri),
+            'alamat' => (string) $ambil('alamat', $ppdb['alamat']),
+            'nama_wali' => $namaWali,
+            'hubungan_wali' => $hubungan,
+            'no_hp_wali' => (string) $ambil('no_hp_wali', $ppdb['no_hp_wali']),
+            'pekerjaan_wali' => (string) $ambil('pekerjaan_wali', $pendaftaran->pekerjaan_ortu),
+            'email_wali' => (string) (filled($pendaftaran->email)
+                ? $pendaftaran->email
+                : ($santri?->user?->email ?? '')),
+            'jenjang' => Jenjang::label($jenjang) ?: $jenjang,
+            'jenjang_kode' => $jenjangInfo['kode'] ?? ($jenjang ?: '-'),
+            'jenjang_slug' => $jenjangSlug ?: Jenjang::normalisasi($pendaftaran->jenjang_tujuan),
+            'nomor_induk' => (string) ($santri->nomor_induk ?? ''),
+            'kelas' => (string) ($santri->kelas ?? ''),
+            'status_key' => $statusKey,
+            'status_santri' => $santri?->labelStatus(),
+            'nisn' => (string) ($pendaftaran->nisn ?? ''),
+            'asal_sekolah' => (string) ($pendaftaran->asal_sekolah ?? ''),
+            'alamat_sekolah' => (string) ($pendaftaran->alamat_sekolah ?? ''),
+            'tahun_lulus' => (string) ($pendaftaran->tahun_lulus ?? ''),
+        ];
     }
 }

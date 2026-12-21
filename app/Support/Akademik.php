@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Kelas;
+use App\Models\Konten;
 use App\Models\MataPelajaran;
 use App\Models\Santri;
 use App\Models\User;
@@ -53,6 +54,27 @@ class Akademik
         return now()->month >= 7
             ? $tahun.'/'.($tahun + 1)
             : ($tahun - 1).'/'.$tahun;
+    }
+
+    /**
+     * Tahun ajaran yang sedang dipilih pada topbar admin.
+     *
+     * Disimpan di session agar semua halaman panel memakai periode yang sama.
+     * Bila belum dipilih atau nilainya tidak dikenal, kembali ke tahun berjalan.
+     */
+    public static function tahunAjaranAktif(): string
+    {
+        try {
+            $tahun = trim((string) session('tahun_ajaran', ''));
+
+            if ($tahun !== '' && in_array($tahun, self::tahunAjaranPilihan(), true)) {
+                return $tahun;
+            }
+        } catch (\Throwable $e) {
+            // Session belum tersedia (mis. perintah CLI): pakai tahun berjalan.
+        }
+
+        return self::tahunAjaranSekarang();
     }
 
     public static function semesterSekarang(): string
@@ -107,6 +129,84 @@ class Akademik
             $angka >= 70 => 'C',
             default => 'D',
         };
+    }
+
+    /**
+     * Skala keterangan nilai (dari Pengaturan bila tersedia).
+     *
+     * Disimpan pada tabel konten dengan key `skala_nilai` berupa JSON array
+     * berisi {min, label, warna}. Bila belum diatur, dipakai skala bawaan.
+     *
+     * @return array<int, array{min:int, label:string, warna:string}>
+     */
+    public static function skalaNilai(): array
+    {
+        $bawaan = [
+            ['min' => 90, 'label' => 'Sangat Baik', 'warna' => 'emerald'],
+            ['min' => 80, 'label' => 'Baik', 'warna' => 'lime'],
+            ['min' => 70, 'label' => 'Cukup', 'warna' => 'amber'],
+            ['min' => 0, 'label' => 'Kurang', 'warna' => 'rose'],
+        ];
+
+        try {
+            if (Schema::hasTable('konten')) {
+                $mentah = Konten::query()->where('key', 'skala_nilai')->value('value');
+                $data = $mentah ? json_decode((string) $mentah, true) : null;
+
+                if (is_array($data) && $data !== []) {
+                    $hasil = [];
+                    foreach ($data as $item) {
+                        if (! is_array($item)) {
+                            continue;
+                        }
+                        $min = $item['min'] ?? $item['nilai_min'] ?? null;
+                        $label = trim((string) ($item['label'] ?? $item['keterangan'] ?? ''));
+                        if ($min === null || $label === '') {
+                            continue;
+                        }
+                        $hasil[] = [
+                            'min' => (int) $min,
+                            'label' => $label,
+                            'warna' => (string) ($item['warna'] ?? 'emerald'),
+                        ];
+                    }
+                    if ($hasil !== []) {
+                        usort($hasil, fn ($a, $b) => $b['min'] <=> $a['min']);
+
+                        return $hasil;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Tabel pengaturan belum tersedia: gunakan skala bawaan.
+        }
+
+        return $bawaan;
+    }
+
+    /**
+     * Keterangan + warna untuk satu nilai berdasarkan skala nilai.
+     *
+     * @return array{label:string, warna:string}
+     */
+    public static function keteranganNilai(float|int|string|null $nilai): array
+    {
+        if ($nilai === null || $nilai === '' || ! is_numeric($nilai)) {
+            return ['label' => '-', 'warna' => 'slate'];
+        }
+
+        $angka = (float) $nilai;
+        $skala = self::skalaNilai();
+
+        foreach ($skala as $band) {
+            if ($angka >= (float) $band['min']) {
+                return ['label' => (string) $band['label'], 'warna' => (string) $band['warna']];
+            }
+        }
+
+        $terakhir = end($skala) ?: ['label' => 'Kurang', 'warna' => 'rose'];
+
+        return ['label' => (string) $terakhir['label'], 'warna' => (string) $terakhir['warna']];
     }
 
     /** Format angka gaya Indonesia tanpa memaksa desimal nol. */

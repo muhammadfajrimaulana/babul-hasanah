@@ -69,6 +69,12 @@
             font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
         .jl-thumb-title { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 1;
             color: #fff; font-size: 1.05rem; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+        .jl-thumb-logo { position: absolute; right: 12px; top: 12px; z-index: 1; width: 44px; height: 44px;
+            display: grid; place-items: center; padding: 5px; border-radius: 14px;
+            background: rgba(255, 255, 255, .94); box-shadow: 0 10px 22px -12px rgba(15, 46, 34, .55);
+            backdrop-filter: blur(4px); }
+        .jl-thumb-logo img { width: 100%; height: 100%; object-fit: contain; display: block; transition: none; }
+        .jl-card:hover .jl-thumb-logo img { transform: none; }
 
         .jl-body { display: flex; flex-direction: column; gap: 10px; flex: 1; padding: 20px; }
         .jl-body p { color: var(--muted); font-size: .9rem; line-height: 1.7; overflow-wrap: anywhere; }
@@ -163,6 +169,11 @@
                             <a href="{{ route('jenjang.show', $d['slug']) }}" class="jl-card">
                                 <div class="jl-thumb">
                                     <img src="{{ $d['banner_url'] }}" alt="{{ $d['nama'] }}" loading="lazy">
+                                    @if (! empty($d['logo_url']))
+                                        <span class="jl-thumb-logo">
+                                            <img src="{{ $d['logo_url'] }}" alt="Logo {{ $d['nama'] }}" loading="lazy">
+                                        </span>
+                                    @endif
                                     <span class="jl-thumb-badge" style="background: {{ $d['warna'] }}">
                                         <i class="fa-solid {{ $d['ikon'] ?: 'fa-graduation-cap' }}"></i>
                                         {{ $d['kode'] }}

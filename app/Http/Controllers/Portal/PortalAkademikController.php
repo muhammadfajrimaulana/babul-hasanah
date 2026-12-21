@@ -154,6 +154,73 @@ class PortalAkademikController extends Controller
         ]);
     }
 
+    /** Unduh rincian nilai terbit milik anak dalam format CSV. */
+    public function unduhNilai(Request $request)
+    {
+        $user = $request->user();
+        $anakList = $user->anakQuery()->orderBy('nama_lengkap')->get();
+        $anak = $this->pilihAnak($request, $anakList);
+
+        abort_unless($anak, 404, 'Pilih anak terlebih dahulu.');
+        abort_unless(Akademik::siap(), 404, 'Modul nilai belum tersedia.');
+
+        $filter = $this->filter($request, $anak);
+        $data = $this->data($anak, $filter);
+
+        abort_if($data['mapel']->isEmpty(), 404, 'Belum ada nilai terbit untuk diunduh.');
+
+        $angka = static function ($nilai): string {
+            if ($nilai === null || $nilai === '') {
+                return '';
+            }
+
+            return rtrim(rtrim(number_format((float) $nilai, 2, ',', ''), '0'), ',');
+        };
+
+        $handle = fopen('php://temp', 'r+');
+
+        fputcsv($handle, [
+            'nama_santri', 'nomor_induk', 'jenjang', 'kelas', 'tahun_ajaran', 'semester',
+            'mata_pelajaran', 'tugas', 'uts', 'uas', 'hafalan', 'nilai_akhir',
+            'predikat', 'kkm', 'tuntas', 'catatan',
+        ], ';');
+
+        foreach ($data['mapel'] as $row) {
+            fputcsv($handle, [
+                $anak->nama_lengkap,
+                $anak->nomor_induk,
+                $anak->jenjang_pendidikan,
+                $anak->kelas,
+                $filter['tahun'],
+                Akademik::labelSemester($filter['semester']),
+                $row['mapel']?->nama ?? '-',
+                $angka($row['tugas']),
+                $angka($row['uts']),
+                $angka($row['uas']),
+                $angka($row['hafalan']),
+                $angka($row['akhir']),
+                $row['predikat'],
+                $angka($row['mapel']?->kkm),
+                $row['tuntas'] ? 'Ya' : 'Tidak',
+                $row['catatan'] ?? '',
+            ], ';');
+        }
+
+        rewind($handle);
+        $isi = stream_get_contents($handle);
+        fclose($handle);
+
+        $namaFile = 'nilai-'.($anak->nomor_induk ?: $anak->id).'-'
+            .str_replace('/', '-', $filter['tahun']).'-'.$filter['semester'].'.csv';
+        $namaFile = preg_replace('/[^A-Za-z0-9._-]+/', '-', $namaFile) ?: 'nilai-santri.csv';
+
+        return response("\xEF\xBB\xBF".$isi, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$namaFile.'"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
     /* ============================================================= Helper */
 
     /**

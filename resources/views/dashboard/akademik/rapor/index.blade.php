@@ -7,12 +7,40 @@
 @section('content')
     @php $slugAdmin = auth()->user()->jenjangSlug(); @endphp
 
-    <div class="space-y-6">
-        <div>
-            <h2 class="text-xl font-black text-slate-900 dark:text-white">Rapor Santri</h2>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Rata-rata dan peringkat dihitung dari nilai berstatus terbit. Catatan wali kelas diisi manual, lalu rapor diterbitkan ke portal wali.
-            </p>
+    <div class="w-full space-y-5">
+        {{-- HERO --}}
+        <div class="relative w-full overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 px-6 py-6 text-white shadow-lg sm:px-8 sm:py-7">
+            <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-teal-300/10 blur-3xl"></div>
+            <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-start gap-4">
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lg ring-1 ring-white/20">
+                        <i class="fa-solid fa-file-lines"></i>
+                    </div>
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/25">
+                            <i class="fa-solid fa-graduation-cap"></i> Akademik
+                        </span>
+                        <h2 class="mt-2 text-xl font-black tracking-tight sm:text-2xl">Rapor Santri</h2>
+                        <p class="mt-1 max-w-2xl text-[11px] leading-relaxed text-emerald-100/80">
+                            Rata-rata dan peringkat dihitung dari nilai berstatus terbit. Catatan wali kelas diisi manual, lalu rapor diterbitkan ke portal wali.
+                        </p>
+                    </div>
+                </div>
+                @if ($slugAdmin || ! empty($sistemPenilaian))
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        <span class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-[11px] font-bold text-white ring-1 ring-white/20">
+                            <i class="fa-solid fa-building-columns"></i>
+                            {{ $slugAdmin ? auth()->user()->namaJenjang() : ($filter['jenjang'] ? \App\Support\Jenjang::label($filter['jenjang']) : 'Semua Jenjang') }}
+                        </span>
+                        @if (! empty($sistemPenilaian))
+                            <span class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-400/15 px-3.5 py-2 text-[11px] font-bold text-emerald-100 ring-1 ring-emerald-300/25">
+                                <i class="fa-solid fa-clipboard-check"></i> Sistem Penilaian: {{ $sistemPenilaian }}
+                            </span>
+                        @endif
+                    </div>
+                @endif
+            </div>
         </div>
 
         @include('dashboard.akademik._peringatan-jenjang')
@@ -123,7 +151,65 @@
                     <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Belum ada rapor. Past nilai yang ingin diraporkan sudah diterbitkan, lalu klik Hitung Ulang.</p>
                 </div>
             @else
-                <div class="overflow-x-auto">
+                {{-- KARTU MOBILE --}}
+                <div class="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">
+                    @foreach ($rapor as $row)
+                        <div class="space-y-3 p-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="truncate text-xs font-black text-slate-800 dark:text-slate-100">{{ $row->santri?->nama_lengkap ?? '—' }}</p>
+                                    <p class="font-mono text-[10px] text-slate-400">{{ $row->santri?->nomor_induk }} · Kelas {{ $row->kelas }}</p>
+                                </div>
+                                @if ($row->status === 'published')
+                                    <span class="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Terbit</span>
+                                @else
+                                    <span class="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Draft</span>
+                                @endif
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="rounded-xl bg-emerald-50 px-3 py-2 dark:bg-emerald-500/10">
+                                    <p class="text-[9px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Rata-rata</p>
+                                    <p class="mt-0.5 text-sm font-black text-emerald-700 dark:text-emerald-400">
+                                        {{ Akademik::formatNilai($row->rata_rata) }}
+                                        <span class="ml-1 text-[9px] font-bold text-slate-400">· {{ Akademik::predikat($row->rata_rata) }}</span>
+                                    </p>
+                                </div>
+                                <div class="rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
+                                    <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Peringkat</p>
+                                    <p class="mt-0.5 text-sm font-black text-slate-800 dark:text-slate-100">
+                                        {{ $row->peringkat ?? '—' }}
+                                        <span class="text-[9px] font-bold text-slate-400">/ {{ $row->jumlah_santri }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <p class="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                                <span class="font-bold text-slate-400">Catatan:</span> {{ $row->catatan_wali_kelas ?: 'Belum ada catatan' }}
+                            </p>
+                            @if ($bisaUbah || $bisaTerbit)
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if ($bisaUbah)
+                                        <a href="{{ route('admin.akademik.rapor.edit', $row) }}"
+                                            class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300">
+                                            <i class="fa-solid fa-pen"></i> Catatan
+                                        </a>
+                                    @endif
+                                    @if ($bisaTerbit && $row->status !== 'published')
+                                        <form method="POST" action="{{ route('admin.akademik.rapor.terbitkan', $row) }}"
+                                            onsubmit="return confirm('Terbitkan rapor {{ $row->santri?->nama_lengkap }}?')" class="flex-1">
+                                            @csrf
+                                            <button type="submit"
+                                                class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-[10px] font-black text-slate-900 transition hover:bg-amber-600">
+                                                <i class="fa-solid fa-paper-plane"></i> Terbitkan
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="w-full min-w-[820px] text-left">
                         <thead class="bg-slate-50 dark:bg-slate-800/60">
                             <tr>

@@ -793,13 +793,13 @@ class TranskripController extends Controller
                 ->orderByDesc('semester')
                 ->first();
 
-            $tahun = $tahun ?: ($terakhir?->tahun_ajaran ?? Akademik::tahunAjaranSekarang());
+            $tahun = $tahun ?: ($terakhir?->tahun_ajaran ?? Akademik::tahunAjaranAktif());
             $semester = array_key_exists($semester, Akademik::SEMESTER)
                 ? $semester
                 : ($terakhir?->semester ?? Akademik::semesterSekarang());
         }
 
-        $tahun = $tahun ?: Akademik::tahunAjaranSekarang();
+        $tahun = $tahun ?: Akademik::tahunAjaranAktif();
         $semester = array_key_exists($semester, Akademik::SEMESTER)
             ? $semester
             : Akademik::semesterSekarang();

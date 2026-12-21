@@ -4,9 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Portal Wali Santri - Pondok Pesantren Babul Hasanah</title>
+    <title>@yield('title', 'Portal Wali Santri - Pondok Pesantren Babul Hasanah')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
 <body class="bg-slate-100 text-slate-900 font-sans antialiased">
@@ -56,6 +57,9 @@
                     </a>
                     <a href="{{ route('portal.nilai') }}" class="{{ $navClass(request()->routeIs('portal.nilai*')) }}">
                         <i class="fa-solid fa-book-open"></i> Nilai Santri
+                    </a>
+                    <a href="{{ route('portal.kegiatan.index') }}" class="{{ $navClass(request()->routeIs('portal.kegiatan*')) }}">
+                        <i class="fa-solid fa-person-running"></i> Kegiatan Anak
                     </a>
                     <a href="{{ route('portal.prestasi') }}" class="{{ $navClass(request()->routeIs('portal.prestasi*')) }}">
                         <i class="fa-solid fa-trophy"></i> Prestasi

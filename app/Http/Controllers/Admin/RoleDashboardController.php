@@ -205,7 +205,7 @@ class RoleDashboardController extends Controller
 
         return redirect()
             ->route('admin.akademik.nilai.index', array_filter(['jenjang' => $jenjang]))
-            ->withFragment('input-cepat');
+            ->withFragment('unggah-nilai');
     }
 
     /** Halaman khusus input prestasi santri (multi jenjang untuk role global). */
@@ -288,7 +288,7 @@ class RoleDashboardController extends Controller
             'dokumenSiap' => $dokumenSiap,
             'dokumenTerbaru' => $dokumenTerbaru,
             'tahunPilihan' => Akademik::tahunAjaranPilihan(),
-            'tahunSekarang' => Akademik::tahunAjaranSekarang(),
+            'tahunSekarang' => Akademik::tahunAjaranAktif(),
             'semesterSekarang' => Akademik::semesterSekarang(),
             'semesterList' => Akademik::SEMESTER,
             'kategoriNilai' => Akademik::KATEGORI,
@@ -441,7 +441,7 @@ class RoleDashboardController extends Controller
                 .' tidak berubah dan tetap berstatus terbit.';
         } else {
             $pesan = 'Nilai '.$mapel->nama.' untuk '.$santri->nama_lengkap.' tersimpan sebagai draft. '
-                .'Periksa lalu terbitkan pada panel Input Nilai agar tampil di portal wali.';
+                .'Periksa lalu terbitkan pada halaman Nilai Santri agar tampil di portal wali.';
 
             if ($dikembalikan) {
                 $pesan .= ' Nilai sebelumnya sudah terbit sehingga dikembalikan ke draft '
@@ -458,7 +458,7 @@ class RoleDashboardController extends Controller
                 'semester' => $data['semester'],
                 'kategori' => $data['kategori'],
             ])
-            ->withFragment('input-cepat')
+            ->withFragment('unggah-nilai')
             ->with('success', $pesan);
     }
 

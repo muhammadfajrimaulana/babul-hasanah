@@ -34,7 +34,7 @@ class KurikulumController extends Controller
         $slugAdmin = Akses::jenjangSlug($user);
         $jenjang = $slugAdmin
             ?: Jenjang::normalisasi($request->query('jenjang'));
-        $tahun = trim((string) $request->query('tahun_ajaran')) ?: Akademik::tahunAjaranSekarang();
+        $tahun = trim((string) $request->query('tahun_ajaran')) ?: Akademik::tahunAjaranAktif();
         $semester = strtolower((string) $request->query('semester')) ?: Akademik::semesterSekarang();
 
         if (! array_key_exists($semester, Akademik::SEMESTER)) {

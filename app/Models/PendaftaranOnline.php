@@ -51,8 +51,14 @@ class PendaftaranOnline extends Model
     public static function pesanSkemaBelumSiap(array $kolomHilang): string
     {
         return 'Struktur database belum lengkap. Kolom yang belum ada: '
-            . implode(', ', $kolomHilang)
-            . '. Jalankan "php artisan migrate" lalu coba simpan kembali.';
+            .implode(', ', $kolomHilang)
+            .'. Jalankan "php artisan migrate" lalu coba simpan kembali.';
+    }
+
+    /** Santri hasil verifikasi pendaftaran ini (bila sudah diterima). */
+    public function santri()
+    {
+        return $this->hasOne(Santri::class, 'pendaftaran_online_id');
     }
 
     protected $fillable = [

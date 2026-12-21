@@ -27,6 +27,30 @@
 
     <!-- BAGIAN KANAN: TOMBOL TOGGLE DARK MODE & USER PROFILE -->
     <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+        <!-- Dropdown Tahun Ajaran (tersimpan di session + localStorage) -->
+        @auth
+            @php
+                $tahunAktifNav = \App\Support\Akademik::tahunAjaranAktif();
+                $tahunPilihanNav = \App\Support\Akademik::tahunAjaranPilihan();
+            @endphp
+            <form method="POST" action="{{ route('admin.tahun-ajaran') }}"
+                class="relative hidden shrink-0 sm:block" title="Tahun Ajaran aktif">
+                @csrf
+                <label for="tahun-ajaran-nav" class="sr-only">Tahun Ajaran</label>
+                <i
+                    class="fa-regular fa-calendar pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-emerald-600 dark:text-emerald-400"></i>
+                <select id="tahun-ajaran-nav" name="tahun_ajaran"
+                    onchange="try { localStorage.setItem('tahunAjaran', this.value); } catch (e) {} this.form.submit();"
+                    class="h-10 cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-100 py-0 pl-8 pr-7 text-[11px] font-black text-slate-700 shadow-sm transition hover:border-emerald-300 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/50">
+                    @foreach ($tahunPilihanNav as $tahunNav)
+                        <option value="{{ $tahunNav }}" @selected($tahunNav === $tahunAktifNav)>{{ $tahunNav }}</option>
+                    @endforeach
+                </select>
+                <i
+                    class="fa-solid fa-chevron-down pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 dark:text-slate-500"></i>
+            </form>
+        @endauth
+
         <!-- Tombol Toggle Dark Mode -->
         <button @click="toggleDarkMode()"
             class="h-10 w-10 shrink-0 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 rounded-xl flex items-center justify-center transition active:scale-95 shadow-sm"
@@ -136,7 +160,8 @@
                 class="group flex h-10 w-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white p-0 text-slate-600 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/50 dark:hover:bg-slate-800 sm:h-11 sm:w-auto sm:justify-start sm:pl-1 sm:pr-3"
                 :class="{ 'ring-2 ring-emerald-400/60': profileOpen }"
                 :aria-expanded="profileOpen" aria-haspopup="true"
-                aria-label="Menu profil {{ auth()->user()->name }}">
+                title="{{ auth()->user()->name }} — {{ \App\Support\Akses::label(auth()->user()->role) }}"
+                aria-label="Menu profil {{ auth()->user()->name }} — {{ \App\Support\Akses::label(auth()->user()->role) }}">
                 @include('partials.avatar', [
                     'user' => auth()->user(),
                     'class' => 'h-8 w-8 text-[10px] sm:h-9 sm:w-9',

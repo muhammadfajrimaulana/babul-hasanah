@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\KredensialMail;
 use App\Models\Alumni;
+use App\Models\DokumenSantri;
+use App\Models\Legalisir;
 use App\Models\Santri;
 use App\Models\User;
 use App\Support\Akses;
@@ -404,6 +406,8 @@ class AlumniController extends Controller
             $alumni->loadMissing('user');
         }
 
+        $legalisir = $alumni->legalisir()->with('pemroses')->latest()->get();
+
         return view('dashboard.alumni.show', [
             'alumni' => $alumni,
             'tautanSiap' => $tautanSiap,
@@ -411,6 +415,9 @@ class AlumniController extends Controller
             'akunAlumni' => $akunSiap ? $alumni->user : null,
             'santriSudahLulus' => $this->alumniSudahLulus($alumni),
             'batasUnggah' => Unggah::labelBatas(),
+            'legalisir' => $legalisir,
+            'statusLegalisir' => Legalisir::STATUS,
+            'jenisDokumen' => DokumenSantri::JENIS,
         ]);
     }
 

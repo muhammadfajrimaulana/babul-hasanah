@@ -240,6 +240,12 @@
         }
         .dh .level h3 { font-size: 20px; margin-top: 6px; }
         .dh .level .sub { font-size: 11px; color: var(--ink); font-weight: 500; }
+        .dh .level-head { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+        .dh .level-head h3 { margin-top: 0; }
+        .dh .level-logo { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 4px;
+            border-radius: 14px; background: #fff; border: 1px solid var(--line);
+            box-shadow: 0 10px 22px -16px rgba(23, 64, 47, .45); }
+        .dh .level-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
         .dh .level p { font-size: 11.5px; color: var(--muted); flex: 1; margin-bottom: 12px; }
         .dh .level .dur {
             font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px;
@@ -976,8 +982,17 @@
                     @foreach ($jenjangBeranda as $j)
                         <a href="{{ route('jenjang.show', $j['slug']) }}" class="level">
                             <div class="top"><span>{{ $j['kategori'] }}</span><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
-                            <h3>{{ $j['kode'] }}</h3>
-                            <div class="sub">{{ $j['nama'] }}</div>
+                            <div class="level-head">
+                                @if (! empty($j['logo_url']))
+                                    <span class="level-logo">
+                                        <img src="{{ $j['logo_url'] }}" alt="Logo {{ $j['nama'] }}" loading="lazy">
+                                    </span>
+                                @endif
+                                <div>
+                                    <h3>{{ $j['kode'] }}</h3>
+                                    <div class="sub">{{ $j['nama'] }}</div>
+                                </div>
+                            </div>
                             <p>{{ \Illuminate\Support\Str::limit($j['deskripsi'], 120) }}</p>
                             @if ($j['durasi'])
                                 <div class="dur"><i class="fa-regular fa-clock"></i>{{ $j['durasi'] }}</div>

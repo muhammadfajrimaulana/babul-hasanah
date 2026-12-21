@@ -35,6 +35,8 @@ class Santri extends Model
         'nomor_induk',
         'nama_lengkap',
         'jenis_kelamin',
+        'tempat_tanggal_lahir',
+        'no_hp',
         'jenjang_pendidikan',
         'kelas',
         'kelas_id',
@@ -43,7 +45,19 @@ class Santri extends Model
         'tahun_lulus',
         'alamat',
         'nama_wali',
+        'hubungan_wali',
+        'no_hp_wali',
+        'pekerjaan_wali',
         'email_santri',
+    ];
+
+    /** Kolom data pribadi & wali yang ditambahkan lewat migrasi 2026_12_17. */
+    public const KOLOM_PROFIL = [
+        'tempat_tanggal_lahir',
+        'no_hp',
+        'hubungan_wali',
+        'no_hp_wali',
+        'pekerjaan_wali',
     ];
 
     /** Apakah kolom tertentu sudah tersedia (sebelum migrasi dijalankan). */

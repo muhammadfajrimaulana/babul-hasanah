@@ -33,6 +33,14 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     <style>
+        /* Kunci dokumen: hanya area <main> yang boleh menggulir agar sidebar & navbar tidak ikut bergeser. */
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
         [x-cloak] {
             display: none !important;
         }
@@ -81,12 +89,12 @@
     "
     :class="{ 'overflow-hidden': sidebarOpen }">
 
-    <div class="flex h-screen overflow-hidden">
+    <div class="flex h-screen min-h-0 min-w-0 overflow-hidden" style="height: 100vh; height: 100dvh; max-height: 100dvh;">
 
         @include('layouts.admin-sidebar')
 
         <!-- AREA KONTEN UTAMA -->
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 
             @include('layouts.admin-navbar')
 
@@ -160,8 +168,18 @@
 
             <!-- MAIN CONTENT (Ditambahkan kelas custom-scrollbar) -->
             <main
-                class="flex-1 overflow-x-hidden overflow-y-auto custom-scrollbar bg-slate-100 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 transition-colors duration-300">
+                class="relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar bg-slate-100 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 transition-colors duration-300">
                 @yield('content')
+
+                <footer
+                    class="mt-8 flex flex-col gap-1.5 border-t border-slate-200/80 pt-4 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+                    <p>
+                        &copy; {{ now()->year }} Yayasan Babul Hasanah
+                        <span class="mx-1 text-slate-300 dark:text-slate-600">&bull;</span>
+                        Sistem Informasi Akademik
+                    </p>
+                    <p class="text-slate-400 dark:text-slate-500">Versi Superadmin 2.1.0</p>
+                </footer>
             </main>
 
         </div>

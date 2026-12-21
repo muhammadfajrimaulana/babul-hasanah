@@ -14,10 +14,13 @@ use Illuminate\Validation\Rule;
 
 class PendaftaranOnlineController extends Controller
 {
-    /** Pilihan jenjang aktif, mengikuti daftar yang dikelola dari dashboard. */
+    /**
+     * Pilihan jenjang yang aktif dan menerima santri baru, mengikuti
+     * pengaturan jenjang di dashboard.
+     */
     public static function pilihanJenjang(): array
     {
-        return Jenjang::namaSemua();
+        return Jenjang::namaPendaftaran();
     }
 
     public function store(Request $request)
@@ -55,7 +58,7 @@ class PendaftaranOnlineController extends Controller
             'tahun_lulus.required' => 'Tahun lulus wajib diisi.',
             'tahun_lulus.digits' => 'Tahun lulus harus 4 angka, contoh: 2026.',
             'jenjang_tujuan.required' => 'Pilihan jenjang wajib dipilih.',
-            'jenjang_tujuan.in' => 'Pilihan jenjang tidak valid.',
+            'jenjang_tujuan.in' => 'Pilihan jenjang tidak valid atau pendaftaran untuk jenjang tersebut sedang ditutup.',
             'website.prohibited' => 'Pengiriman formulir ditolak.',
         ]);
 

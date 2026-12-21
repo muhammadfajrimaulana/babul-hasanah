@@ -1,10 +1,15 @@
 <?php
 
+use App\Http\Controllers\Admin\Akademik\GuruController as AdminGuruController;
 use App\Http\Controllers\Admin\Akademik\JadwalController as AdminJadwalController;
 use App\Http\Controllers\Admin\Akademik\KurikulumController as AdminKurikulumController;
 use App\Http\Controllers\Admin\Akademik\MataPelajaranController as AdminMapelController;
+use App\Http\Controllers\Admin\Akademik\MenuSiapController as AdminMenuSiapController;
+use App\Http\Controllers\Admin\Akademik\KegiatanKelasController;
 use App\Http\Controllers\Admin\Akademik\NilaiController as AdminNilaiController;
 use App\Http\Controllers\Admin\Akademik\NilaiDetailController as AdminNilaiDetailController;
+use App\Http\Controllers\Admin\Akademik\NilaiSantriController as AdminNilaiSantriController;
+use App\Http\Controllers\Admin\Akademik\NilaiTugasUploadController as AdminNilaiTugasUploadController;
 use App\Http\Controllers\Admin\Akademik\RaporController as AdminRaporController;
 use App\Http\Controllers\Admin\Akademik\TranskripController as AdminTranskripController;
 use App\Http\Controllers\Admin\AlumniController as AdminAlumniController;
@@ -14,6 +19,7 @@ use App\Http\Controllers\Admin\DokumenAlumniController;
 use App\Http\Controllers\Admin\GaleriController as AdminGaleriController;
 use App\Http\Controllers\Admin\InfoHarianController as AdminInfoHarianController;
 use App\Http\Controllers\Admin\IzinController as AdminIzinController;
+use App\Http\Controllers\Admin\JenjangAdminController as AdminJenjangController;
 use App\Http\Controllers\Admin\JenjangProfilController as AdminJenjangProfilController;
 use App\Http\Controllers\Admin\KegiatanController as AdminKegiatanController;
 use App\Http\Controllers\Admin\KelasController as AdminKelasController;
@@ -42,6 +48,7 @@ use App\Http\Controllers\Portal\PortalAkademikController;
 use App\Http\Controllers\Portal\PortalDashboardController as PortalDashboard;
 use App\Http\Controllers\Portal\PortalDokumenController;
 use App\Http\Controllers\Portal\PortalIzinController;
+use App\Http\Controllers\Portal\PortalKegiatanController;
 use App\Http\Controllers\Portal\PortalPengajuanController;
 use App\Http\Controllers\Portal\PortalPengumumanController;
 use App\Http\Controllers\Portal\PortalPrestasiController;
@@ -188,8 +195,32 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/dashboard', [AdminDashboard::class, 'index'])
         ->middleware('role:super_admin')->name('dashboard');
 
-    Route::get('/dashboard-jenjang', [AdminRoleDashboard::class, 'adminJenjang'])
+    // Halaman utama: Kelola Jenjang (dulu dashboard per jenjang).
+    Route::get('/dashboard-jenjang', [AdminJenjangController::class, 'index'])
         ->middleware('role:'.Akses::roles('jenjang.lihat'))->name('dashboard.jenjang');
+
+    // Pengelolaan jenjang memakai halaman terpisah (bukan modal):
+    // tambah, edit, simpan, hapus. Hanya Superadmin (dicek ulang di controller).
+    Route::middleware('role:super_admin')->prefix('jenjang')->name('jenjang.')->group(function () {
+        // Halaman daftar terpisah sudah dihapus; tautan lama diarahkan ke halaman utama.
+        Route::get('/', fn () => redirect()->route('admin.dashboard.jenjang'))->name('daftar');
+        Route::get('/create', [AdminJenjangController::class, 'create'])->name('create');
+        Route::post('/', [AdminJenjangController::class, 'store'])->name('store');
+        Route::get('/{kode}/edit', [AdminJenjangController::class, 'edit'])->name('edit');
+        Route::put('/{kode}', [AdminJenjangController::class, 'update'])->name('update');
+        Route::delete('/{kode}', [AdminJenjangController::class, 'destroy'])->name('destroy');
+    });
+
+    // Pilihan Tahun Ajaran global di topbar (disimpan di session).
+    Route::post('/tahun-ajaran', function () {
+        $tahun = trim((string) request()->input('tahun_ajaran'));
+
+        if (in_array($tahun, \App\Support\Akademik::tahunAjaranPilihan(), true)) {
+            session(['tahun_ajaran' => $tahun]);
+        }
+
+        return back();
+    })->middleware('role:'.Akses::roles('profil'))->name('tahun-ajaran');
 
     Route::get('/dashboard-pengurus', [AdminRoleDashboard::class, 'pengurus'])
         ->middleware('role:pengurus')->name('dashboard.pengurus');
@@ -314,7 +345,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     });
 
     Route::middleware('role:'.Akses::roles('legalisir.ubah'))->group(function () {
-        // Proses legalisir alumni (unggah hasil).
+        // Ajukan & proses legalisir alumni dari detail santri/Data Alumni.
+        Route::post('/data-alumni/{alumni}/legalisir', [AdminLegalisirController::class, 'ajukan'])->name('alumni.legalisir.store');
         Route::patch('/legalisir/{legalisir}', [AdminLegalisirController::class, 'proses'])->name('legalisir.proses');
     });
 
@@ -384,7 +416,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('/data-alumni/{alumni}/nilai', [AdminAlumniController::class, 'unduhNilai'])->name('alumni.nilai.unduh');
         Route::get('/data-alumni/{alumni}', [AdminAlumniController::class, 'show'])->name('alumni.show');
 
-        // Antrean legalisir alumni.
+        // Antrean legalisir berdiri sendiri (menu di bawah Data Alumni) agar
+        // tidak bercampur saat data pengajuan banyak.
         Route::get('/legalisir', [AdminLegalisirController::class, 'index'])->name('legalisir.index');
     });
 
@@ -428,14 +461,16 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::middleware('role:'.Akses::roles('kelas.ubah'))->group(function () {
         Route::post('/kelas', [AdminKelasController::class, 'store'])->name('kelas.store');
+        Route::post('/kelas/{kelas}/duplikat', [AdminKelasController::class, 'duplikat'])->name('kelas.duplikat');
+        Route::post('/kelas/{kelas}/arsip', [AdminKelasController::class, 'arsip'])->name('kelas.arsip');
         Route::put('/kelas/{kelas}', [AdminKelasController::class, 'update'])->name('kelas.update');
         Route::delete('/kelas/{kelas}', [AdminKelasController::class, 'destroy'])->name('kelas.destroy');
     });
 
     Route::middleware('role:'.Akses::roles('guru.ubah'))->group(function () {
-        Route::post('/guru', [AdminKelasController::class, 'storeGuru'])->name('guru.store');
-        Route::put('/guru/{guru}', [AdminKelasController::class, 'updateGuru'])->name('guru.update');
-        Route::delete('/guru/{guru}', [AdminKelasController::class, 'destroyGuru'])->name('guru.destroy');
+        Route::post('/guru', [AdminGuruController::class, 'store'])->name('guru.store');
+        Route::put('/guru/{guru}', [AdminGuruController::class, 'update'])->name('guru.update');
+        Route::delete('/guru/{guru}', [AdminGuruController::class, 'destroy'])->name('guru.destroy');
     });
 
     // 4.7 Pengelolaan institusional — Superadmin & Pembina
@@ -471,10 +506,22 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     // 4.9 Akademik — nilai, transkrip, dan master mata pelajaran.
     Route::prefix('akademik')->name('akademik.')->group(function () {
         Route::middleware('role:'.Akses::roles('akademik.lihat'))->group(function () {
-            Route::get('/nilai', [AdminNilaiController::class, 'index'])->name('nilai.index');
+            Route::get('/nilai', fn () => redirect()->route('admin.akademik.nilai-tugas.index', request()->query()))->name('nilai.index');
             Route::get('/nilai/{santri}', [AdminNilaiDetailController::class, 'show'])
                 ->whereNumber('santri')
                 ->name('nilai.detail');
+            Route::get('/nilai-santri', fn () => redirect()->route('admin.akademik.nilai-tugas.index', request()->query()))->name('nilai-santri.index');
+            Route::get('/nilai-santri/detail', [AdminNilaiSantriController::class, 'detail'])->name('nilai-santri.detail');
+            Route::get('/nilai-santri/ekspor', [AdminNilaiSantriController::class, 'ekspor'])->name('nilai-santri.ekspor');
+            Route::get('/nilai-santri/template', [AdminNilaiSantriController::class, 'template'])->name('nilai-santri.template');
+            Route::get('/nilai-tugas', [AdminNilaiSantriController::class, 'index'])->name('nilai-tugas.index');
+            Route::get('/nilai-tugas/data', [AdminNilaiSantriController::class, 'data'])->name('nilai-tugas.data');
+            Route::get('/nilai-tugas/konteks', [AdminNilaiTugasUploadController::class, 'konteks'])->name('nilai-tugas.konteks');
+            Route::get('/nilai-tugas/santri-kelas', [AdminNilaiTugasUploadController::class, 'santriKelas'])->name('nilai-tugas.santri-kelas');
+            Route::get('/nilai-tugas/template-excel', [AdminNilaiTugasUploadController::class, 'templateExcel'])->name('nilai-tugas.template-excel');
+            Route::get('/nilai-tugas/detail', [AdminNilaiSantriController::class, 'detail'])->name('nilai-tugas.detail');
+            Route::get('/nilai-tugas/ekspor', [AdminNilaiSantriController::class, 'ekspor'])->name('nilai-tugas.ekspor');
+            Route::get('/nilai-tugas/template', [AdminNilaiSantriController::class, 'template'])->name('nilai-tugas.template');
             Route::get('/transkrip', [AdminTranskripController::class, 'index'])->name('transkrip.index');
             Route::get('/transkrip/{santri}/cetak', [AdminTranskripController::class, 'cetak'])->name('transkrip.cetak');
             Route::get('/transkrip/{santri}', [AdminTranskripController::class, 'show'])->name('transkrip.show');
@@ -489,14 +536,51 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
             ))->name('rapor.index');
         });
 
+        // Menu sementara Akademik & Prestasi yang belum memiliki tampilan.
+        Route::middleware('role:'.Akses::roles('akademik.lihat'))->group(function () {
+            // Tautan lama menuju Kelola Jenjang diarahkan ke halaman utamanya.
+            Route::get('/kelola-jenjang', fn () => redirect()->route('admin.dashboard.jenjang'))
+                ->name('jenjang.index');
+            Route::get('/kelola-guru', [AdminGuruController::class, 'index'])->name('guru.index');
+            Route::get('/kegiatan-kelas', [KegiatanKelasController::class, 'index'])
+                ->name('kegiatan-kelas.index');
+            Route::get('/kegiatan-kelas/absensi/rekap', [KegiatanKelasController::class, 'eksporRekap'])
+                ->name('kegiatan-kelas.absensi.rekap');
+            Route::get('/kegiatan-kelas/{kegiatan}/absensi/{guru}/riwayat', [KegiatanKelasController::class, 'riwayatAbsensi'])
+                ->name('kegiatan-kelas.absensi.riwayat');
+        });
+
         Route::middleware('role:'.Akses::roles('akademik.ubah'))->group(function () {
+            Route::get('/kegiatan-kelas/tambah', [KegiatanKelasController::class, 'create'])
+                ->name('kegiatan-kelas.create');
+            Route::post('/kegiatan-kelas', [KegiatanKelasController::class, 'store'])
+                ->name('kegiatan-kelas.store');
+            Route::get('/kegiatan-kelas/{kegiatan}/edit', [KegiatanKelasController::class, 'edit'])
+                ->name('kegiatan-kelas.edit');
+            Route::put('/kegiatan-kelas/{kegiatan}', [KegiatanKelasController::class, 'update'])
+                ->name('kegiatan-kelas.update');
+            Route::delete('/kegiatan-kelas/{kegiatan}', [KegiatanKelasController::class, 'destroy'])
+                ->name('kegiatan-kelas.destroy');
+            Route::post('/kegiatan-kelas/{kegiatan}/duplikat', [KegiatanKelasController::class, 'duplicate'])
+                ->name('kegiatan-kelas.duplicate');
+            Route::post('/kegiatan-kelas/{kegiatan}/batalkan', [KegiatanKelasController::class, 'cancel'])
+                ->name('kegiatan-kelas.cancel');
+            Route::post('/kegiatan-kelas/{kegiatan}/absensi', [KegiatanKelasController::class, 'simpanAbsensi'])
+                ->name('kegiatan-kelas.absensi.simpan');
             Route::get('/nilai/template', [AdminNilaiController::class, 'downloadTemplate'])->name('nilai.template');
             Route::post('/nilai/import', [AdminNilaiController::class, 'import'])->name('nilai.import');
+            Route::post('/nilai-santri/simpan', [AdminNilaiSantriController::class, 'simpan'])->name('nilai-santri.simpan');
+            Route::post('/nilai-santri/import', [AdminNilaiSantriController::class, 'import'])->name('nilai-santri.import');
+            Route::post('/nilai-tugas/simpan', [AdminNilaiSantriController::class, 'simpan'])->name('nilai-tugas.simpan');
+            Route::post('/nilai-tugas/import', [AdminNilaiSantriController::class, 'import'])->name('nilai-tugas.import');
+            Route::post('/nilai-tugas/tugas', [AdminNilaiTugasUploadController::class, 'storeTugas'])->name('nilai-tugas.tugas.store');
+            Route::post('/nilai-tugas/preview', [AdminNilaiTugasUploadController::class, 'preview'])->name('nilai-tugas.preview');
+            Route::post('/nilai-tugas/import-excel', [AdminNilaiTugasUploadController::class, 'importExcel'])->name('nilai-tugas.import-excel');
+            Route::post('/nilai-tugas/simpan-santri', [AdminNilaiTugasUploadController::class, 'simpanPerSantri'])->name('nilai-tugas.simpan-santri');
             Route::get('/nilai/{nilai}/buka-kembali', [AdminNilaiController::class, 'bukaKembaliForm'])
                 ->name('nilai.buka-kembali.form');
             Route::post('/nilai/{nilai}/buka-kembali', [AdminNilaiController::class, 'bukaKembali'])
                 ->name('nilai.buka-kembali');
-            Route::post('/nilai', [AdminNilaiController::class, 'store'])->name('nilai.store');
 
             // Unggah PDF transkrip per kelas (satu PDF untuk seluruh santri
             // di kelas) lalu kirim ke portal wali santri.
@@ -578,6 +662,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
         Route::middleware('role:'.Akses::roles('akademik.terbit'))->group(function () {
             Route::post('/nilai/terbitkan', [AdminNilaiController::class, 'terbitkan'])->name('nilai.terbitkan');
+            Route::post('/nilai-santri/finalkan', [AdminNilaiSantriController::class, 'finalkan'])->name('nilai-santri.finalkan');
+            Route::post('/nilai-tugas/finalkan', [AdminNilaiSantriController::class, 'finalkan'])->name('nilai-tugas.finalkan');
             Route::post('/kurikulum/{kurikulum}/terbitkan', [AdminKurikulumController::class, 'terbitkan'])->name('kurikulum.terbitkan');
             Route::post('/rapor/terbitkan-semua', [AdminRaporController::class, 'terbitkanSemua'])->name('rapor.terbitkan-semua');
             Route::post('/rapor/{rapor}/terbitkan', [AdminRaporController::class, 'terbitkan'])->name('rapor.terbitkan');
@@ -604,7 +690,9 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 Route::middleware(['auth', 'role:wali_santri'])->prefix('portal')->name('portal.')->group(function () {
     Route::get('/dashboard', [PortalDashboard::class, 'index'])->name('dashboard');
     Route::get('/nilai', [PortalAkademikController::class, 'index'])->name('nilai');
+    Route::get('/kegiatan', [PortalKegiatanController::class, 'index'])->name('kegiatan.index');
     Route::get('/nilai/cetak', [PortalAkademikController::class, 'cetak'])->name('nilai.cetak');
+    Route::get('/nilai/unduh', [PortalAkademikController::class, 'unduhNilai'])->name('nilai.unduh');
 
     Route::get('/nilai/dokumen/{dokumen}', [PortalAkademikController::class, 'dokumenLihat'])->name('nilai.dokumen');
     Route::get('/nilai/dokumen/{dokumen}/unduh', [PortalAkademikController::class, 'dokumenUnduh'])->name('nilai.dokumen.unduh');

@@ -16,21 +16,21 @@
 @if ($santriStatus)
     @if ($santriStatus->status_kelulusan === 'aktif')
         <span
-            class="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300"
+            class="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-1 text-[10px] font-black text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300"
             title="Tertaut ke Data Santri yang masih aktif">
-            <i class="fa-solid fa-link text-[8px]"></i> Santri
+            <i class="fa-solid fa-link text-[9px]"></i> Santri
         </span>
     @else
         <span
-            class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+            class="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white"
             title="Alumni resmi dari kelulusan Data Santri (No. Induk {{ $santriStatus->nomor_induk ?: '-' }})">
-            <i class="fa-solid fa-user-graduate text-[8px]"></i> Alumni
+            <i class="fa-solid fa-graduation-cap text-[9px]"></i> Alumni
         </span>
     @endif
 @else
     <span
-        class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+        class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black text-slate-600 dark:bg-slate-800 dark:text-slate-300"
         title="Ditambahkan manual, tidak tertaut Data Santri">
-        Manual
+        <i class="fa-solid fa-pen text-[9px]"></i> Manual
     </span>
 @endif

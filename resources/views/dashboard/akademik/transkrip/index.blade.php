@@ -15,22 +15,30 @@
     @endphp
 
     <div class="space-y-6">
-        {{-- HEADER --}}
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                    <i class="fa-solid fa-file-lines"></i> Akademik
+        {{-- HERO --}}
+        <div class="relative w-full overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 px-6 py-6 text-white shadow-lg sm:px-8 sm:py-7">
+            <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-teal-300/10 blur-3xl"></div>
+            <div class="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex items-start gap-4">
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lg ring-1 ring-white/20">
+                        <i class="fa-solid fa-file-lines"></i>
+                    </div>
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/25">
+                            <i class="fa-solid fa-graduation-cap"></i> Akademik
+                        </span>
+                        <h2 class="mt-2 text-xl font-black tracking-tight sm:text-2xl">Transkrip Nilai</h2>
+                        <p class="mt-1 max-w-2xl text-[11px] leading-relaxed text-emerald-100/80">
+                            Unggah PDF transkrip <span class="font-bold text-white">per kelas</span>
+                            untuk setiap jenjang, lalu kirim ke portal wali santri. Rekap nilai per santri ada di halaman detail nilai santri.
+                        </p>
+                    </div>
                 </div>
-                <h2 class="mt-1 text-xl font-black text-slate-900 dark:text-white">Transkrip Nilai</h2>
-                <p class="mt-1 max-w-2xl text-xs text-slate-500 dark:text-slate-400">
-                    Unggah PDF transkrip <span class="font-bold text-emerald-700 dark:text-emerald-400">per kelas</span>
-                    untuk setiap jenjang, lalu kirim ke portal wali santri. Rekap nilai per santri ada di halaman detail nilai santri.
-                </p>
+                <span class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-white/10 px-3.5 py-2 text-[11px] font-bold text-white ring-1 ring-white/20 lg:self-center">
+                    <i class="fa-solid fa-building-columns"></i> {{ $user->namaJenjang() }}
+                </span>
             </div>
-            <span
-                class="inline-flex items-center gap-2 self-start rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:self-auto">
-                <i class="fa-solid fa-building-columns"></i> {{ $user->namaJenjang() }}
-            </span>
         </div>
 
         @include('dashboard.akademik._peringatan-jenjang')
@@ -198,7 +206,7 @@
             @else
                 {{-- KATEGORI JENJANG --}}
                 <div class="rounded-3xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div class="flex flex-wrap items-center gap-1.5" role="tablist"
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist"
                         aria-label="Kategori jenjang transkrip">
                         @foreach ($kelasPerJenjang as $idx => $jenjang)
                             @php
@@ -211,7 +219,7 @@
                                 :class="tab === {{ $idx }}
                                     ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
                                     : 'border-transparent bg-slate-50 text-slate-600 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300'"
-                                class="inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-[11px] font-black transition">
+                                class="inline-flex shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-[11px] font-black transition">
                                 <i class="fa-solid {{ $jenjang['ikon'] }} text-[11px]"></i>
                                 <span>{{ $jenjang['kode'] }}</span>
                                 <span class="rounded-full px-1.5 py-0.5 text-[9px] font-black"
@@ -437,11 +445,11 @@
             {{-- MODAL UNGGAH PDF --}}
             @if ($bisaUbah)
                 <div x-show="uploadOpen" x-cloak x-transition.opacity
-                    class="fixed inset-0 z-[80] flex items-end justify-center p-4 sm:items-center"
+                    class="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-4"
                     role="dialog" aria-modal="true" @keydown.escape.window="tutupUnggah()">
                     <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="tutupUnggah()"></div>
                     <div
-                        class="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                        class="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-3xl">
                         <div
                             class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                             <div class="flex items-start gap-3">
@@ -501,11 +509,11 @@
             {{-- MODAL TAMBAH / EDIT KELAS --}}
             @if ($bisaUbah)
                 <div x-show="kelasOpen" x-cloak x-transition.opacity
-                    class="fixed inset-0 z-[80] flex items-end justify-center p-4 sm:items-center"
+                    class="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-4"
                     role="dialog" aria-modal="true" @keydown.escape.window="tutupKelas()">
                     <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="tutupKelas()"></div>
                     <div
-                        class="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                        class="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-3xl">
                         <div
                             class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                             <div class="flex items-start gap-3">

@@ -29,7 +29,10 @@ class RaporController extends Controller
         $jenjang = $slugAdmin
             ?: Jenjang::normalisasi($request->query('jenjang'));
         $kelas = trim((string) $request->query('kelas')) ?: null;
-        $tahun = trim((string) $request->query('tahun_ajaran')) ?: Akademik::tahunAjaranSekarang();
+        $tahunDefault = $jenjang
+            ? Jenjang::tahunAjaran($jenjang, Akademik::tahunAjaranAktif())
+            : Akademik::tahunAjaranAktif();
+        $tahun = trim((string) $request->query('tahun_ajaran')) ?: $tahunDefault;
         $semester = strtolower((string) $request->query('semester')) ?: Akademik::semesterSekarang();
 
         if (! array_key_exists($semester, Akademik::SEMESTER)) {
@@ -64,6 +67,7 @@ class RaporController extends Controller
             ],
             'daftarJenjang' => $this->daftarJenjang($user),
             'daftarKelas' => Akademik::daftarKelas($user, $jenjang),
+            'sistemPenilaian' => $jenjang ? Jenjang::sistemPenilaian($jenjang) : null,
             'bisaUbah' => (bool) $user->bisa('akademik.ubah'),
             'bisaTerbit' => (bool) $user->bisa('akademik.terbit'),
         ]);

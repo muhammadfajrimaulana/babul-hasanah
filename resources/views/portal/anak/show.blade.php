@@ -4,7 +4,7 @@
     @php
         $label = 'text-[10px] font-black uppercase tracking-wider text-slate-400';
         $box = 'rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5';
-        $card = 'rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm';
+        $card = 'rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6';
         $statusBadge = match ($santri->status_kelulusan) {
             'lulus' => 'bg-indigo-100 text-indigo-700',
             'keluar' => 'bg-rose-100 text-rose-700',
@@ -16,7 +16,7 @@
 
     <div class="space-y-6">
         {{-- HEADER --}}
-        <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div class="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div class="flex items-start gap-4">
                     <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 text-xl">
@@ -56,6 +56,10 @@
                             <i class="fa-solid fa-plane-departure"></i> Ajukan Izin Pulang
                         </a>
                     @endif
+                    <a href="{{ route('portal.kegiatan.index', ['anak' => $santri->id]) }}"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100">
+                        <i class="fa-solid fa-person-running"></i> Kegiatan Anak
+                    </a>
                     <a href="{{ route('portal.dashboard') }}"
                         class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-50">
                         <i class="fa-solid fa-arrow-left"></i> Kembali
@@ -93,7 +97,7 @@
 
         {{-- TAB --}}
         <div x-data="{ tab: 'ringkasan' }" class="space-y-4">
-            <div class="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm">
+            <div class="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm sm:flex-wrap sm:overflow-visible">
                 @php
                     $tabItems = [
                         'ringkasan' => 'Ringkasan',
@@ -110,7 +114,7 @@
                 @foreach ($tabItems as $kunci => $teks)
                     <button type="button" @click="tab = '{{ $kunci }}'"
                         :class="tab === '{{ $kunci }}' ? 'bg-emerald-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
-                        class="rounded-xl px-3.5 py-2 text-[11px] font-bold transition">
+                        class="shrink-0 rounded-xl px-3.5 py-2 text-[11px] font-bold transition">
                         {{ $teks }}
                     </button>
                 @endforeach
@@ -159,7 +163,7 @@
             </div>
 
             {{-- NILAI --}}
-            <div x-show="tab === 'nilai'" class="{{ $card }}">
+            <div x-show="tab === 'nilai'" x-cloak class="{{ $card }}">
                 <h3 class="mb-3 text-sm font-black text-slate-900">Nilai Santri</h3>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
@@ -193,7 +197,7 @@
             </div>
 
             {{-- TRANSKRIP PDF --}}
-            <div x-show="tab === 'transkrip'" class="{{ $card }}">
+            <div x-show="tab === 'transkrip'" x-cloak class="{{ $card }}">
                 <div class="mb-4 flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h3 class="text-sm font-black text-slate-900">
@@ -272,7 +276,7 @@
             </div>
 
             {{-- TUGAS & PRESTASI --}}
-            <div x-show="tab === 'tugas'" class="{{ $card }}">
+            <div x-show="tab === 'tugas'" x-cloak class="{{ $card }}">
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <div>
                         <h3 class="mb-3 text-sm font-black text-slate-900">Tugas Harian</h3>
@@ -320,7 +324,7 @@
             </div>
 
             {{-- HAFALAN --}}
-            <div x-show="tab === 'hafalan'" class="{{ $card }}">
+            <div x-show="tab === 'hafalan'" x-cloak class="{{ $card }}">
                 <h3 class="mb-3 text-sm font-black text-slate-900">Hafalan / Setoran</h3>
                 <div class="space-y-2">
                     @forelse ($santri->hafalan as $h)
@@ -336,7 +340,7 @@
             </div>
 
             {{-- PRESENSI --}}
-            <div x-show="tab === 'presensi'" class="{{ $card }}">
+            <div x-show="tab === 'presensi'" x-cloak class="{{ $card }}">
                 <h3 class="mb-3 text-sm font-black text-slate-900">Presensi Kegiatan</h3>
                 <div class="mb-4 flex flex-wrap gap-2">
                     @foreach (['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpa' => 'Alpa'] as $kunci => $teks)
@@ -370,7 +374,7 @@
             </div>
 
             {{-- PELANGGARAN --}}
-            <div x-show="tab === 'pelanggaran'" class="{{ $card }}">
+            <div x-show="tab === 'pelanggaran'" x-cloak class="{{ $card }}">
                 <h3 class="mb-3 text-sm font-black text-slate-900">Riwayat Pelanggaran</h3>
                 <div class="space-y-2">
                     @forelse ($santri->pelanggaran as $pel)
@@ -387,7 +391,7 @@
             </div>
 
             {{-- IZIN --}}
-            <div x-show="tab === 'izin'" class="{{ $card }}">
+            <div x-show="tab === 'izin'" x-cloak class="{{ $card }}">
                 <h3 class="mb-3 text-sm font-black text-slate-900">Izin Pulang</h3>
                 <div class="space-y-2">
                     @forelse ($santri->izin as $iz)
@@ -406,7 +410,7 @@
             </div>
 
             {{-- RIWAYAT KELAS --}}
-            <div x-show="tab === 'riwayat'" class="{{ $card }}">
+            <div x-show="tab === 'riwayat'" x-cloak class="{{ $card }}">
                 <h3 class="mb-3 text-sm font-black text-slate-900">Riwayat Kelas &amp; Jenjang</h3>
                 <div class="space-y-2">
                     @forelse ($santri->riwayatKelas as $r)

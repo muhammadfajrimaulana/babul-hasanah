@@ -19,21 +19,39 @@
             ->values();
     @endphp
 
-    <div class="space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-            <div>
-                <a href="{{ route('admin.akademik.transkrip.index', ['jenjang' => $filter['jenjang'], 'kelas' => $santri->kelas, 'tahun_ajaran' => $filter['tahun'], 'semester' => $filter['semester']]) }}"
-                    class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition">
-                    <i class="fa-solid fa-arrow-left"></i> Kembali ke daftar transkrip
-                </a>
-                <h2 class="mt-1 text-xl font-black text-slate-900 dark:text-white">Detail Transkrip Nilai</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                    {{ $santri->nama_lengkap }} · {{ $santri->nomor_induk }} · {{ $santri->jenjang_pendidikan }} — Kelas {{ $santri->kelas }}
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
+    <div class="w-full space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a href="{{ route('admin.akademik.transkrip.index', ['jenjang' => $filter['jenjang'], 'kelas' => $santri->kelas, 'tahun_ajaran' => $filter['tahun'], 'semester' => $filter['semester']]) }}"
+                class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-500 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                <i class="fa-solid fa-arrow-left text-[10px]"></i> Kembali ke daftar transkrip
+            </a>
+            <a href="{{ route('admin.akademik.transkrip.cetak', [$santri] + $queryCetak) }}" target="_blank"
+                class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 transition hover:text-emerald-800 dark:text-emerald-400">
+                <i class="fa-solid fa-print"></i> Cetak Rincian
+            </a>
+        </div>
+
+        {{-- HERO --}}
+        <div class="relative w-full overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 px-6 py-6 text-white shadow-lg sm:px-8 sm:py-7">
+            <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-teal-300/10 blur-3xl"></div>
+            <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-start gap-4">
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lg ring-1 ring-white/20">
+                        <i class="fa-solid fa-file-lines"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/25">
+                            <i class="fa-solid fa-graduation-cap"></i> Akademik
+                        </span>
+                        <h2 class="mt-2 break-words text-xl font-black tracking-tight sm:text-2xl">Detail Transkrip Nilai</h2>
+                        <p class="mt-1 text-[11px] leading-relaxed text-emerald-100/80">
+                            {{ $santri->nama_lengkap }} · {{ $santri->nomor_induk }} · {{ $santri->jenjang_pendidikan ?: '—' }} — Kelas {{ $santri->kelas ?: '—' }}
+                        </p>
+                    </div>
+                </div>
                 <a href="{{ route('admin.akademik.transkrip.cetak', [$santri] + $queryCetak) }}" target="_blank"
-                    class="inline-flex items-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white px-4 py-2.5 text-xs font-bold transition">
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-800 shadow-sm transition hover:bg-emerald-50">
                     <i class="fa-solid fa-print"></i> Cetak Rincian
                 </a>
             </div>

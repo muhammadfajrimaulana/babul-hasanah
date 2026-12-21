@@ -34,7 +34,7 @@ class JadwalController extends Controller
         $jenjang = $slugAdmin
             ?: Jenjang::normalisasi($request->query('jenjang'));
         $kelas = trim((string) $request->query('kelas')) ?: null;
-        $tahun = trim((string) $request->query('tahun_ajaran')) ?: Akademik::tahunAjaranSekarang();
+        $tahun = trim((string) $request->query('tahun_ajaran')) ?: Akademik::tahunAjaranAktif();
         $semester = strtolower((string) $request->query('semester')) ?: Akademik::semesterSekarang();
 
         if (! array_key_exists($semester, Akademik::SEMESTER)) {

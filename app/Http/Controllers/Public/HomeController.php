@@ -141,7 +141,8 @@ class HomeController extends Controller
         // yang ditambah/dihapus dari Dashboard Jenjang langsung ikut berubah.
         $jenjangBeranda = [];
 
-        foreach (Jenjang::daftarLengkap() as $jenjang) {
+        // Hanya jenjang aktif dan bertanda tampil di beranda yang muncul.
+        foreach (Jenjang::daftarBeranda() as $jenjang) {
             $p = KontenJenjang::untuk($jenjang['slug']);
 
             if ($p === null) {
@@ -160,6 +161,7 @@ class HomeController extends Controller
                 'kategori' => $kartu['kategori'],
                 'deskripsi' => (string) (($jenjang['deskripsi'] ?? '') ?: ($p['tagline'] ?? '')),
                 'durasi' => $kartu['durasi'],
+                'logo_url' => GambarPublik::dariStorage($jenjang['logo'] ?? null),
             ];
         }
 

@@ -25,6 +25,10 @@
                     class="inline-flex items-center gap-2 rounded-xl border border-white/25 hover:bg-white/10 text-white px-4 py-2.5 text-xs font-black transition">
                     <i class="fa-solid fa-trophy"></i> Lihat Prestasi
                 </a>
+                <a href="{{ route('portal.kegiatan.index') }}"
+                    class="inline-flex items-center gap-2 rounded-xl border border-white/25 hover:bg-white/10 text-white px-4 py-2.5 text-xs font-black transition">
+                    <i class="fa-solid fa-person-running"></i> Kegiatan Anak
+                </a>
             </div>
         </div>
 
@@ -108,6 +112,10 @@
                                 class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100">
                                 <i class="fa-solid fa-clock-rotate-left"></i>
                                 {{ $anak->non_aktif ? 'Riwayat Anak' : 'Detail Anak' }}
+                            </a>
+                            <a href="{{ route('portal.kegiatan.index', ['anak' => $anak->id]) }}"
+                                class="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100">
+                                <i class="fa-solid fa-person-running"></i> Kegiatan Anak
                             </a>
                             <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
                                 Wali: {{ $anak->nama_wali ?? Auth::user()->name }}

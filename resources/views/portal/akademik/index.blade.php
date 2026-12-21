@@ -19,24 +19,31 @@
     <div class="space-y-6">
 
         {{-- HEADER --}}
-        <div class="bg-gradient-to-r from-emerald-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-lg space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                <div class="space-y-2">
-                    <span class="bg-emerald-500/20 text-emerald-400 text-[11px] font-bold px-3 py-1 rounded-full border border-emerald-500/30 inline-block">
-                        Rapor / Nilai Santri
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-lg sm:p-8">
+            <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-teal-300/10 blur-3xl"></div>
+            <div class="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div class="flex items-start gap-4">
+                    <span class="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lg ring-1 ring-white/20 sm:flex">
+                        <i class="fa-solid fa-book-open-reader"></i>
                     </span>
-                    <h2 class="text-2xl sm:text-3xl font-black">Nilai Akademik Ananda</h2>
-                    <p class="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-                        Lihat nilai yang sudah diterbitkan pengajar, lengkap dengan rata-rata, predikat, dan catatan per mata pelajaran.
-                    </p>
+                    <div class="space-y-2">
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-400/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-200">
+                            <i class="fa-solid fa-graduation-cap"></i> Rapor / Nilai Santri
+                        </span>
+                        <h2 class="text-xl font-black tracking-tight sm:text-3xl">Nilai Akademik Ananda</h2>
+                        <p class="max-w-2xl text-[11px] leading-relaxed text-emerald-100/80 sm:text-sm">
+                            Lihat nilai yang sudah diterbitkan pengajar, lengkap dengan rata-rata, predikat, dan catatan per mata pelajaran.
+                        </p>
+                    </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
                     <a href="{{ route('portal.prestasi') }}"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/30 px-4 py-2.5 text-xs font-bold text-amber-100 transition">
+                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/20 px-4 py-2.5 text-xs font-bold text-amber-100 transition hover:bg-amber-400/30 sm:flex-none">
                         <i class="fa-solid fa-trophy"></i> Prestasi
                     </a>
                     <a href="{{ route('portal.dashboard') }}"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-4 py-2.5 text-xs font-bold text-white transition">
+                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 sm:flex-none">
                         <i class="fa-solid fa-house"></i> Dashboard
                     </a>
                 </div>
@@ -103,19 +110,26 @@
                     </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-[10px] text-slate-400">Hanya nilai berstatus terbit yang ditampilkan di portal.</p>
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                         <button type="submit"
-                            class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 text-xs font-bold transition inline-flex items-center gap-2">
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800 sm:w-auto">
                             <i class="fa-solid fa-filter"></i> Tampilkan Nilai
                         </button>
                         @if ($anak)
                             <a href="{{ route('portal.nilai.cetak', array_filter($queryCetak)) }}" target="_blank"
-                                class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:border-emerald-400 hover:text-emerald-700 transition inline-flex items-center gap-2"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 sm:w-auto"
                                 title="Cetak rincian nilai yang sudah terbit">
                                 <i class="fa-solid fa-print"></i> Cetak Rincian
                             </a>
+                            @if ($data && $data['mapel']->isNotEmpty())
+                                <a href="{{ route('portal.nilai.unduh', array_filter($queryCetak)) }}"
+                                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 sm:w-auto"
+                                    title="Unduh rincian nilai yang sudah terbit (CSV)">
+                                    <i class="fa-solid fa-download"></i> Unduh Nilai
+                                </a>
+                            @endif
                         @endif
                     </div>
                 </div>
@@ -218,13 +232,73 @@
                                     {{ $filter['tahun'] }} · Semester {{ Akademik::labelSemester($filter['semester']) }}
                                 </p>
                             </div>
-                            <a href="{{ route('portal.nilai.cetak', array_filter($queryCetak)) }}" target="_blank"
-                                class="inline-flex items-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 text-[11px] font-bold transition">
-                                <i class="fa-solid fa-print"></i> Cetak Rincian Nilai
-                            </a>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="{{ route('portal.nilai.cetak', array_filter($queryCetak)) }}" target="_blank"
+                                    class="inline-flex items-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-print"></i> Cetak Rincian Nilai
+                                </a>
+                                <a href="{{ route('portal.nilai.unduh', array_filter($queryCetak)) }}"
+                                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-download"></i> Unduh Nilai (CSV)
+                                </a>
+                            </div>
                         </div>
 
-                        <div class="overflow-x-auto">
+                        {{-- TAMPILAN MOBILE --}}
+                        <div class="divide-y divide-slate-100 md:hidden">
+                            @foreach ($data['mapel'] as $row)
+                                <div class="space-y-3 p-4">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-slate-800">{{ $row['mapel']?->nama ?? 'Mata pelajaran terhapus' }}</p>
+                                            <p class="mt-0.5 text-[10px] text-slate-400">
+                                                KKM {{ $row['mapel']?->kkm ?? 70 }}
+                                                @if ($row['mapel']?->guru)
+                                                    · Guru: {{ $row['mapel']->guru->nama }}
+                                                @endif
+                                            </p>
+                                        </div>
+                                        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-[11px] font-black text-emerald-700">
+                                            {{ $row['predikat'] }}
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-4 gap-1.5 text-center">
+                                        <div class="rounded-lg bg-slate-50 px-1 py-1.5">
+                                            <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Tugas</p>
+                                            <p class="mt-0.5 text-xs font-bold text-slate-700">{{ Akademik::formatNilai($row['tugas']) }}</p>
+                                        </div>
+                                        <div class="rounded-lg bg-slate-50 px-1 py-1.5">
+                                            <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">UTS</p>
+                                            <p class="mt-0.5 text-xs font-bold text-slate-700">{{ Akademik::formatNilai($row['uts']) }}</p>
+                                        </div>
+                                        <div class="rounded-lg bg-slate-50 px-1 py-1.5">
+                                            <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">UAS</p>
+                                            <p class="mt-0.5 text-xs font-bold text-slate-700">{{ Akademik::formatNilai($row['uas']) }}</p>
+                                        </div>
+                                        <div class="rounded-lg bg-slate-50 px-1 py-1.5">
+                                            <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Hafalan</p>
+                                            <p class="mt-0.5 text-xs font-bold text-slate-700">{{ Akademik::formatNilai($row['hafalan']) }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/60 px-3 py-2">
+                                        <p class="text-[10px] font-bold text-emerald-800">
+                                            Nilai Akhir <span class="ml-1 text-sm font-black text-emerald-700">{{ Akademik::formatNilai($row['akhir']) }}</span>
+                                        </p>
+                                        @if ($row['tuntas'])
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-emerald-700">
+                                                <i class="fa-solid fa-check"></i> Tuntas
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-700">
+                                                <i class="fa-solid fa-arrow-trend-down"></i> Belum
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="hidden overflow-x-auto md:block">
                             <table class="w-full min-w-[760px] text-left">
                                 <thead class="bg-slate-50">
                                     <tr>
@@ -317,7 +391,7 @@
                                 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                                     <iframe src="{{ route('portal.nilai.dokumen', $dok) }}#toolbar=1&navpanes=0&view=FitH"
                                         title="Transkrip PDF {{ $dok->judul }}"
-                                        class="h-[420px] w-full sm:h-[600px]"></iframe>
+                                        class="h-[360px] w-full sm:h-[600px]"></iframe>
                                 </div>
                                 <p class="text-[10px] text-slate-400">
                                     <i class="fa-solid fa-circle-info mr-1"></i>

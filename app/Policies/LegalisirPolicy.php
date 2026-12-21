@@ -23,14 +23,21 @@ class LegalisirPolicy
 
     public function proses(User $user, Legalisir $legalisir): bool
     {
-        if (! Akses::bisa($user, 'alumni.ubah')) {
+        if (! Akses::bisa($user, 'legalisir.ubah')) {
             return false;
         }
 
-        $santriId = $legalisir->alumni?->santri_id;
+        $alumni = $legalisir->alumni;
 
-        return $santriId
-            && Akademik::santriQuery($user)->whereKey($santriId)->exists();
+        if (! $alumni) {
+            return false;
+        }
+
+        if ($alumni->santri_id) {
+            return Akademik::santriQuery($user)->whereKey($alumni->santri_id)->exists();
+        }
+
+        return Akses::cocokJenjang($user, $alumni->jenjang);
     }
 
     public function update(User $user, Legalisir $legalisir): bool

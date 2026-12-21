@@ -4,35 +4,51 @@
 
 @section('content')
     @php
+        $user = auth()->user();
         $v = fn ($value) => filled($value) ? $value : '-';
-        $labelCls = 'font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider text-[10px] mb-1';
-        $boxCls = 'bg-slate-50/80 dark:bg-slate-800/40 p-3 rounded-xl';
-        $cardCls = 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm';
-        $iconCls = 'w-10 h-10 rounded-2xl flex items-center justify-center font-bold shrink-0';
-        $bisaUbah = auth()->user()->bisa('alumni.ubah');
+
+        $labelCls = 'text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400';
+        $boxCls = 'rounded-xl border border-emerald-100/80 bg-emerald-50/50 px-3.5 py-2.5 dark:border-emerald-500/15 dark:bg-emerald-500/5';
+        $cardCls = 'rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5';
+        $iconBoxCls = 'grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-sm text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20';
+
+        $bisaUbah = $user->bisa('alumni.ubah');
+        $bisaProsesLegal = $user->bisa('legalisir.ubah');
         $santriDokumen = $tautanSiap ? $alumni->santri : null;
         $dokumenTersedia = $santriDokumen ? $santriDokumen->dokumen->keyBy('jenis') : collect();
+
+        $kataNama = array_values(array_filter(
+            preg_split('/\s+/u', trim((string) ($alumni->nama ?? ''))) ?: [],
+            fn ($k) => $k !== ''
+        ));
+        $inisial = '?';
+        if ($kataNama !== []) {
+            $inisial = mb_strtoupper(mb_substr($kataNama[0], 0, 1));
+            if (count($kataNama) > 1) {
+                $inisial .= mb_strtoupper(mb_substr($kataNama[1], 0, 1));
+            }
+        }
     @endphp
 
-    <div class="max-w-6xl mx-auto py-6 sm:py-8 px-4 sm:px-6 space-y-6">
+    <div class="w-full space-y-5 pb-8">
 
         @if (session('success'))
-            <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300 px-4 py-3.5 rounded-2xl text-xs font-bold flex items-center gap-2.5 shadow-sm">
-                <i class="fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400 text-sm"></i>
+            <div class="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-xs font-bold text-emerald-800 shadow-sm dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <i class="fa-solid fa-circle-check text-sm text-emerald-600 dark:text-emerald-400"></i>
                 <span>{{ session('success') }}</span>
             </div>
         @endif
 
         @if (session('error'))
-            <div class="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 px-4 py-3.5 rounded-2xl text-xs font-bold flex items-center gap-2.5 shadow-sm">
-                <i class="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400 text-sm"></i>
+            <div class="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs font-bold text-rose-800 shadow-sm dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+                <i class="fa-solid fa-circle-exclamation text-sm text-rose-600 dark:text-rose-400"></i>
                 <span>{{ session('error') }}</span>
             </div>
         @endif
 
         @if ($errors->any())
-            <div class="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-800 dark:text-rose-300 px-4 py-3.5 rounded-2xl text-xs font-bold flex items-start gap-2.5 shadow-sm">
-                <i class="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400 text-sm mt-0.5"></i>
+            <div class="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs font-bold text-rose-800 shadow-sm dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+                <i class="fa-solid fa-triangle-exclamation mt-0.5 text-sm text-rose-600 dark:text-rose-400"></i>
                 <div>
                     <p class="font-black">Periksa kembali isian berikut:</p>
                     <ul class="mt-1 list-disc space-y-0.5 pl-4 font-semibold">
@@ -44,64 +60,76 @@
             </div>
         @endif
 
-        <!-- HEADER -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-            <div class="flex items-center gap-4">
-                @if ($alumni->foto_url)
-                    <img src="{{ $alumni->foto_url }}" alt="Foto {{ $alumni->nama }}"
-                        class="w-16 h-16 rounded-2xl object-cover border border-slate-100 dark:border-slate-700">
-                @else
-                    <div class="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl font-black">
-                        {{ mb_strtoupper(mb_substr($alumni->nama, 0, 1)) }}
+        {{-- HERO --}}
+        <section class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6 lg:px-8 lg:py-7">
+            <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-teal-300/10 blur-3xl"></div>
+
+            <div class="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex min-w-0 items-start gap-4">
+                    @if ($alumni->foto_url)
+                        <img src="{{ $alumni->foto_url }}" alt="Foto {{ $alumni->nama }}"
+                            class="h-16 w-16 shrink-0 rounded-2xl object-cover ring-2 ring-white/25 sm:h-20 sm:w-20">
+                    @else
+                        <span class="relative grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/10 text-xl font-black tracking-wide ring-1 ring-white/25 sm:h-20 sm:w-20 sm:text-2xl">
+                            {{ $inisial }}
+                            <span class="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-emerald-800 bg-emerald-300" title="Data Alumni"></span>
+                        </span>
+                    @endif
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/25">
+                            <i class="fa-solid fa-user-graduate"></i> Data Alumni
+                        </span>
+                        <h1 class="mt-2 break-words text-xl font-black leading-tight tracking-tight sm:text-2xl lg:text-3xl">{{ $alumni->nama }}</h1>
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            @include('dashboard.alumni._status', ['alumni' => $alumni, 'tautanSiap' => $tautanSiap])
+                            <span class="text-[11px] font-semibold text-emerald-50/90">
+                                {{ $v($alumni->jenjang) }} &bull; Angkatan {{ $v($alumni->tahun_lulus) }}
+                                @if ($alumni->nisn)
+                                    &bull; NISN {{ $alumni->nisn }}
+                                @endif
+                            </span>
+                        </div>
                     </div>
-                @endif
-                <div>
-                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold uppercase tracking-wider border border-emerald-500/20 mb-1">
-                        Data Alumni
-                    </span>
-                    <h1 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">{{ $alumni->nama }}</h1>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {{ $v($alumni->jenjang) }}
-                        &middot; Angkatan {{ $alumni->tahun_lulus }}
-                        @if ($alumni->nisn)
-                            &middot; NISN {{ $alumni->nisn }}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+                    @if ($bisaUbah)
+                        <a href="{{ route('admin.alumni.edit', $alumni) }}"
+                            class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-white/20 sm:flex-none">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit Data
+                        </a>
+                        @if ($akunSiap)
+                            <form action="{{ route('admin.alumni.reset-password', $alumni) }}" method="POST" class="flex-1 sm:flex-none"
+                                onsubmit="return confirm('{{ $akunAlumni ? 'Reset password' : 'Buat akun' }} alumni {{ $alumni->nama }}? Kredensial dikirim ke {{ $akunAlumni?->email ?: ($alumni->email ?: 'email alumni') }} dan langsung bisa dipakai.');">
+                                @csrf
+                                <button type="submit"
+                                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/20">
+                                    <i class="fa-solid fa-key"></i>
+                                    {{ $akunAlumni ? 'Reset Password' : 'Buat Akun' }}
+                                </button>
+                            </form>
                         @endif
-                    </p>
+                    @endif
+                    <a href="{{ route('admin.alumni.index') }}"
+                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/20 sm:flex-none">
+                        <i class="fa-solid fa-arrow-left"></i> Kembali
+                    </a>
                 </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
-                @if ($bisaUbah)
-                    <a href="{{ route('admin.alumni.edit', $alumni) }}"
-                        class="bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2">
-                        <i class="fa-solid fa-pen"></i> Edit
-                    </a>
-                    @if ($akunSiap)
-                        <form action="{{ route('admin.alumni.reset-password', $alumni) }}" method="POST"
-                            onsubmit="return confirm('{{ $akunAlumni ? 'Reset password' : 'Buat akun' }} alumni {{ $alumni->nama }}? Kredensial dikirim ke {{ $akunAlumni?->email ?: ($alumni->email ?: 'email alumni') }} dan langsung bisa dipakai.');">
-                            @csrf
-                            <button type="submit"
-                                class="bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2">
-                                <i class="fa-solid fa-rotate"></i>
-                                {{ $akunAlumni ? 'Reset Password Alumni' : 'Buat Akun Alumni' }}
-                            </button>
-                        </form>
-                    @endif
-                @endif
-                <a href="{{ route('admin.alumni.index') }}"
-                    class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2">
-                    <i class="fa-solid fa-arrow-left"></i> Kembali
-                </a>
-            </div>
-        </div>
+        </section>
 
-        <!-- LOMPATAN CEPAT -->
-        <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+        {{-- LOMPATAN CEPAT --}}
+        <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
             <span class="mr-1 text-[10px] font-black uppercase tracking-wider text-slate-400">Lompat ke</span>
             @foreach ([
                 '#data-diri' => 'Data Diri',
                 '#kontak' => 'Kontak',
                 '#akun' => 'Akun',
-                '#dokumen' => 'Dokumen & Nilai',
+                '#kegiatan' => 'Kegiatan',
+                '#testimoni' => 'Testimoni',
+                '#dokumen' => 'Dokumen Kelulusan',
+                '#legalisir' => 'Legalisir',
             ] as $target => $label)
                 <a href="{{ $target }}"
                     class="rounded-full border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300">
@@ -110,119 +138,113 @@
             @endforeach
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- DATA PRIBADI & AKADEMIK -->
-            <div class="{{ $cardCls }} scroll-mt-24" id="data-diri">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
-                    <div class="{{ $iconCls }} bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                        <i class="fa-solid fa-id-card"></i>
+        {{-- KARTU 1: DATA PRIBADI & AKADEMIK --}}
+        <section class="{{ $cardCls }} scroll-mt-24" id="data-diri">
+            <div class="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800">
+                <span class="{{ $iconBoxCls }}"><i class="fa-solid fa-id-card"></i></span>
+                <div>
+                    <h2 class="text-sm font-black text-slate-900 dark:text-white">1. Data Pribadi &amp; Akademik</h2>
+                    <p class="text-[10px] text-slate-400">Identitas alumni saat menempuh pendidikan</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="{{ $boxCls }}">
+                    <p class="{{ $labelCls }}">NIS / No. Induk</p>
+                    <p class="mt-1 font-mono text-xs font-black text-slate-900 dark:text-slate-100">
+                        @if ($tautanSiap && $alumni->santri)
+                            <a href="{{ route('admin.santri.detail', $alumni->santri->id) }}"
+                                class="text-emerald-700 hover:underline dark:text-emerald-300">
+                                {{ $v($alumni->santri->nomor_induk) }}
+                            </a>
+                        @else
+                            -
+                        @endif
+                    </p>
+                </div>
+
+                <div class="{{ $boxCls }}">
+                    <p class="{{ $labelCls }}">NISN</p>
+                    <p class="mt-1 font-mono text-xs font-black text-slate-900 dark:text-slate-100">{{ $v($alumni->nisn) }}</p>
+                </div>
+
+                <div class="{{ $boxCls }}">
+                    <p class="{{ $labelCls }}">Jenis Kelamin</p>
+                    <p class="mt-1 text-xs font-black text-slate-900 dark:text-slate-100">
+                        {{ $alumni->jenis_kelamin === 'L' ? 'Laki-laki' : ($alumni->jenis_kelamin === 'P' ? 'Perempuan' : '-') }}
+                    </p>
+                </div>
+
+                <div class="{{ $boxCls }}">
+                    <p class="{{ $labelCls }}">Jenjang Terakhir</p>
+                    <span class="mt-1.5 inline-flex w-fit items-center rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-[#0F5C43] dark:bg-emerald-500/15 dark:text-emerald-300">
+                        {{ $v($alumni->jenjang) }}
+                    </span>
+                </div>
+
+                <div class="{{ $boxCls }}">
+                    <p class="{{ $labelCls }}">Tahun Masuk</p>
+                    <p class="mt-1 text-xs font-black text-slate-900 dark:text-slate-100">{{ $v($alumni->tahun_masuk) }}</p>
+                </div>
+
+                <div class="{{ $boxCls }}">
+                    <p class="{{ $labelCls }}">Tahun Lulus</p>
+                    <p class="mt-1 text-xs font-black text-slate-900 dark:text-slate-100">{{ $v($alumni->tahun_lulus) }}</p>
+                </div>
+
+                <div class="{{ $boxCls }} sm:col-span-2 lg:col-span-3">
+                    <p class="{{ $labelCls }}">Status Data</p>
+                    <div class="mt-1.5">
+                        @if ($tautanSiap && $alumni->santri)
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-1 text-[10px] font-black text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
+                                <i class="fa-solid fa-link text-[9px]"></i>
+                                Tertaut ke santri {{ $alumni->santri->nama_lengkap }}
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                <i class="fa-solid fa-pen text-[9px]"></i> Diinput manual
+                            </span>
+                        @endif
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+
+            {{-- KARTU 2: KONTAK & DOMISILI --}}
+            <section class="{{ $cardCls }} scroll-mt-24" id="kontak">
+                <div class="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800">
+                    <span class="{{ $iconBoxCls }}"><i class="fa-solid fa-address-book"></i></span>
                     <div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Data Pribadi &amp; Akademik</h2>
-                        <p class="text-[11px] text-slate-400">Identitas alumni saat menempuh pendidikan</p>
+                        <h2 class="text-sm font-black text-slate-900 dark:text-white">2. Kontak &amp; Domisili</h2>
+                        <p class="text-[10px] text-slate-400">Data yang dibutuhkan untuk menghubungi alumni</p>
                     </div>
                 </div>
 
-                <dl class="grid grid-cols-1 gap-4 text-xs">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="{{ $boxCls }}">
-                            <dt class="{{ $labelCls }}">NIS / No. Induk</dt>
-                            <dd class="font-bold text-slate-900 dark:text-white font-mono">
-                                @if ($tautanSiap && $alumni->santri)
-                                    <a href="{{ route('admin.santri.detail', $alumni->santri->id) }}"
-                                        class="text-indigo-600 hover:underline dark:text-indigo-400">
-                                        {{ $v($alumni->santri->nomor_induk) }}
-                                    </a>
-                                @else
-                                    -
-                                @endif
-                            </dd>
-                        </div>
-                        <div class="{{ $boxCls }}">
-                            <dt class="{{ $labelCls }}">NISN</dt>
-                            <dd class="font-bold text-slate-900 dark:text-white font-mono">{{ $v($alumni->nisn) }}</dd>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="{{ $boxCls }}">
-                            <dt class="{{ $labelCls }}">Jenis Kelamin</dt>
-                            <dd class="font-bold text-slate-900 dark:text-white">
-                                {{ $alumni->jenis_kelamin === 'L' ? 'Laki-laki' : ($alumni->jenis_kelamin === 'P' ? 'Perempuan' : '-') }}
-                            </dd>
-                        </div>
-                        <div class="{{ $boxCls }}">
-                            <dt class="{{ $labelCls }}">Jenjang Terakhir</dt>
-                            <dd class="font-bold text-emerald-700 dark:text-emerald-400">{{ $v($alumni->jenjang) }}</dd>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="{{ $boxCls }}">
-                            <dt class="{{ $labelCls }}">Tahun Masuk</dt>
-                            <dd class="font-bold text-slate-900 dark:text-white">{{ $v($alumni->tahun_masuk) }}</dd>
-                        </div>
-                        <div class="{{ $boxCls }}">
-                            <dt class="{{ $labelCls }}">Tahun Lulus</dt>
-                            <dd class="font-bold text-slate-900 dark:text-white">{{ $v($alumni->tahun_lulus) }}</dd>
-                        </div>
-                    </div>
-
+                <div class="space-y-2.5">
                     <div class="{{ $boxCls }}">
-                        <dt class="{{ $labelCls }}">Status Data</dt>
-                        <dd class="font-medium text-slate-900 dark:text-white">
-                            @if ($tautanSiap && $alumni->santri)
-                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                                    <i class="fa-solid fa-link text-[9px]"></i>
-                                    Tertaut ke santri {{ $alumni->santri->nama_lengkap }}
-                                </span>
-                            @else
-                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                                    <i class="fa-solid fa-pen text-[9px]"></i> Diinput manual
-                                </span>
-                            @endif
-                        </dd>
+                        <p class="{{ $labelCls }}">No. HP / WhatsApp</p>
+                        <p class="mt-1 font-mono text-xs font-black text-slate-900 dark:text-slate-100">{{ $v($alumni->no_hp) }}</p>
                     </div>
-                </dl>
-            </div>
-
-            <!-- KONTAK & DOMISILI -->
-            <div class="{{ $cardCls }} scroll-mt-24" id="kontak">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
-                    <div class="{{ $iconCls }} bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                        <i class="fa-solid fa-address-book"></i>
+                    <div class="{{ $boxCls }}">
+                        <p class="{{ $labelCls }}">Email</p>
+                        <p class="mt-1 break-all text-xs font-black text-slate-900 dark:text-slate-100">{{ $v($alumni->email) }}</p>
                     </div>
-                    <div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Kontak &amp; Domisili</h2>
-                        <p class="text-[11px] text-slate-400">Data yang dibutuhkan untuk menghubungi alumni</p>
+                    <div class="{{ $boxCls }}">
+                        <p class="{{ $labelCls }}">Alamat</p>
+                        <p class="mt-1 break-words text-xs font-bold leading-relaxed text-slate-900 dark:text-slate-100">{{ $v($alumni->alamat) }}</p>
                     </div>
                 </div>
+            </section>
 
-                <dl class="grid grid-cols-1 gap-4 text-xs">
-                    <div class="{{ $boxCls }}">
-                        <dt class="{{ $labelCls }}">No. HP / WhatsApp</dt>
-                        <dd class="font-bold text-slate-900 dark:text-white font-mono">{{ $v($alumni->no_hp) }}</dd>
-                    </div>
-                    <div class="{{ $boxCls }}">
-                        <dt class="{{ $labelCls }}">Email</dt>
-                        <dd class="font-medium text-slate-900 dark:text-white break-all">{{ $v($alumni->email) }}</dd>
-                    </div>
-                    <div class="{{ $boxCls }}">
-                        <dt class="{{ $labelCls }}">Alamat</dt>
-                        <dd class="font-medium text-slate-900 dark:text-white leading-relaxed">{{ $v($alumni->alamat) }}</dd>
-                    </div>
-                </dl>
-            </div>
-
-            <!-- AKUN LOGIN ALUMNI -->
-            <div class="{{ $cardCls }} scroll-mt-24" id="akun">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
-                    <div class="{{ $iconCls }} bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                        <i class="fa-solid fa-user-lock"></i>
-                    </div>
+            {{-- KARTU 3: AKUN LOGIN ALUMNI --}}
+            <section class="{{ $cardCls }} scroll-mt-24" id="akun">
+                <div class="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800">
+                    <span class="{{ $iconBoxCls }}"><i class="fa-solid fa-user-lock"></i></span>
                     <div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Akun Login Alumni</h2>
-                        <p class="text-[11px] text-slate-400">Username dan status kredensial Portal Alumni</p>
+                        <h2 class="text-sm font-black text-slate-900 dark:text-white">3. Akun Login Alumni</h2>
+                        <p class="text-[10px] text-slate-400">Username dan status kredensial Portal Alumni</p>
                     </div>
                 </div>
 
@@ -232,129 +254,126 @@
                         <p class="mt-1">Jalankan <b>php artisan migrate</b> terlebih dahulu.</p>
                     </div>
                 @elseif ($akunAlumni)
-                    <dl class="grid grid-cols-1 gap-4 text-xs">
+                    <div class="space-y-2.5">
                         <div class="{{ $boxCls }}">
-                            <dt class="{{ $labelCls }}">Username (Email)</dt>
-                            <dd class="font-bold text-slate-900 dark:text-white break-all">{{ $akunAlumni->email }}</dd>
+                            <p class="{{ $labelCls }}">Username (Email)</p>
+                            <p class="mt-1 break-all text-xs font-black text-slate-900 dark:text-slate-100">{{ $akunAlumni->email }}</p>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                             <div class="{{ $boxCls }}">
-                                <dt class="{{ $labelCls }}">Status Akun</dt>
-                                <dd class="font-bold text-slate-900 dark:text-white">
+                                <p class="{{ $labelCls }}">Status Akun</p>
+                                <p class="mt-1 text-xs font-black">
                                     @if ($akunAlumni->is_active)
                                         <span class="text-emerald-700 dark:text-emerald-400">Aktif</span>
                                     @else
                                         <span class="text-rose-600 dark:text-rose-400">Nonaktif</span>
                                     @endif
-                                </dd>
+                                </p>
                             </div>
                             <div class="{{ $boxCls }}">
-                                <dt class="{{ $labelCls }}">Password</dt>
-                                <dd class="font-bold text-slate-900 dark:text-white">
+                                <p class="{{ $labelCls }}">Password</p>
+                                <div class="mt-1.5">
                                     @if ($akunAlumni->must_change_password)
-                                        <span class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                                             Sementara{{ $akunAlumni->passwordSementaraKedaluwarsa() ? ' · kedaluwarsa' : '' }}
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-[#0F5C43] dark:bg-emerald-500/15 dark:text-emerald-300">
                                             Langsung dipakai
                                         </span>
                                     @endif
-                                </dd>
+                                </div>
                             </div>
                         </div>
-                    </dl>
-                    <p class="mt-4 text-[10px] leading-relaxed text-slate-400">
-                        Gunakan tombol <b>Reset Password Alumni</b> untuk mengirim password baru ke username di atas.
+                    </div>
+                    <p class="mt-4 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-[10px] leading-relaxed text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
+                        Gunakan tombol <b>Reset Password</b> di atas untuk mengirim password baru ke username di atas.
                         Password langsung bisa dipakai, hanya dikirim lewat email, dan tidak dapat dilihat oleh admin.
                     </p>
                 @else
-                    <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-400 dark:border-slate-700">
-                        <i class="fa-solid fa-user-lock mb-2 block text-2xl text-slate-300"></i>
-                        Alumni ini belum memiliki akun login. Gunakan <b>Buat Akun Massal</b> pada halaman Data Alumni
-                        atau tombol Reset Password Alumni untuk membuat akun sekaligus mengirim kredensial.
+                    <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center text-xs italic text-slate-400 dark:border-slate-700 dark:bg-slate-800/40">
+                        <i class="fa-solid fa-user-lock mb-2 block text-lg"></i>
+                        Alumni ini belum memiliki akun login. Gunakan tombol <b>Buat Akun</b> di atas atau <b>Buat Akun Massal</b> pada halaman Data Alumni.
                     </div>
                 @endif
-            </div>
+            </section>
 
-            <!-- KEGIATAN SETELAH LULUS -->
-            <div class="{{ $cardCls }}">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
-                    <div class="{{ $iconCls }} bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                        <i class="fa-solid fa-briefcase"></i>
-                    </div>
+            {{-- KARTU 4: KEGIATAN SETELAH LULUS --}}
+            <section class="{{ $cardCls }} scroll-mt-24" id="kegiatan">
+                <div class="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800">
+                    <span class="{{ $iconBoxCls }}"><i class="fa-solid fa-briefcase"></i></span>
                     <div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Kegiatan Setelah Lulus</h2>
-                        <p class="text-[11px] text-slate-400">Kuliah, bekerja, wirausaha, atau mengabdi</p>
+                        <h2 class="text-sm font-black text-slate-900 dark:text-white">4. Kegiatan Setelah Lulus</h2>
+                        <p class="text-[10px] text-slate-400">Kuliah, bekerja, wirausaha, atau mengabdi</p>
                     </div>
                 </div>
 
-                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div class="{{ $boxCls }}">
-                        <dt class="{{ $labelCls }}">Kegiatan</dt>
-                        <dd class="font-bold text-slate-900 dark:text-white">
+                        <p class="{{ $labelCls }}">Kegiatan</p>
+                        <div class="mt-1.5">
                             @if ($alumni->kegiatan)
-                                <span class="inline-block rounded-lg bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-[#0F5C43] dark:bg-emerald-500/15 dark:text-emerald-300">
                                     {{ $alumni->kegiatan }}
                                 </span>
                             @else
-                                -
+                                <span class="text-xs font-black text-slate-900 dark:text-slate-100">-</span>
                             @endif
-                        </dd>
+                        </div>
                     </div>
                     <div class="{{ $boxCls }}">
-                        <dt class="{{ $labelCls }}">Kampus / Tempat Kerja / Usaha</dt>
-                        <dd class="font-bold text-slate-900 dark:text-white">{{ $v($alumni->instansi) }}</dd>
+                        <p class="{{ $labelCls }}">Kampus / Tempat Kerja / Usaha</p>
+                        <p class="mt-1 text-xs font-black text-slate-900 dark:text-slate-100">{{ $v($alumni->instansi) }}</p>
                     </div>
-                </dl>
-            </div>
+                </div>
+            </section>
 
-            <!-- TESTIMONI -->
-            <div class="{{ $cardCls }}">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
-                    <div class="{{ $iconCls }} bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400">
-                        <i class="fa-solid fa-quote-left"></i>
-                    </div>
+            {{-- KARTU 5: TESTIMONI --}}
+            <section class="{{ $cardCls }} scroll-mt-24" id="testimoni">
+                <div class="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800">
+                    <span class="{{ $iconBoxCls }}"><i class="fa-solid fa-quote-left"></i></span>
                     <div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Testimoni</h2>
-                        <p class="text-[11px] text-slate-400">Kesan dan pesan untuk pesantren</p>
+                        <h2 class="text-sm font-black text-slate-900 dark:text-white">5. Testimoni</h2>
+                        <p class="text-[10px] text-slate-400">Kesan dan pesan untuk pesantren</p>
                     </div>
                 </div>
 
                 @if (filled($alumni->testimoni))
-                    <blockquote class="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs italic leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
+                    <blockquote class="rounded-xl border border-emerald-100/80 bg-emerald-50/50 p-4 text-xs italic leading-relaxed text-slate-700 dark:border-emerald-500/15 dark:bg-emerald-500/5 dark:text-slate-300">
                         “{{ $alumni->testimoni }}”
                     </blockquote>
                 @else
-                    <p class="text-xs italic text-slate-400">Belum ada testimoni.</p>
+                    <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center text-xs italic text-slate-400 dark:border-slate-700 dark:bg-slate-800/40">
+                        <i class="fa-solid fa-quote-left mb-2 block text-lg text-slate-300"></i>
+                        Belum ada testimoni.
+                    </div>
                 @endif
-            </div>
+            </section>
         </div>
 
-        <!-- DOKUMEN SANTRI (SATU JALUR UNGGAH SETELAH SANTRI LULUS) -->
-        <div class="{{ $cardCls }} scroll-mt-24" id="dokumen">
-            <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        {{-- KARTU 6: DOKUMEN KELULUSAN --}}
+        <section class="{{ $cardCls }} scroll-mt-24" id="dokumen">
+            <div class="mb-4 flex flex-col gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800 sm:flex-row sm:items-start sm:justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="{{ $iconCls }} bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                        <i class="fa-solid fa-folder-open"></i>
-                    </div>
+                    <span class="{{ $iconBoxCls }}"><i class="fa-solid fa-folder-open"></i></span>
                     <div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Dokumen Santri</h2>
-                        <p class="text-[11px] text-slate-400">
-                            Ijazah, SKL, transkrip kelulusan final, dan sertifikat. Untuk PDF transkrip per semester, gunakan menu Transkrip Nilai.
+                        <h2 class="text-sm font-black text-slate-900 dark:text-white">6. Dokumen Kelulusan</h2>
+                        <p class="text-[10px] leading-relaxed text-slate-400">
+                            Ijazah, SKL, transkrip kelulusan final, dan sertifikat. Titipkan berkas setelah santri dinyatakan lulus; alumni hanya mengunduh.
                             Berkas tampil di <b>/portal/dokumen</b> (wali) dan <b>/alumni/dokumen</b> (alumni).
                         </p>
                     </div>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
                     @if ($santriDokumen)
-                        <span class="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-[#0F5C43] dark:bg-emerald-500/15 dark:text-emerald-300">
+                            <i class="fa-solid fa-folder-open text-[9px]"></i>
                             {{ $dokumenTersedia->count() }}/{{ count(\App\Models\DokumenSantri::JENIS) }} tersedia
                         </span>
                     @endif
                     @if ($santriDokumen && $bisaUbah)
                         <a href="{{ route('admin.santri.detail', $alumni->santri_id) }}"
-                            class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i> Detail santri
                         </a>
                     @endif
@@ -362,13 +381,13 @@
             </div>
 
             @if ($alumni->nilai_path)
-                <div class="mb-5 flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 sm:flex-row sm:items-center sm:justify-between">
+                <div class="mb-4 flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 sm:flex-row sm:items-center sm:justify-between">
                     <p class="font-bold">
                         <i class="fa-solid fa-triangle-exclamation mr-1"></i>
                         Masih ada berkas nilai lama. Unggah ulang sebagai <b>Transkrip Kelulusan (Final)</b> agar tampil di portal.
                     </p>
                     <a href="{{ route('admin.alumni.nilai.unduh', $alumni) }}"
-                        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[10px] font-black text-amber-700 shadow-sm hover:bg-amber-100 dark:bg-slate-900 dark:text-amber-300">
+                        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[10px] font-black text-amber-700 shadow-sm hover:bg-amber-100 dark:bg-slate-900 dark:text-amber-300">
                         <i class="fa-solid fa-download"></i> Unduh nilai lama
                     </a>
                 </div>
@@ -385,7 +404,7 @@
                 @endphp
 
                 @if (! $santriSudahLulus)
-                    <div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                    <div class="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
                         <p class="font-black"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Santri belum dinyatakan lulus.</p>
                         <p class="mt-1">Dokumen akhir dan nilai akhir hanya dapat diunggah setelah status santri diubah menjadi <b>Lulus</b> pada halaman detail santri.</p>
                     </div>
@@ -451,7 +470,67 @@
                     @endforeach
                 </div>
             @endif
-        </div>
+        </section>
 
+        {{-- KARTU 7: LEGALISIR --}}
+        <section class="{{ $cardCls }} scroll-mt-24" id="legalisir">
+            <div class="mb-4 flex flex-col gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800 sm:flex-row sm:items-start sm:justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="{{ $iconBoxCls }}"><i class="fa-solid fa-stamp"></i></span>
+                    <div>
+                        <h2 class="text-sm font-black text-slate-900 dark:text-white">7. Legalisir</h2>
+                        <p class="text-[10px] leading-relaxed text-slate-400">
+                            Pengajuan legalisir dokumen alumni. Perbarui status, isi catatan, dan unggah berkas hasil agar dapat diunduh alumni setelah selesai.
+                        </p>
+                    </div>
+                </div>
+                <span class="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black text-[#0F5C43] dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <i class="fa-solid fa-file-lines text-[9px]"></i> {{ $legalisir->count() }} pengajuan
+                </span>
+            </div>
+
+            @if ($bisaProsesLegal)
+                <form action="{{ route('admin.alumni.legalisir.store', $alumni) }}" method="POST"
+                    class="mb-4 grid grid-cols-1 items-end gap-3 rounded-2xl border border-emerald-100/80 bg-emerald-50/50 p-4 dark:border-emerald-500/15 dark:bg-emerald-500/5 sm:grid-cols-[1fr_130px_auto]">
+                    @csrf
+                    <div>
+                        <label for="jenis_dokumen_legalisir" class="{{ $labelCls }}">Ajukan Legalisir — Jenis Dokumen</label>
+                        <select id="jenis_dokumen_legalisir" name="jenis_dokumen" required
+                            class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                            <option value="">— Pilih dokumen —</option>
+                            @foreach ($jenisDokumen as $label)
+                                <option value="{{ $label }}" @selected(old('jenis_dokumen') === $label)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="jumlah_legalisir" class="{{ $labelCls }}">Jumlah Salinan</label>
+                        <input id="jumlah_legalisir" type="number" name="jumlah" min="1" max="10"
+                            value="{{ old('jumlah', 1) }}" required
+                            class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                    </div>
+                    <button type="submit"
+                        class="inline-flex h-[34px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2 text-[11px] font-black text-white shadow-sm transition hover:bg-emerald-800">
+                        <i class="fa-solid fa-stamp"></i> Ajukan Legalisir
+                    </button>
+                </form>
+            @endif
+
+            <div class="space-y-3">
+                @forelse ($legalisir as $item)
+                    @include('dashboard.alumni._legalisir-item', [
+                        'item' => $item,
+                        'statusLegal' => $statusLegalisir,
+                        'bisaProses' => $bisaProsesLegal,
+                        'tampilNama' => false,
+                    ])
+                @empty
+                    <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center text-xs italic text-slate-400 dark:border-slate-700 dark:bg-slate-800/40">
+                        <i class="fa-solid fa-stamp mb-2 block text-lg text-slate-300"></i>
+                        Belum ada pengajuan legalisir.
+                    </div>
+                @endforelse
+            </div>
+        </section>
     </div>
 @endsection

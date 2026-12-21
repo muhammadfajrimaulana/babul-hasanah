@@ -63,9 +63,9 @@
             </a>
             <div class="flex flex-wrap items-center gap-2">
                 @if ($bisaUbah)
-                    <a href="{{ route('admin.akademik.nilai.index', ['jenjang' => $santri->jenjang_pendidikan, 'kelas' => $santri->kelas] + $queryPeriode) }}#input-cepat"
+                    <a href="{{ route('admin.akademik.nilai.index', ['jenjang' => $santri->jenjang_pendidikan, 'kelas' => $santri->kelas] + $queryPeriode) }}#unggah-nilai"
                         class="{{ $btnGhost }}">
-                        <i class="fa-solid fa-pen-to-square"></i> Input Nilai
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Unggah Nilai
                     </a>
                 @endif
                 <a href="{{ route('admin.akademik.transkrip.show', ['santri' => $santri] + $queryPeriode) }}"

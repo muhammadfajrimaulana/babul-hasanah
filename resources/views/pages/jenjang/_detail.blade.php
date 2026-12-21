@@ -56,6 +56,11 @@
     .jd-kode { display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,.1);
         border: 1px solid rgba(255,255,255,.24); color: var(--gold-light); font-weight: 700; font-size: .78rem;
         letter-spacing: .14em; text-transform: uppercase; padding: 8px 16px; border-radius: 999px; margin-bottom: 18px; }
+    .jd-hero-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .jd-hero-brand .jd-kode { margin-bottom: 0; }
+    .jd-hero-logo { width: 54px; height: 54px; flex: none; display: grid; place-items: center; padding: 6px;
+        border-radius: 16px; background: rgba(255, 255, 255, .94); box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .55); }
+    .jd-hero-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .jd-hero h1 { margin: 0 0 16px; font-size: clamp(1.8rem, 4.2vw, 3rem); font-weight: 800; line-height: 1.16; letter-spacing: -.02em; color: #fff; overflow-wrap: anywhere; max-width: 900px; }
     .jd-hero > .jd-wrap > p { margin: 0; max-width: 700px; color: rgba(255,255,255,.86); line-height: 1.8; font-size: 1.02rem; overflow-wrap: anywhere; }
     .jd-anchors { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 30px; }
@@ -229,6 +234,7 @@
         .jd-tab { padding: 11px 18px; font-size: .82rem; }
         .jd-head h2 { font-size: 1.45rem; }
         .jd-hero h1 { font-size: 1.55rem; }
+        .jd-hero-logo { width: 46px; height: 46px; border-radius: 14px; }
     }
 </style>
 
@@ -242,7 +248,14 @@
                 <a href="{{ route('jenjang.index') }}">Jenjang</a><i class="fa-solid fa-chevron-right"></i>
                 <span>{{ $p['kode'] }}</span>
             </nav>
-            <span class="jd-kode"><i class="fa-solid {{ $p['ikon'] }}"></i> {{ $p['kode'] }}</span>
+            <div class="jd-hero-brand">
+                @if (! empty($p['logo_url']))
+                    <span class="jd-hero-logo">
+                        <img src="{{ $p['logo_url'] }}" alt="Logo {{ $p['nama'] }}">
+                    </span>
+                @endif
+                <span class="jd-kode"><i class="fa-solid {{ $p['ikon'] }}"></i> {{ $p['kode'] }}</span>
+            </div>
             <h1>{{ $p['nama'] }}</h1>
             <p>{{ $p['tagline'] }}</p>
             <nav class="jd-anchors" aria-label="Isi halaman">

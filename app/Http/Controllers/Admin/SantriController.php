@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\KredensialMail;
 use App\Models\Alumni;
+use App\Models\DokumenSantri;
+use App\Models\Legalisir;
+use App\Models\NilaiSantri;
 use App\Models\PendaftaranOnline;
 use App\Models\Santri;
 use App\Models\User;
@@ -38,6 +41,7 @@ class SantriController extends Controller
 
         // Pencarian memakai parameter `q`, konsisten dengan halaman admin lain.
         $cari = mb_substr(trim((string) $request->input('q', '')), 0, 100);
+        $filterKelas = mb_substr(trim((string) $request->input('kelas', '')), 0, 50);
 
         $query = Santri::with($tautanSiap ? ['user', 'pendaftaranOnline', 'alumni'] : ['user', 'pendaftaranOnline'])->latest();
 
@@ -55,6 +59,79 @@ class SantriController extends Controller
         } elseif ($filterJenjang !== '') {
             $nilaiJenjang = RekapJenjang::nilaiDb(Santri::class, 'jenjang_pendidikan', $filterJenjang);
             $query->whereIn('jenjang_pendidikan', $nilaiJenjang ?: ['__tidak_ada__']);
+        }
+
+        if ($filterKelas !== '') {
+            $query->where('kelas', $filterKelas);
+        }
+
+        // Ringkasan jumlah santri aktif per jenjang untuk kartu di atas tabel.
+        $basisJenjang = Santri::query();
+        if ($kelulusanSiap) {
+            $basisJenjang->where(function ($w) {
+                $w->whereNull('status_kelulusan')
+                    ->orWhere('status_kelulusan', '!=', Santri::STATUS_LULUS);
+            });
+        }
+        if ($batasiJenjang) {
+            $basisJenjang->whereIn('jenjang_pendidikan', Akses::nilaiJenjangDb($user, Santri::class, 'jenjang_pendidikan') ?: ['__tidak_ada__']);
+        }
+
+        $jumlahPerJenjang = [];
+        try {
+            $barisJenjang = (clone $basisJenjang)
+                ->selectRaw('jenjang_pendidikan as jenjang, COUNT(*) as jml')
+                ->whereNotNull('jenjang_pendidikan')
+                ->groupBy('jenjang_pendidikan')
+                ->get();
+
+            foreach ($barisJenjang as $baris) {
+                $slug = Jenjang::normalisasi($baris->jenjang);
+                if ($slug) {
+                    $jumlahPerJenjang[$slug] = ($jumlahPerJenjang[$slug] ?? 0) + (int) $baris->jml;
+                }
+            }
+        } catch (\Throwable $e) {
+            $jumlahPerJenjang = [];
+        }
+
+        $slugDibatasi = $batasiJenjang ? Akses::jenjangSlug($user) : null;
+        $ringkasanJenjang = [];
+        foreach (Jenjang::semua() as $jenjang) {
+            if ($batasiJenjang && $jenjang['slug'] !== $slugDibatasi) {
+                continue;
+            }
+
+            $ringkasanJenjang[] = array_merge($jenjang, [
+                'jumlah' => (int) ($jumlahPerJenjang[$jenjang['slug']] ?? 0),
+                'aktif' => $filterJenjang === $jenjang['slug'],
+            ]);
+        }
+
+        $totalJenjang = array_sum(array_column($ringkasanJenjang, 'jumlah'));
+
+        // Pilihan kelas mengikuti jenjang terpilih (atau seluruh jenjang).
+        $daftarKelas = [];
+        try {
+            $basisKelas = clone $basisJenjang;
+            if ($filterJenjang !== '') {
+                $nilaiJenjangKelas = RekapJenjang::nilaiDb(Santri::class, 'jenjang_pendidikan', $filterJenjang);
+                $basisKelas->whereIn('jenjang_pendidikan', $nilaiJenjangKelas ?: ['__tidak_ada__']);
+            }
+            $daftarKelas = $basisKelas
+                ->whereNotNull('kelas')
+                ->where('kelas', '!=', '')
+                ->distinct()
+                ->orderBy('kelas')
+                ->pluck('kelas')
+                ->map(fn ($kelas) => (string) $kelas)
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            $daftarKelas = [];
+        }
+        if ($filterKelas !== '' && ! in_array($filterKelas, $daftarKelas, true)) {
+            $daftarKelas[] = $filterKelas;
         }
 
         if ($cari !== '') {
@@ -101,8 +178,12 @@ class SantriController extends Controller
             'kelulusanSiap' => $kelulusanSiap,
             'tautanSiap' => $tautanSiap,
             'filterJenjang' => $filterJenjang,
+            'filterKelas' => $filterKelas,
             'cari' => $cari,
             'daftarJenjang' => $batasiJenjang ? [] : Jenjang::semua(),
+            'daftarKelas' => $daftarKelas,
+            'ringkasanJenjang' => $ringkasanJenjang,
+            'totalJenjang' => $totalJenjang,
             'bisaFilterJenjang' => ! $batasiJenjang,
             'namaJenjangAdmin' => $batasiJenjang ? Akses::namaJenjang($user) : null,
         ]);
@@ -118,7 +199,6 @@ class SantriController extends Controller
             'hafalan' => fn ($q) => $q->latest('tanggal')->limit(10),
             'pelanggaran' => fn ($q) => $q->latest('tanggal')->limit(10),
             'izin' => fn ($q) => $q->latest()->limit(10),
-            'dokumen',
             'riwayatKelas' => fn ($q) => $q->latest(),
             'pengajuanPerubahan' => fn ($q) => $q->latest()->limit(10),
         ])->findOrFail($id);
@@ -142,12 +222,31 @@ class SantriController extends Controller
             ? Alumni::where('santri_id', $santri->id)->first()
             : null;
 
+        $legalisirAlumni = $alumniTertaut
+            ? $alumniTertaut->legalisir()->with('pemroses')->latest()->limit(5)->get()
+            : collect();
+
+        $tahunAjaran = Akademik::tahunAjaranAktif();
+
+        $rataNilai = null;
+        try {
+            if (Schema::hasTable('nilai_santri')) {
+                $rata = NilaiSantri::where('santri_id', $santri->id)->avg('nilai');
+                $rataNilai = $rata !== null ? round((float) $rata, 1) : null;
+            }
+        } catch (\Throwable $e) {
+            $rataNilai = null;
+        }
+
         return view('dashboard.santri.detail', compact(
             'santri',
             'pendaftaranOnline',
             'kelulusanSiap',
             'tautanSiap',
-            'alumniTertaut'
+            'alumniTertaut',
+            'legalisirAlumni',
+            'tahunAjaran',
+            'rataNilai'
         ));
     }
 
@@ -376,7 +475,7 @@ class SantriController extends Controller
     }
 
     /**
-     * Tempat sampah santri — hanya Superadmin.
+     * Tempat sampah santri â€” hanya Superadmin.
      *
      * onlyTrashed() melengkapi global scope SoftDeletes sehingga halaman ini
      * menampilkan hanya data yang bisa dipulihkan, bukan seluruh santri.

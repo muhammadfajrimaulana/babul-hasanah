@@ -29,27 +29,144 @@ class KelasController extends Controller
     {
         $user = auth()->user();
         $jenjangAdmin = Akses::jenjangSlug($user);
+        $tahunAktif = Akademik::tahunAjaranAktif();
 
-        $query = Kelas::query()->with(['waliKelas'])->withCount('santri');
+        $daftarJenjang = Jenjang::semua();
 
         if (Akses::dibatasiJenjang($user)) {
-            $query->where('jenjang', $jenjangAdmin ?: '__tidak_ada__');
-        } elseif ($request->filled('jenjang')) {
-            $slug = Jenjang::normalisasi($request->input('jenjang'));
-            $query->where('jenjang', $slug ?: '__tidak_ada__');
+            $daftarJenjang = array_values(array_filter(
+                $daftarJenjang,
+                static fn (array $jenjang): bool => $jenjang['slug'] === $jenjangAdmin
+            ));
+        }
+
+        $filterJenjang = $jenjangAdmin
+            ?: (Jenjang::normalisasi($request->input('jenjang')) ?: null);
+
+        $galatMuat = null;
+        $kelasData = [];
+
+        if (! Kelas::siap()) {
+            $galatMuat = 'Tabel kelas belum tersedia. Jalankan migrasi database terlebih dahulu.';
+        } else {
+            try {
+                $query = Kelas::query()
+                    ->with(['waliKelas'])
+                    ->withCount('santri')
+                    ->where('tahun_ajaran', $tahunAktif);
+
+                if (Akses::dibatasiJenjang($user)) {
+                    $query->where('jenjang', $jenjangAdmin ?: '__tidak_ada__');
+                }
+
+                $urutanJenjang = [];
+                foreach (Jenjang::semua() as $indeks => $jenjang) {
+                    $urutanJenjang[$jenjang['slug']] = $indeks;
+                }
+
+                $daftarKelas = $query->get()->sort(function (Kelas $a, Kelas $b) use ($urutanJenjang): int {
+                    $slugA = Jenjang::normalisasi($a->jenjang) ?: (string) $a->jenjang;
+                    $slugB = Jenjang::normalisasi($b->jenjang) ?: (string) $b->jenjang;
+                    $urutanA = $urutanJenjang[$slugA] ?? PHP_INT_MAX;
+                    $urutanB = $urutanJenjang[$slugB] ?? PHP_INT_MAX;
+
+                    if ($urutanA !== $urutanB) {
+                        return $urutanA <=> $urutanB;
+                    }
+
+                    return strnatcasecmp((string) $a->nama, (string) $b->nama);
+                })->values();
+
+                foreach ($daftarKelas as $k) {
+                    $slug = Jenjang::normalisasi($k->jenjang) ?: (string) $k->jenjang;
+                    $info = Jenjang::cari($slug);
+                    $kapasitas = Jenjang::kapasitasKelas($slug);
+                    $jumlahSantri = (int) ($k->santri_count ?? 0);
+                    $persen = $kapasitas > 0
+                        ? (int) round(($jumlahSantri / $kapasitas) * 100)
+                        : 0;
+                    $tahun = (string) ($k->tahun_ajaran ?: $tahunAktif);
+
+                    $kelasData[] = [
+                        'id' => (int) $k->id,
+                        'nama' => (string) $k->nama,
+                        'tingkat' => $k->tingkat,
+                        'tahun_ajaran' => $tahun,
+                        'jenjang' => $slug,
+                        'jenjang_kode' => (string) ($info['kode'] ?? strtoupper($slug)),
+                        'jenjang_label' => (string) ($info['nama'] ?? Jenjang::label($slug)),
+                        'wali_kelas_id' => $k->wali_kelas_id ? (string) $k->wali_kelas_id : '__none__',
+                        'wali_nama' => $k->waliKelas?->nama ?? 'Belum ditentukan',
+                        'santri_count' => $jumlahSantri,
+                        'kapasitas' => $kapasitas,
+                        'penuh' => $jumlahSantri >= $kapasitas,
+                        'persen' => $persen,
+                        'ruang' => 'Ruang '.$k->nama,
+                        'aktif' => (bool) $k->aktif,
+                        'santri_url' => route('admin.santri.index', [
+                            'jenjang' => $slug,
+                            'kelas' => $k->nama,
+                        ]),
+                        'jadwal_url' => route('admin.akademik.jadwal.index', [
+                            'jenjang' => $slug,
+                            'kelas' => $k->nama,
+                            'tahun_ajaran' => $tahun,
+                        ]),
+                        'rekap_url' => route('admin.kelas.rekap', $k),
+                        'update_url' => route('admin.kelas.update', $k),
+                        'delete_url' => route('admin.kelas.destroy', $k),
+                        'duplikat_url' => route('admin.kelas.duplikat', $k),
+                        'arsip_url' => route('admin.kelas.arsip', $k),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                $galatMuat = 'Terjadi kesalahan saat memuat data kelas. Periksa koneksi database lalu muat ulang halaman.';
+                $kelasData = [];
+            }
+        }
+
+        $dataJenjang = [];
+        foreach ($daftarJenjang as $jenjang) {
+            $dataJenjang[] = [
+                'slug' => (string) $jenjang['slug'],
+                'kode' => (string) ($jenjang['kode'] ?? $jenjang['slug']),
+                'nama' => (string) $jenjang['nama'],
+                'ikon' => (string) ($jenjang['ikon'] ?? 'fa-graduation-cap'),
+                'warna' => (string) ($jenjang['warna'] ?? '#059669'),
+            ];
+        }
+
+        $guruData = [];
+        try {
+            $guruData = Guru::query()
+                ->orderBy('nama')
+                ->get(['id', 'nama'])
+                ->map(static fn (Guru $guru): array => [
+                    'id' => (string) $guru->id,
+                    'nama' => (string) $guru->nama,
+                ])
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            report($e);
+            $guruData = [];
+            if (! $galatMuat) {
+                $galatMuat = 'Terjadi kesalahan saat memuat data kelas. Periksa koneksi database lalu muat ulang halaman.';
+            }
         }
 
         return view('dashboard.kelas.index', [
-            'kelas' => $query->orderBy('jenjang')->orderBy('nama')->get(),
-            'gurus' => Guru::query()->orderBy('nama')->get(),
-            'daftarJenjang' => Jenjang::semua(),
+            'kelasData' => $kelasData,
+            'gurus' => $guruData,
+            'daftarJenjang' => $dataJenjang,
             'jenjangAdmin' => $jenjangAdmin,
-            'filterJenjang' => $request->input('jenjang'),
+            'filterJenjang' => $filterJenjang,
             'bolehUbah' => $user->bisa('kelas.ubah'),
-            'bolehGuru' => $user->bisa('guru.ubah'),
-            'tahunAjaran' => now()->month >= 7
-                ? now()->year.'/'.(now()->year + 1)
-                : (now()->year - 1).'/'.now()->year,
+            'tahunAjaran' => $tahunAktif,
+            'tahunPilihan' => Akademik::tahunAjaranPilihan(),
+            'galatMuat' => $galatMuat,
+            'peranLabel' => Akses::label($user->role),
         ]);
     }
 
@@ -64,7 +181,8 @@ class KelasController extends Controller
     {
         $this->pastikanJenjang($kelas);
 
-        $tahun = trim((string) $request->input('tahun_ajaran')) ?: Akademik::tahunAjaranSekarang();
+        $tahun = trim((string) $request->input('tahun_ajaran'))
+            ?: Jenjang::tahunAjaran($kelas->jenjang, Akademik::tahunAjaranAktif());
         $semester = strtolower((string) $request->input('semester')) ?: Akademik::semesterSekarang();
 
         if (! array_key_exists($semester, Akademik::SEMESTER)) {
@@ -130,6 +248,17 @@ class KelasController extends Controller
 
         $data = $this->validasi($request);
 
+        if ($this->namaKelasSudahAda($data['jenjang'], $data['tahun_ajaran'], $data['nama'])) {
+            return back()->withInput()->with(
+                'error',
+                'Kelas '.$data['nama'].' sudah ada di jenjang ini untuk tahun ajaran '.$data['tahun_ajaran'].'.'
+            );
+        }
+
+        if ($galat = $this->cekBatasKelas($data['jenjang'], $data['tahun_ajaran'])) {
+            return back()->withInput()->with('error', $galat);
+        }
+
         $kelas = Kelas::create([
             'jenjang' => $data['jenjang'],
             'nama' => $data['nama'],
@@ -154,6 +283,22 @@ class KelasController extends Controller
         $this->pastikanJenjang($kelas);
 
         $data = $this->validasi($request);
+
+        if ($this->namaKelasSudahAda($data['jenjang'], $data['tahun_ajaran'], $data['nama'], $kelas->id)) {
+            return back()->withInput()->with(
+                'error',
+                'Kelas '.$data['nama'].' sudah ada di jenjang ini untuk tahun ajaran '.$data['tahun_ajaran'].'.'
+            );
+        }
+
+        $pindahJenjang = $kelas->jenjang !== $data['jenjang']
+            || (string) $kelas->tahun_ajaran !== $data['tahun_ajaran'];
+
+        if ($pindahJenjang
+            && ($galat = $this->cekBatasKelas($data['jenjang'], $data['tahun_ajaran'], $kelas->id))
+        ) {
+            return back()->withInput()->with('error', $galat);
+        }
 
         $waliLama = $kelas->wali_kelas_id;
         $kelas->update([
@@ -194,66 +339,85 @@ class KelasController extends Controller
         return back()->with('success', 'Kelas '.$nama.' berhasil dihapus.');
     }
 
-    public function storeGuru(Request $request)
+    public function duplikat(Kelas $kelas)
     {
-        abort_unless(auth()->user()->bisa('guru.ubah'), 403);
+        abort_unless(auth()->user()->bisa('kelas.ubah'), 403);
+        $this->pastikanJenjang($kelas);
 
-        $data = $request->validate([
-            'nama' => ['required', 'string', 'max:150'],
-            'nip' => ['nullable', 'string', 'max:50'],
-            'jenis_kelamin' => ['nullable', Rule::in(['L', 'P'])],
-            'aktif' => ['nullable', 'boolean'],
-        ]);
+        $tahun = (string) ($kelas->tahun_ajaran ?: Akademik::tahunAjaranAktif());
 
-        $guru = Guru::create([
-            'nama' => $data['nama'],
-            'nip' => $data['nip'] ?? null,
-            'jenis_kelamin' => $data['jenis_kelamin'] ?? null,
-            'aktif' => $request->boolean('aktif', true),
-        ]);
-
-        CatatanAktivitas::catat('tambah_guru', $guru, ['nama' => $guru->nama]);
-
-        return back()->with('success', 'Data guru '.$guru->nama.' berhasil ditambahkan. Guru tidak memiliki akun login.');
-    }
-
-    public function updateGuru(Request $request, Guru $guru)
-    {
-        abort_unless(auth()->user()->bisa('guru.ubah'), 403);
-
-        $data = $request->validate([
-            'nama' => ['required', 'string', 'max:150'],
-            'nip' => ['nullable', 'string', 'max:50'],
-            'jenis_kelamin' => ['nullable', Rule::in(['L', 'P'])],
-            'aktif' => ['nullable', 'boolean'],
-        ]);
-
-        $guru->update([
-            'nama' => $data['nama'],
-            'nip' => $data['nip'] ?? null,
-            'jenis_kelamin' => $data['jenis_kelamin'] ?? null,
-            'aktif' => $request->boolean('aktif', true),
-        ]);
-
-        CatatanAktivitas::catat('ubah_guru', $guru, ['nama' => $guru->nama]);
-
-        return back()->with('success', 'Data guru berhasil diperbarui.');
-    }
-
-    public function destroyGuru(Guru $guru)
-    {
-        abort_unless(auth()->user()->bisa('guru.ubah'), 403);
-
-        if ($guru->kelas()->exists()) {
-            return back()->with('error', 'Guru ini masih menjadi wali kelas. Ganti wali kelas terlebih dahulu.');
+        if ($galat = $this->cekBatasKelas($kelas->jenjang, $tahun)) {
+            return back()->with('error', $galat);
         }
 
-        $nama = $guru->nama;
-        $guru->delete();
+        $dasar = trim((string) $kelas->nama) ?: 'Kelas';
+        $nama = $dasar.' (Salinan)';
+        $urutan = 2;
 
-        CatatanAktivitas::catat('hapus_guru', null, ['nama' => $nama]);
+        while ($this->namaKelasSudahAda($kelas->jenjang, $tahun, $nama)) {
+            $nama = $dasar.' (Salinan '.$urutan.')';
+            $urutan++;
+        }
 
-        return back()->with('success', 'Data guru '.$nama.' berhasil dihapus.');
+        $baru = Kelas::create([
+            'jenjang' => $kelas->jenjang,
+            'nama' => $nama,
+            'tingkat' => $kelas->tingkat,
+            'tahun_ajaran' => $tahun,
+            'wali_kelas_id' => $kelas->wali_kelas_id,
+            'aktif' => true,
+        ]);
+
+        CatatanAktivitas::catat('duplikat_kelas', $baru, [
+            'sumber_id' => $kelas->id,
+            'jenjang' => $baru->jenjang,
+            'nama' => $baru->nama,
+        ]);
+
+        return back()->with('success', 'Kelas '.$kelas->nama.' berhasil diduplikasi menjadi '.$baru->nama.'.');
+    }
+
+    public function arsip(Kelas $kelas)
+    {
+        abort_unless(auth()->user()->bisa('kelas.ubah'), 403);
+        $this->pastikanJenjang($kelas);
+
+        $aktifkan = ! $kelas->aktif;
+        $kelas->update(['aktif' => $aktifkan]);
+
+        CatatanAktivitas::catat($aktifkan ? 'aktifkan_kelas' : 'arsipkan_kelas', $kelas, [
+            'jenjang' => $kelas->jenjang,
+            'nama' => $kelas->nama,
+        ]);
+
+        return back()->with(
+            'success',
+            $aktifkan
+                ? 'Kelas '.$kelas->nama.' berhasil diaktifkan kembali.'
+                : 'Kelas '.$kelas->nama.' berhasil diarsipkan.'
+        );
+    }
+
+    private function namaKelasSudahAda(string $jenjang, string $tahun, string $nama, ?int $kecualiId = null): bool
+    {
+        if (! Kelas::siap()) {
+            return false;
+        }
+
+        $query = Kelas::query()
+            ->where('jenjang', $jenjang)
+            ->where('tahun_ajaran', $tahun)
+            ->whereRaw('LOWER(nama) = ?', [mb_strtolower(trim($nama))]);
+
+        if ($kecualiId) {
+            $query->whereKeyNot($kecualiId);
+        }
+
+        try {
+            return $query->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /** @return array<string, mixed> */
@@ -293,6 +457,78 @@ class KelasController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Alasan batas kelas terlampaui, atau null bila masih boleh.
+     * Batas dihitung per jenjang dan tahun ajaran.
+     */
+    private function cekBatasKelas(string $slug, string $tahun, ?int $kecualiId = null): ?string
+    {
+        if (! Kelas::siap()) {
+            return null;
+        }
+
+        try {
+            $query = Kelas::query()
+                ->where('jenjang', $slug)
+                ->where('tahun_ajaran', $tahun);
+
+            if ($kecualiId) {
+                $query->whereKeyNot($kecualiId);
+            }
+
+            $terpakai = (int) $query->count();
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        $batas = Jenjang::batasKelas($slug);
+
+        if ($terpakai < $batas) {
+            return null;
+        }
+
+        return 'Batas maksimal kelas jenjang '.Jenjang::label($slug)
+            .' untuk tahun ajaran '.$tahun.' adalah '.$batas.' kelas. '
+            .'Ubah pengaturan jumlah kelas maksimal jenjang bila perlu.';
+    }
+
+    /**
+     * Ringkasan pemakaian kuota kelas tiap jenjang untuk ditampilkan di view.
+     *
+     * @param  array<int, array<string, mixed>>  $daftarJenjang
+     * @return array<string, array{terpakai: int, batas: int, tahun: string}>
+     */
+    private function ringkasanKuota(array $daftarJenjang, string $tahunDefault): array
+    {
+        $hasil = [];
+
+        if (! Kelas::siap()) {
+            return $hasil;
+        }
+
+        foreach ($daftarJenjang as $jenjang) {
+            $slug = (string) $jenjang['slug'];
+            $tahun = Jenjang::tahunAjaran($slug, $tahunDefault);
+
+            try {
+                $terpakai = (int) Kelas::query()
+                    ->where('jenjang', $slug)
+                    ->where('tahun_ajaran', $tahun)
+                    ->count();
+            } catch (\Throwable $e) {
+                $terpakai = 0;
+            }
+
+            $hasil[$slug] = [
+                'terpakai' => $terpakai,
+                'batas' => Jenjang::batasKelas($slug),
+                'tahun' => $tahun,
+            ];
+        }
+
+        return $hasil;
     }
 
     private function pastikanJenjang(Kelas $kelas): void

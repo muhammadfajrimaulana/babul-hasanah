@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Akademik;
 
 use App\Http\Controllers\Controller;
+use App\Models\DokumenNilai;
 use App\Models\MataPelajaran;
 use App\Models\NilaiSantri;
 use App\Support\Akademik;
@@ -11,9 +12,7 @@ use App\Support\CatatanAktivitas;
 use App\Support\ImportNilai;
 use App\Support\Jenjang;
 use App\Support\Rapor;
-use App\Support\TugasHarian;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -58,11 +57,26 @@ class NilaiController extends Controller
             'draft' => $semuaNilai->where('status', 'draft')->count(),
             'terbit' => $semuaNilai->where('status', 'published')->count(),
             'rata' => $semuaNilai->avg('nilai'),
-            'tugas_belum' => TugasHarian::query()
-                ->whereIn('santri_id', $idSantri)
-                ->where('label', TugasHarian::BELUM)
-                ->count(),
         ];
+
+        // Daftar santri yang bisa dipilih untuk unggah rapor PDF.
+        $santriPdf = Akademik::santriQuery($user, $filter['jenjang'])
+            ->when($filter['kelas'], fn ($q) => $q->where('kelas', $filter['kelas']))
+            ->orderBy('nama_lengkap')
+            ->get(['id', 'nama_lengkap', 'nomor_induk', 'kelas', 'jenjang_pendidikan']);
+
+        $dokumenSiap = DokumenNilai::siap();
+        $dokumenPdf = collect();
+
+        if ($dokumenSiap && $santriPdf->isNotEmpty()) {
+            $dokumenPdf = DokumenNilai::query()
+                ->with('santri')
+                ->whereIn('santri_id', $santriPdf->pluck('id'))
+                ->where('tahun_ajaran', $filter['tahun'])
+                ->where('semester', $filter['semester'])
+                ->orderByDesc('created_at')
+                ->get();
+        }
 
         // Data panel input cepat: semua santri pada kelas terpilih beserta
         // nilai untuk mapel & kategori yang sedang dipilih di filter.
@@ -91,124 +105,14 @@ class NilaiController extends Controller
             'ringkasan' => $ringkasan,
             'santriKonteks' => $santriKonteks,
             'nilaiKonteks' => $nilaiKonteks,
+            'santriPdf' => $santriPdf,
+            'dokumenPdf' => $dokumenPdf,
+            'dokumenSiap' => $dokumenSiap,
             'daftarKelas' => Akademik::daftarKelas($user, $filter['jenjang']),
             'daftarMapel' => $this->daftarMapel($user, $filter['jenjang']),
             'daftarJenjang' => $this->daftarJenjang($user),
             'tahunPilihan' => Akademik::tahunAjaranPilihan(),
         ]);
-    }
-
-    /* ======================================================= Input manual */
-
-    public function store(Request $request)
-    {
-        Gate::authorize('create', NilaiSantri::class);
-        abort_unless($request->user()->bisa('akademik.ubah'), 403);
-
-        $konteks = $this->konteks($request);
-        $user = $request->user();
-
-        $data = $request->validate([
-            'nilai' => ['array'],
-            'nilai.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'catatan' => ['array'],
-            'catatan.*' => ['nullable', 'string', 'max:255'],
-        ], [
-            'nilai.*.numeric' => 'Nilai harus berupa angka.',
-            'nilai.*.min' => 'Nilai minimal 0.',
-            'nilai.*.max' => 'Nilai maksimal 100.',
-        ]);
-
-        $idSantri = Akademik::santriQuery($user, $konteks['jenjang'])
-            ->where('kelas', $konteks['kelas'])
-            ->pluck('id')
-            ->all();
-
-        $jumlah = 0;
-        $dikembalikan = 0;
-
-        DB::transaction(function () use ($data, $konteks, $idSantri, $user, &$jumlah, &$dikembalikan) {
-            $inputNilai = is_array($data['nilai'] ?? null) ? $data['nilai'] : [];
-
-            foreach ($idSantri as $santriId) {
-                // Santri yang tidak dirender pada form tidak boleh dianggap
-                // dikosongkan, agar draft miliknya tidak ikut terhapus.
-                if (! array_key_exists($santriId, $inputNilai)) {
-                    continue;
-                }
-
-                $nilaiBaru = $inputNilai[$santriId];
-                $catatanBaru = trim((string) ($data['catatan'][$santriId] ?? '')) ?: null;
-
-                $kunci = [
-                    'santri_id' => $santriId,
-                    'mata_pelajaran_id' => $konteks['mapel']->id,
-                    'tahun_ajaran' => $konteks['tahun'],
-                    'semester' => $konteks['semester'],
-                    'kategori' => $konteks['kategori'],
-                ];
-
-                if ($nilaiBaru === null || $nilaiBaru === '') {
-                    // Nilai draft yang dikosongkan dianggap dibatalkan.
-                    NilaiSantri::where($kunci)->where('status', 'draft')->delete();
-
-                    continue;
-                }
-
-                $row = NilaiSantri::firstOrNew($kunci);
-                $baru = ! $row->exists;
-                $berubah = $baru
-                    || abs(((float) $row->nilai) - ((float) $nilaiBaru)) > 0.001
-                    || (string) $row->catatan !== (string) $catatanBaru;
-
-                if ($berubah && ! $baru && $row->status === 'published') {
-                    $dikembalikan++;
-                }
-
-                $row->fill([
-                    'jenjang' => $konteks['jenjang'],
-                    'kelas' => $konteks['kelas'],
-                    'nilai' => $nilaiBaru,
-                    'catatan' => $catatanBaru,
-                    'diperbarui_oleh' => $user->id,
-                ]);
-
-                if ($baru) {
-                    $row->created_by = $user->id;
-                }
-
-                if ($berubah) {
-                    $row->status = 'draft';
-                    $row->published_at = null;
-                    $row->diterbitkan_oleh = null;
-                }
-
-                $row->save();
-                $jumlah++;
-            }
-        });
-
-        // Nilai terbit yang diubah kembali menjadi draft bisa mengubah rekap
-        // kelas: hitung ulang dan turunkan rekap yang sumbernya sudah kosong.
-        if ($dikembalikan > 0 && Rapor::siap()) {
-            Rapor::tarikRekap(
-                $konteks['tahun'],
-                $konteks['semester'],
-                $user,
-                $konteks['jenjang'],
-                $konteks['kelas']
-            );
-        }
-
-        $pesan = $jumlah.' nilai disimpan sebagai draft.';
-        if ($dikembalikan > 0) {
-            $pesan .= ' '.$dikembalikan.' nilai yang sudah terbit dikembalikan ke draft karena diubah.'
-                .' Rekap rapor ikut dihitung ulang.';
-        }
-
-        return redirect()
-            ->route('admin.akademik.nilai.index', $this->queryKonteks($konteks))
-            ->with('success', $pesan);
     }
 
     /* ============================================================= Import */
@@ -460,7 +364,10 @@ class NilaiController extends Controller
             ?: $mapel?->jenjang;
 
         $kelas = trim((string) $request->input('kelas')) ?: null;
-        $tahun = trim((string) $request->input('tahun_ajaran')) ?: Akademik::tahunAjaranSekarang();
+        $tahunDefault = $jenjang
+            ? Jenjang::tahunAjaran($jenjang, Akademik::tahunAjaranAktif())
+            : Akademik::tahunAjaranAktif();
+        $tahun = trim((string) $request->input('tahun_ajaran')) ?: $tahunDefault;
         $semester = strtolower((string) $request->input('semester')) ?: Akademik::semesterSekarang();
         $kategori = strtolower((string) $request->input('kategori')) ?: 'tugas';
 
@@ -483,6 +390,7 @@ class NilaiController extends Controller
                 'kategori' => $kategori,
                 'mismatch' => false,
                 'lengkap' => false,
+                'sistemPenilaian' => null,
             ];
         }
 
@@ -497,6 +405,7 @@ class NilaiController extends Controller
             'kategori' => $kategori,
             'mismatch' => $mismatch,
             'lengkap' => $jenjang && $kelas && $mapel && ! $mismatch,
+            'sistemPenilaian' => $jenjang ? Jenjang::sistemPenilaian($jenjang) : null,
         ];
     }
 

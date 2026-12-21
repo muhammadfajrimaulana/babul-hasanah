@@ -8,6 +8,7 @@
         $inputCls = 'w-full rounded-xl border border-slate-300 px-4 py-3 text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition outline-none';
         $errorCls = 'text-[11px] text-rose-600 mt-1';
         $jenjangList = \App\Http\Controllers\Public\PendaftaranOnlineController::pilihanJenjang();
+        $pendaftaranDitutup = count($jenjangList) === 0;
     @endphp
 
     <div class="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/20 to-slate-100 py-12 px-4 sm:px-6 lg:px-8">
@@ -37,6 +38,21 @@
                     <div class="text-xs space-y-1">
                         <p class="font-black text-emerald-900 text-sm">Alhamdulillah, Pendaftaran Berhasil!</p>
                         <p class="text-emerald-700 leading-relaxed">{{ session('success') }}</p>
+                    </div>
+                </div>
+            @endif
+
+            <!-- ALERT VERIFIKASI -->
+            @if ($pendaftaranDitutup)
+                <div
+                    class="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-5 rounded-2xl shadow-sm flex items-start gap-3">
+                    <div class="bg-amber-500 text-white rounded-full p-1.5 flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-lock text-xs"></i>
+                    </div>
+                    <div class="text-xs space-y-1">
+                        <p class="font-black text-amber-900 text-sm">Pendaftaran Santri Baru Sedang Ditutup</p>
+                        <p class="text-amber-800 leading-relaxed">Belum ada jenjang yang membuka pendaftaran saat ini.
+                            Silakan hubungi admin pesantren untuk informasi gelombang pendaftaran berikutnya.</p>
                     </div>
                 </div>
             @endif
@@ -120,7 +136,8 @@
 
                             <div class="sm:col-span-2">
                                 <label class="{{ $labelCls }}" for="jenjang_tujuan">Pilihan Jenjang <span class="text-rose-500">*</span></label>
-                                <select id="jenjang_tujuan" name="jenjang_tujuan" required class="{{ $inputCls }} bg-white">
+                                <select id="jenjang_tujuan" name="jenjang_tujuan" required class="{{ $inputCls }} bg-white"
+                                    @disabled($pendaftaranDitutup)>
                                     <option value="">-- Pilih Jenjang --</option>
                                     @foreach ($jenjangList as $jenjang)
                                         <option value="{{ $jenjang }}" {{ old('jenjang_tujuan') === $jenjang ? 'selected' : '' }}>
@@ -128,6 +145,9 @@
                                         </option>
                                     @endforeach
                                 </select>
+                                @if ($pendaftaranDitutup)
+                                    <p class="text-xs text-amber-700 mt-1">Pendaftaran ditutup untuk seluruh jenjang.</p>
+                                @endif
                                 @error('jenjang_tujuan') <p class="{{ $errorCls }}">{{ $message }}</p> @enderror
                             </div>
                         </div>
@@ -210,8 +230,8 @@
 
                     <!-- Tombol Submit -->
                     <div class="mt-6 border-t border-slate-100 pt-6 flex items-center justify-end">
-                        <button type="submit"
-                            class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black px-8 py-4 rounded-xl text-xs uppercase tracking-wider transition-all duration-300 shadow-lg shadow-emerald-600/30 hover:shadow-emerald-600/50 flex items-center justify-center gap-2">
+                        <button type="submit" @disabled($pendaftaranDitutup)
+                            class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black px-8 py-4 rounded-xl text-xs uppercase tracking-wider transition-all duration-300 shadow-lg shadow-emerald-600/30 hover:shadow-emerald-600/50 flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-emerald-600">
                             <i class="fa-solid fa-paper-plane"></i> Kirim Pendaftaran
                         </button>
                     </div>
