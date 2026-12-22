@@ -8,10 +8,12 @@ use App\Models\DokumenSantri;
 use App\Models\JadwalPelajaran;
 use App\Models\Kurikulum;
 use App\Models\NilaiSantri;
+use App\Models\NilaiTugasSantri;
 use App\Models\Pelanggaran;
 use App\Models\PrestasiSantri;
 use App\Models\RaporSantri;
 use App\Models\Santri;
+use App\Models\TugasAkademik;
 use App\Support\Akademik;
 use App\Support\Jenjang;
 use App\Support\Rapor;
@@ -44,6 +46,7 @@ class PortalAkademikController extends Controller
                 'tugasHarian' => collect(),
                 'tugasBelum' => collect(),
                 'tugasSelesai' => collect(),
+                'tugasMingguan' => collect(),
                 'prestasiSantri' => collect(),
                 'dokumenSantri' => collect(),
                 'pelanggaran' => collect(),
@@ -54,6 +57,7 @@ class PortalAkademikController extends Controller
 
         $filter = $this->filter($request, $anak);
         $data = $anak ? $this->data($anak, $filter) : null;
+        $tugasMingguan = $anak ? $this->tugasMingguan($anak, $filter) : collect();
 
         $tugasBelum = $anak
             ? TugasHarian::untukSantri($anak->id)
@@ -128,6 +132,7 @@ class PortalAkademikController extends Controller
             'tugasHarian' => $tugasHarian,
             'tugasBelum' => $tugasBelum,
             'tugasSelesai' => $tugasSelesai,
+            'tugasMingguan' => $tugasMingguan,
             'prestasiSantri' => $prestasiSantri,
             'dokumenSantri' => $dokumenSantri,
             'pelanggaran' => $pelanggaran,
@@ -545,6 +550,60 @@ class PortalAkademikController extends Controller
             $kurikulum->berkas_path,
             $kurikulum->berkas_nama ?: 'kurikulum-'.$kurikulum->id.'.pdf'
         );
+    }
+
+    /**
+     * Rincian nilai tugas mingguan yang sudah diterbitkan untuk satu anak,
+     * dikelompokkan per mata pelajaran beserta rata-rata nilainya.
+     */
+    private function tugasMingguan(Santri $anak, array $filter): Collection
+    {
+        if (! NilaiTugasSantri::siap() || ! TugasAkademik::siap()) {
+            return collect();
+        }
+
+        $rows = NilaiTugasSantri::query()
+            ->with(['tugas', 'mataPelajaran'])
+            ->where('santri_id', $anak->id)
+            ->where('status', 'published')
+            ->where('tahun_ajaran', $filter['tahun'])
+            ->where('semester', $filter['semester'])
+            ->get();
+
+        return $rows
+            ->filter(fn ($row) => $row->tugas !== null)
+            ->groupBy(fn ($row) => $row->mata_pelajaran_id ?: 'lain')
+            ->map(function ($grup) {
+                $items = $grup
+                    ->sortBy(fn ($row) => [(string) ($row->tugas?->nama ?? ''), (int) $row->tugas_id])
+                    ->map(function ($row) {
+                        $nilai = round((float) $row->nilai, 2);
+
+                        return [
+                            'tugas_id' => (int) $row->tugas_id,
+                            'nama' => (string) ($row->tugas?->nama ?? 'Tugas'),
+                            'nilai' => $nilai,
+                            'nilai_label' => Akademik::formatNilai($nilai),
+                            'keterangan' => Akademik::keteranganNilai($nilai),
+                            'published_at' => $row->published_at,
+                        ];
+                    })
+                    ->values();
+
+                $rata = $items->isNotEmpty() ? round((float) $items->avg('nilai'), 2) : null;
+                $mapel = $grup->first()->mataPelajaran;
+
+                return [
+                    'mapel' => $mapel,
+                    'nama_mapel' => (string) ($mapel?->nama ?? 'Mata pelajaran'),
+                    'rata' => $rata,
+                    'rata_label' => $rata !== null ? Akademik::formatNilai($rata) : '-',
+                    'predikat' => $rata !== null ? Akademik::predikat($rata) : '-',
+                    'items' => $items,
+                ];
+            })
+            ->sortBy('nama_mapel')
+            ->values();
     }
 
     /**

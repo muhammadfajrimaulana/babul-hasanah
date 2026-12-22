@@ -9,7 +9,7 @@
                 'label' => 'Sejarah',
                 'group' => 'Sejarah',
                 'icon' => 'fa-landmark',
-                'desc' => 'Riwayat pendirian, perkembangan (BAB I–III), dan info pendaftaran.',
+                'desc' => 'Foto dan satu teks cerita sejarah pesantren.',
                 'url' => route('profil.sejarah'),
             ],
             'visi' => [
@@ -239,75 +239,82 @@
                         </a>
                     </div>
 
-                    {{-- ============ FOTO SEJARAH ============ --}}
+                    {{-- ============ SEJARAH: FOTO + SATU CERITA PANJANG ============ --}}
                     @if ($pageKey === 'sejarah')
-                        @php $fotoPreview = $fotoUrl($foto); @endphp
-                        <div x-data="{ preview: null }" data-kb-box
-                            class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-5 space-y-4">
-                            <div class="flex flex-col sm:flex-row gap-5">
-                                <div
-                                    class="relative w-full sm:w-44 h-32 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
-                                    @if ($fotoPreview)
-                                        <img x-show="!preview" src="{{ $fotoPreview }}" alt="Foto sejarah"
-                                            class="h-full w-full object-cover">
-                                    @else
-                                        <div x-show="!preview"
-                                            class="flex h-full w-full flex-col items-center justify-center gap-1.5 text-slate-400">
-                                            <i class="fa-solid fa-image text-2xl"></i>
-                                            <span class="text-[10px] font-semibold">Belum ada foto</span>
-                                        </div>
-                                    @endif
-                                    <template x-if="preview">
-                                        <img :src="preview" alt="Pratinjau foto" class="h-full w-full object-cover">
-                                    </template>
-                                </div>
-
-                                <div class="flex-1 min-w-0">
-                                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Foto halaman sejarah</h3>
+                        @php
+                            $fotoPreview = $fotoUrl($foto);
+                            $ceritaSejarah = old('items.sejarah_cerita', $rowMap['sejarah_cerita']['value'] ?? '');
+                        @endphp
+                        <div x-data="{ preview: null }"
+                            class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/60 dark:bg-slate-900 sm:p-6">
+                            <div class="space-y-5">
+                                <div>
+                                    <h3 class="text-sm font-black text-slate-900 dark:text-white">Foto sejarah</h3>
                                     <p class="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                                        Foto akan tampil di tengah halaman, dengan keterangan di bawahnya. Gunakan foto
-                                        landscape (mendatar) agar hasilnya rapi.
+                                        Unggah satu foto untuk ditampilkan di bagian atas cerita. Gunakan foto landscape
+                                        agar rapi. JPG, PNG, atau WebP, maksimal 2 MB.
                                     </p>
 
-                                    <div class="mt-3 flex flex-wrap items-center gap-3">
-                                        <label for="sejarah_foto"
-                                            class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700">
-                                            <i class="fa-solid fa-cloud-arrow-up"></i> Pilih foto
-                                        </label>
-                                        <input id="sejarah_foto" type="file" name="sejarah_foto" accept="image/*"
-                                            class="sr-only"
-                                            @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null">
-                                        <span class="text-[10px] text-slate-400">JPG, PNG, atau WebP. Maksimal 2 MB.</span>
+                                    <div class="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
+                                        <div
+                                            class="relative h-40 w-full shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800 sm:w-64">
+                                            @if ($fotoPreview)
+                                                <img x-show="!preview" src="{{ $fotoPreview }}" alt="Foto sejarah"
+                                                    class="h-full w-full object-cover">
+                                            @else
+                                                <div x-show="!preview"
+                                                    class="flex h-full w-full flex-col items-center justify-center gap-1.5 text-slate-400">
+                                                    <i class="fa-solid fa-image text-2xl"></i>
+                                                    <span class="text-[10px] font-semibold">Belum ada foto</span>
+                                                </div>
+                                            @endif
+                                            <template x-if="preview">
+                                                <img :src="preview" alt="Pratinjau foto" class="h-full w-full object-cover">
+                                            </template>
+                                        </div>
+
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <label for="sejarah_foto"
+                                                class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700">
+                                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                                {{ $fotoPreview ? 'Ganti Foto' : 'Pilih Foto' }}
+                                            </label>
+                                            <input id="sejarah_foto" type="file" name="sejarah_foto" accept="image/*"
+                                                class="sr-only"
+                                                @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null">
+
+                                            @if ($fotoPreview)
+                                                <button type="button" onclick="kb.hapusFoto(event, 'sejarah_foto')"
+                                                    class="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                                                    <i class="fa-solid fa-trash text-[10px]"></i> Hapus Foto
+                                                </button>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div>
-                                <label for="sejarah_foto_caption"
-                                    class="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">Keterangan
-                                    foto</label>
-                                <input id="sejarah_foto_caption" type="text" name="items[sejarah_foto_caption]"
-                                    value="{{ old('items.sejarah_foto_caption', $caption) }}"
-                                    placeholder="Contoh: Komplek Pondok Pesantren Babul Hasanah"
-                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
-                                <p class="mt-1 text-[10px] text-slate-400">Teks ini muncul tepat di bawah foto.</p>
-                            </div>
-
-                            {{-- Aksi bagian: Edit / Tambah / Hapus --}}
-                            <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-700/60 pt-3">
-                                <button type="button" onclick="kb.edit(event, this)" title="Ubah keterangan foto"
-                                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-100 dark:hover:bg-emerald-900/50">
-                                    <i class="fa-solid fa-pen text-[9px]"></i> Edit
-                                </button>
-                                <button type="button" onclick="kb.pilihFoto(event, 'sejarah_foto')"
-                                    title="Tambah atau ganti foto"
-                                    class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 px-2.5 py-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 transition hover:bg-slate-200 dark:hover:bg-slate-600">
-                                    <i class="fa-solid fa-plus text-[9px]"></i> Tambah
-                                </button>
-                                <button type="button" onclick="kb.hapusFoto(event, 'sejarah_foto')" title="Hapus foto ini"
-                                    class="inline-flex items-center gap-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 px-2.5 py-1.5 text-[10px] font-bold text-red-600 dark:text-red-300 transition hover:bg-red-100 dark:hover:bg-red-900/40">
-                                    <i class="fa-solid fa-trash text-[9px]"></i> Hapus
-                                </button>
+                                <div class="border-t border-slate-100 pt-5 dark:border-slate-800">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label for="sejarah_cerita"
+                                            class="text-sm font-black text-slate-900 dark:text-white">Teks sejarah pesantren</label>
+                                        <span class="text-[10px] font-semibold text-slate-400"
+                                            x-data="{ n: {{ mb_strlen((string) $ceritaSejarah) }} }"
+                                            x-on:input.window="if ($event.target.id === 'sejarah_cerita') n = $event.target.value.length">
+                                            <span x-text="n.toLocaleString('id-ID')"></span> karakter
+                                        </span>
+                                    </div>
+                                    <p class="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                        Tuliskan sejarah pesantren dalam satu teks panjang. Pisahkan antarbaris untuk
+                                        membuat paragraf baru.
+                                    </p>
+                                    <textarea id="sejarah_cerita" name="items[sejarah_cerita]" rows="16"
+                                        maxlength="20000"
+                                        placeholder="Tuliskan sejarah Pondok Pesantren Babul Hasanah di sini..."
+                                        class="mt-3 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3.5 text-sm leading-relaxed text-slate-800 shadow-sm transition focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">{{ $ceritaSejarah }}</textarea>
+                                    <p class="mt-2 text-[10px] text-slate-400">
+                                        Maksimal 20.000 karakter. Perubahan disimpan dengan tombol di bagian bawah halaman.
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     @endif
@@ -511,12 +518,11 @@
                         </template>
                     @endif
 
-                    {{-- ============ SECTION KONTEN (selain fasilitas) ============ --}}
-                    @if ($pageKey !== 'fasilitas')
+                    {{-- ============ SECTION KONTEN (selain fasilitas & sejarah) ============ --}}
+                    @if ($pageKey !== 'fasilitas' && $pageKey !== 'sejarah')
                         @foreach ($sections as $sectionName => $fields)
                             @php
                                 $sectionKeys = $fields->pluck('key')->all();
-                                $ringkas = $babRingkas[$sectionName] ?? null;
 
                                 $listRow = $fields->first(fn ($f) => in_array($f['key'], $listKeys, true)
                                     || str_ends_with($f['key'], '_items'));
@@ -549,7 +555,7 @@
                                     <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
                                         <span
                                             class="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-500 dark:bg-slate-800 dark:text-slate-300 sm:inline-flex">
-                                            {{ $ringkas ? '1 kartu' : $fields->count().' kolom' }}
+                                            {{ $fields->count() }} kolom
                                         </span>
 
                                         {{-- Aksi bagian: Edit / Tambah / Hapus --}}
@@ -560,9 +566,7 @@
                                             <span class="hidden md:inline">Edit</span>
                                         </button>
 
-                                        @if ($ringkas)
-                                            {{-- Satu kartu: tambah paragraf cukup dari dalam textarea. --}}
-                                        @elseif ($addType)
+                                        @if ($addType)
                                             <button type="button" onclick="kb.add(event, this)"
                                                 data-add-type="{{ $addType }}" data-add-target="{{ $addTarget }}"
                                                 title="{{ $addType === 'list' ? 'Tambah item baru pada daftar ini' : 'Tambah paragraf baru' }}"
@@ -593,14 +597,7 @@
                                 </summary>
 
                                 <div class="border-t border-slate-100 bg-slate-50/40 p-4 dark:border-slate-800 dark:bg-slate-800/30 sm:p-5">
-                                    @if ($ringkas)
-                                        @include('dashboard.konten._bab-ringkas', [
-                                            'ringkas' => $ringkas,
-                                            'sectionName' => $sectionName,
-                                        ])
-                                    @else
-                                        @include('dashboard.konten._fields', ['fields' => $fields, 'listKeys' => $listKeys])
-                                    @endif
+                                    @include('dashboard.konten._fields', ['fields' => $fields, 'listKeys' => $listKeys])
                                 </div>
                             </details>
                         @endforeach

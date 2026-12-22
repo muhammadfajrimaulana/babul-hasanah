@@ -359,6 +359,76 @@
                     @endif
                 @endif
 
+                {{-- RINCIAN NILAI TUGAS MINGGUAN --}}
+                @if ($tugasMingguan->isNotEmpty())
+                    <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-4 flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-900">
+                                    <i class="fa-solid fa-list-check mr-1.5 text-emerald-600"></i> Rincian Nilai Tugas Mingguan
+                                </h3>
+                                <p class="mt-0.5 text-[10px] text-slate-400">Daftar nilai setiap tugas per mata pelajaran beserta rata-rata tugas yang sudah diterbitkan.</p>
+                            </div>
+                            <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-black text-emerald-700">
+                                <i class="fa-solid fa-book-open text-[9px]"></i> {{ $tugasMingguan->count() }} mata pelajaran
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                            @foreach ($tugasMingguan as $grup)
+                                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                                    <div class="flex items-start justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                                        <div class="min-w-0">
+                                            <p class="truncate text-xs font-black text-slate-800">{{ $grup['nama_mapel'] }}</p>
+                                            <p class="mt-0.5 text-[10px] text-slate-400">{{ $grup['items']->count() }} tugas mingguan</p>
+                                        </div>
+                                        <div class="shrink-0 text-right">
+                                            <p class="text-[9px] font-black uppercase tracking-wider text-slate-400">Rata-rata</p>
+                                            <div class="mt-0.5 flex items-center justify-end gap-1.5">
+                                                <span class="text-sm font-black text-emerald-700">{{ $grup['rata_label'] }}</span>
+                                                @if ($grup['predikat'] && $grup['predikat'] !== '-')
+                                                    <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-emerald-100 px-1.5 text-[10px] font-black text-emerald-700">{{ $grup['predikat'] }}</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="divide-y divide-slate-100">
+                                        @foreach ($grup['items'] as $item)
+                                            @php
+                                                $warna = strtolower((string) ($item['keterangan']['warna'] ?? 'slate'));
+                                                $kelasWarna = match (true) {
+                                                    str_contains($warna, 'emerald'), str_contains($warna, 'green'), str_contains($warna, 'hijau') => 'bg-emerald-100 text-emerald-700',
+                                                    str_contains($warna, 'lime'), str_contains($warna, 'muda') => 'bg-lime-100 text-lime-700',
+                                                    str_contains($warna, 'amber'), str_contains($warna, 'yellow'), str_contains($warna, 'kuning') => 'bg-amber-100 text-amber-700',
+                                                    str_contains($warna, 'rose'), str_contains($warna, 'red'), str_contains($warna, 'merah') => 'bg-rose-100 text-rose-700',
+                                                    default => 'bg-slate-100 text-slate-600',
+                                                };
+                                            @endphp
+                                            <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+                                                <div class="min-w-0">
+                                                    <p class="truncate text-xs font-bold text-slate-700">{{ $item['nama'] }}</p>
+                                                    <p class="mt-0.5 text-[10px] text-slate-400">
+                                                        @if ($item['published_at'])
+                                                            Terbit {{ $item['published_at']->translatedFormat('d M Y') }}
+                                                        @else
+                                                            Nilai tugas terbit
+                                                        @endif
+                                                    </p>
+                                                </div>
+                                                <div class="flex shrink-0 items-center gap-2">
+                                                    <span class="min-w-10 text-right text-sm font-black text-slate-900">{{ $item['nilai_label'] }}</span>
+                                                    <span class="inline-flex rounded-full px-2 py-0.5 text-[9px] font-black {{ $kelasWarna }}">{{ $item['keterangan']['label'] }}</span>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
                 {{-- TRANSKRIP NILAI PDF PERIODE INI --}}
                 @if ($dokumen->isNotEmpty())
                     @foreach ($dokumen as $dok)

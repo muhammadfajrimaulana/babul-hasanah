@@ -4,285 +4,504 @@
 
 @section('content')
     @php
-        $card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6';
-        $in = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
-        $lb = 'mb-1.5 block text-[10px] font-black uppercase tracking-wider text-slate-400';
+        $user = auth()->user();
+        $bisaPilihJenjang = ! $jenjangAdmin;
+        $card = 'rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900';
+        $in = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200';
+        $lb = 'mb-1.5 block text-[11px] font-bold text-slate-600 dark:text-slate-300';
+        $modeForm = old('form_mode');
+        $buatError = $modeForm === 'buat';
+        $editId = $modeForm === 'ubah' ? (string) old('form_id') : null;
+        $buatTerbuka = $buatError || ($errors->any() && $modeForm !== 'ubah');
+        $filterAktif = ($targetTerpilih ?? '') !== ''
+            || ($penerimaTerpilih ?? '') !== ''
+            || ($cari ?? '') !== '';
+        $gridFilterCls = $bisaPilihJenjang
+            ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
+            : 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]';
     @endphp
 
-    <div class="space-y-6 pb-8">
+    <div class="space-y-5 pb-8" x-data="{ formBuka: @js($buatTerbuka) }">
 
-        {{-- HEADER --}}
-        <section
-            class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6">
-            <div class="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/5 blur-2xl"></div>
-            <div class="pointer-events-none absolute -bottom-28 left-24 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl"></div>
-            <div class="pointer-events-none absolute -right-10 bottom-4 text-[150px] leading-none text-white/5">
-                <i class="fa-solid fa-bullhorn"></i>
-            </div>
+        {{-- HERO --}}
+        <section class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6">
+            <div class="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-teal-300/10 blur-3xl"></div>
 
-            <div class="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div class="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 <div class="flex items-start gap-4">
-                    <span
-                        class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-lg ring-1 ring-white/20 backdrop-blur">
+                    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 text-lg ring-1 ring-white/20">
                         <i class="fa-solid fa-bullhorn"></i>
                     </span>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span
-                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-100">
-                                Layanan
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/25">
+                                <i class="fa-solid fa-bullhorn"></i> Pengumuman
                             </span>
                             @if ($jenjangAdmin)
-                                <span
-                                    class="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] font-black text-emerald-100">
-                                    <i class="fa-solid fa-lock mr-1"></i> Terkunci: {{ \App\Support\Jenjang::label($jenjangAdmin) }}
+                                <span class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-emerald-100 ring-1 ring-white/15">
+                                    <i class="fa-solid fa-lock"></i> {{ \App\Support\Jenjang::label($jenjangAdmin) }}
                                 </span>
                             @else
-                                <span
-                                    class="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] font-black text-emerald-100">
-                                    <i class="fa-solid fa-layer-group mr-1"></i> Semua jenjang
+                                <span class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-emerald-100 ring-1 ring-white/15">
+                                    <i class="fa-solid fa-layer-group"></i> Semua jenjang
                                 </span>
                             @endif
                             @unless ($bolehUbah)
-                                <span
-                                    class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
-                                    <i class="fa-solid fa-eye mr-1"></i> Mode monitoring
+                                <span class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/90 ring-1 ring-white/15">
+                                    <i class="fa-solid fa-eye"></i> Mode monitoring
                                 </span>
                             @endunless
                         </div>
-                        <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Pengumuman</h1>
-                        <p class="mt-2 max-w-2xl text-xs leading-relaxed text-emerald-50/80">
-                            Superadmin, Pengurus &amp; Pembina dapat mengirim ke semua jenjang. Admin Jenjang hanya bisa mengirim ke jenjangnya sendiri. Centang penerima <b>Wali Santri</b>, <b>Alumni</b>, dan/atau <b>Admin Jenjang</b>. Pengumuman langsung tampil di portal sesuai target.
+                        <h1 class="mt-2 text-xl font-black leading-tight tracking-tight sm:text-2xl lg:text-3xl">Pengumuman</h1>
+                        <p class="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-emerald-100/80 sm:text-xs">
+                            Kelola informasi untuk wali santri, alumni, dan admin jenjang. Pengumuman langsung tampil di portal sesuai target.
                         </p>
                     </div>
                 </div>
 
-                @if ($bolehUbah)
-                    <a href="#tulis-pengumuman"
-                        class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-white/50">
-                        <i class="fa-solid fa-plus"></i> Tulis Pengumuman
-                    </a>
-                @endif
+                <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+                    <span class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-[11px] font-bold text-white ring-1 ring-white/20">
+                        <i class="fa-solid fa-list text-emerald-200"></i>
+                        <span>
+                            <span class="block text-[9px] font-black uppercase tracking-wider text-emerald-200/70">Ditampilkan</span>
+                            {{ $pengumuman->total() }} pengumuman
+                        </span>
+                    </span>
+                    @if ($bolehUbah)
+                        <a href="#form-pengumuman"
+                            @click.prevent="formBuka = true; $nextTick(() => document.getElementById('form-pengumuman')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
+                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-white/20">
+                            <i class="fa-solid fa-plus"></i> Tulis Pengumuman
+                        </a>
+                    @endif
+                </div>
             </div>
         </section>
 
         {{-- NOTIFIKASI --}}
         @if (session('success'))
-            <div
-                class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-xs font-bold text-emerald-800 shadow-sm dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+            <div class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-xs font-bold text-emerald-800 shadow-sm dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
                 <i class="fa-solid fa-circle-check mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if (session('error'))
-            <div
-                class="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs font-bold text-rose-800 shadow-sm dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+            <div class="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs font-bold text-rose-800 shadow-sm dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
                 <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-rose-600 dark:text-rose-400"></i>
                 <span>{{ session('error') }}</span>
             </div>
         @endif
-
-        {{-- TULIS PENGUMUMAN --}}
-        @if ($bolehUbah)
-            <section id="tulis-pengumuman" class="scroll-mt-24 {{ $card }}" x-data="{ buka: false }">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex min-w-0 items-start gap-3">
-                        <span
-                            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                            <i class="fa-solid fa-pen-to-square"></i>
-                        </span>
-                        <div class="min-w-0">
-                            <h2 class="text-sm font-black text-slate-900 dark:text-white">Buat Pengumuman Baru</h2>
-                            <p class="mt-0.5 text-[10px] text-slate-400">Tampil di portal wali dan/atau alumni sesuai penerima yang dipilih.</p>
-                        </div>
-                    </div>
-                    <button type="button" @click="buka = !buka"
-                        class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800">
-                        <i class="fa-solid" :class="buka ? 'fa-xmark' : 'fa-plus'"></i>
-                        <span x-text="buka ? 'Tutup' : 'Tulis'"></span>
-                    </button>
-                </div>
-
-                <form x-show="buka" x-transition method="POST" action="{{ route('admin.pengumuman.store') }}"
-                    class="mt-5 space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800">
-                    @csrf
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                            <label class="{{ $lb }}">Judul <span class="text-rose-500">*</span></label>
-                            <input type="text" name="judul" value="{{ old('judul') }}" required maxlength="180"
-                                class="{{ $errors->has('judul') ? str_replace('border-slate-200', 'border-rose-400', $in) : $in }}"
-                                placeholder="Contoh: Jadwal Ujian Akhir Semester">
-                            @error('judul')
-                                <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div>
-                            <label class="{{ $lb }}">Tanggal <span class="text-rose-500">*</span></label>
-                            <input type="date" name="tanggal" value="{{ old('tanggal', now()->toDateString()) }}" required
-                                class="{{ $in }}">
-                            @error('tanggal')
-                                <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="{{ $lb }}">Sebarkan Ke <span class="text-rose-500">*</span></label>
-                        @php $penerimaForm = (array) old('target_penerima', ['wali', 'alumni']); @endphp
-                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                            @foreach ($daftarPenerima as $nilai => $label)
-                                @php
-                                    $ikonPenerima = $nilai === 'wali'
-                                        ? 'fa-user-group'
-                                        : ($nilai === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
-                                @endphp
-                                <label
-                                    class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10">
-                                    <input type="checkbox" name="target_penerima[]" value="{{ $nilai }}"
-                                        @checked(in_array($nilai, $penerimaForm, true))
-                                        class="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-700">
-                                    <i class="fa-solid {{ $ikonPenerima }} text-[11px] text-slate-400"></i>
-                                    <span>{{ $label }}</span>
-                                </label>
-                            @endforeach
-                        </div>
-                        <p class="mt-1.5 text-[10px] text-slate-400">
-                            Centang satu atau lebih. Wali Santri &amp; Alumni tampil di portal masing-masing;
-                            Admin Jenjang sebagai penanda audiens internal.
-                        </p>
-                        @error('target_penerima')
-                            <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label class="{{ $lb }}">Isi Pengumuman <span class="text-rose-500">*</span></label>
-                        <textarea name="isi" rows="4" required maxlength="5000" class="{{ $in }} resize-y"
-                            placeholder="Tuliskan informasi yang ingin disampaikan kepada wali/alumni.">{{ old('isi') }}</textarea>
-                        @error('isi')
-                            <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <button type="submit"
-                        class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800">
-                        <i class="fa-solid fa-paper-plane"></i> Publikasikan
-                    </button>
-                </form>
-            </section>
+        @if ($errors->any())
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs font-bold text-rose-800 shadow-sm dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+                <p class="flex items-center gap-2 font-black">
+                    <i class="fa-solid fa-circle-exclamation"></i> Periksa kembali isian pengumuman.
+                </p>
+                <ul class="mt-2 list-disc space-y-1 pl-5 font-semibold">
+                    @foreach ($errors->all() as $pesan)
+                        <li>{{ $pesan }}</li>
+                    @endforeach
+                </ul>
+            </div>
         @endif
 
-        {{-- DAFTAR PENGUMUMAN --}}
-        <div class="space-y-4">
-            @forelse ($pengumuman as $item)
-                <article class="{{ $card }}" x-data="{ edit: false }">
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div class="min-w-0 flex-1">
-                            <div class="mb-2 flex flex-wrap items-center gap-2">
-                                <span
-                                    class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
-                                    <i class="fa-solid fa-layer-group"></i> {{ $item->labelTarget() }}
-                                </span>
-                                @foreach ($item->penerimaKode() as $kodePenerima)
-                                    @php
-                                        $kelasPenerima = $kodePenerima === 'wali'
-                                            ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300'
-                                            : ($kodePenerima === 'alumni'
-                                                ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300'
-                                                : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300');
-                                        $ikonPenerima = $kodePenerima === 'wali'
-                                            ? 'fa-user-group'
-                                            : ($kodePenerima === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
-                                    @endphp
-                                    <span
-                                        class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider {{ $kelasPenerima }}">
-                                        <i class="fa-solid {{ $ikonPenerima }}"></i>
-                                        {{ \App\Models\Pengumuman::PENERIMA[$kodePenerima] ?? $kodePenerima }}
-                                    </span>
-                                @endforeach
-                                <span class="text-[10px] font-semibold text-slate-400">
-                                    {{ $item->tanggal?->translatedFormat('d M Y') }}</span>
-                                <span class="text-[10px] text-slate-400">· {{ $item->pembuat?->name ?? 'Sistem' }}</span>
-                            </div>
-                            <h3 class="text-sm font-black text-slate-900 dark:text-white">{{ $item->judul }}</h3>
-                            <p
-                                class="mt-2 whitespace-pre-line rounded-2xl bg-slate-50 px-3.5 py-3 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-                                {{ $item->isi }}</p>
-                        </div>
+        <div class="grid gap-5 transition-all" :class="formBuka ? 'xl:grid-cols-[400px_minmax(0,1fr)]' : 'xl:grid-cols-1'">
 
-                        @if ($bolehUbah && (! $jenjangAdmin || $item->target_jenjang === $jenjangAdmin))
-                            <div class="flex shrink-0 items-center gap-2">
-                                <button type="button" @click="edit = !edit"
-                                    class="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-black text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300">
-                                    <i class="fa-solid fa-pen"></i> Edit
-                                </button>
-                                <form method="POST" action="{{ route('admin.pengumuman.destroy', $item) }}"
-                                    onsubmit="return confirm('Hapus pengumuman ini?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit"
-                                        class="grid h-9 w-9 place-items-center rounded-xl bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-300"
-                                        title="Hapus pengumuman">
-                                        <i class="fa-solid fa-trash text-[11px]"></i>
-                                    </button>
-                                </form>
+            {{-- FORM TULIS PENGUMUMAN --}}
+            @if ($bolehUbah)
+                <section id="form-pengumuman" class="scroll-mt-24 {{ $card }} p-4 sm:p-5" x-show="formBuka" x-cloak x-transition.opacity>
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-sm text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-sm font-black text-slate-900 dark:text-white">Tulis Pengumuman</h2>
+                                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Isi data lalu publikasikan.</p>
                             </div>
-                        @endif
+                        </div>
+                        <button type="button" @click="formBuka = false" aria-label="Tutup form"
+                            class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
                     </div>
 
-                    @if ($bolehUbah && (! $jenjangAdmin || $item->target_jenjang === $jenjangAdmin))
-                        <form x-show="edit" x-transition method="POST"
-                            action="{{ route('admin.pengumuman.update', $item) }}"
-                            class="mt-4 space-y-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
-                            @csrf
-                            @method('PUT')
-                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <input type="text" name="judul" value="{{ $item->judul }}" required maxlength="180"
-                                    class="{{ $in }}" placeholder="Judul pengumuman">
-                                <input type="date" name="tanggal" value="{{ $item->tanggal?->toDateString() }}" required
-                                    class="{{ $in }}">
+                    <form method="POST" action="{{ route('admin.pengumuman.store') }}" class="mt-5 space-y-4">
+                        @csrf
+                        <input type="hidden" name="form_mode" value="buat">
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="sm:col-span-2">
+                                <label for="judulBaru" class="{{ $lb }}">Judul <span class="text-rose-500">*</span></label>
+                                <input type="text" id="judulBaru" name="judul"
+                                    value="{{ $buatError ? old('judul') : '' }}" required maxlength="180"
+                                    class="{{ $in }} @if ($buatError && $errors->has('judul')) border-rose-400 @endif"
+                                    placeholder="Contoh: Jadwal Ujian Akhir Semester">
+                                @if ($buatError)
+                                    @error('judul')
+                                        <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                    @enderror
+                                @endif
                             </div>
-                            <input type="hidden" name="target_jenjang" value="{{ $item->target_jenjang }}">
+
                             <div>
-                                <label class="{{ $lb }}">Sebarkan Ke <span class="text-rose-500">*</span></label>
-                                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                    @foreach ($daftarPenerima as $nilai => $label)
-                                        @php
-                                            $ikonPenerima = $nilai === 'wali'
-                                                ? 'fa-user-group'
-                                                : ($nilai === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
-                                        @endphp
-                                        <label
-                                            class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                                            <input type="checkbox" name="target_penerima[]" value="{{ $nilai }}"
-                                                @checked(in_array($nilai, $item->penerimaKode(), true))
-                                                class="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-700">
-                                            <i class="fa-solid {{ $ikonPenerima }} text-[11px] text-slate-400"></i>
-                                            <span>{{ $label }}</span>
-                                        </label>
-                                    @endforeach
-                                </div>
+                                <label for="tanggalBaru" class="{{ $lb }}">Tanggal <span class="text-rose-500">*</span></label>
+                                <input type="date" id="tanggalBaru" name="tanggal"
+                                    value="{{ $buatError ? old('tanggal', now()->toDateString()) : now()->toDateString() }}" required
+                                    class="{{ $in }} @if ($buatError && $errors->has('tanggal')) border-rose-400 @endif">
+                                @if ($buatError)
+                                    @error('tanggal')
+                                        <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                    @enderror
+                                @endif
+                            </div>
+
+                            <div>
+                                <label for="targetJenjangBaru" class="{{ $lb }}">Target Jenjang</label>
+                                @if ($bisaPilihJenjang)
+                                    <select id="targetJenjangBaru" name="target_jenjang" class="{{ $in }}">
+                                        <option value="">Semua Jenjang</option>
+                                        @foreach ($daftarJenjang as $j)
+                                            <option value="{{ $j['slug'] }}"
+                                                @selected(($buatError ? old('target_jenjang') : '') === $j['slug'])>
+                                                {{ $j['kode'] }} — {{ $j['nama'] }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                @else
+                                    <div class="flex min-h-[42px] items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
+                                        {{ \App\Support\Jenjang::label($jenjangAdmin) }}
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="{{ $lb }}">Sebarkan Ke <span class="text-rose-500">*</span></label>
+                            @php $penerimaBaru = $buatError ? (array) old('target_penerima', ['wali', 'alumni']) : ['wali', 'alumni']; @endphp
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                @foreach ($daftarPenerima as $nilai => $label)
+                                    @php
+                                        $ikonPenerima = $nilai === 'wali'
+                                            ? 'fa-user-group'
+                                            : ($nilai === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                    @endphp
+                                    <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10">
+                                        <input type="checkbox" name="target_penerima[]" value="{{ $nilai }}"
+                                            @checked(in_array($nilai, $penerimaBaru, true))
+                                            class="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-700">
+                                        <i class="fa-solid {{ $ikonPenerima }} text-[10px] text-slate-400"></i>
+                                        <span>{{ $label }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @if ($buatError)
                                 @error('target_penerima')
                                     <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
                                 @enderror
-                            </div>
-                            <textarea name="isi" rows="4" required maxlength="5000" class="{{ $in }} resize-y">{{ $item->isi }}</textarea>
-                            <button type="submit"
-                                class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-[11px] font-black text-white shadow-sm transition hover:bg-emerald-800">
-                                <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
-                            </button>
-                        </form>
-                    @endif
-                </article>
-            @empty
-                <div
-                    class="rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center text-xs text-slate-400 dark:border-slate-700 dark:bg-slate-900">
-                    <i class="fa-solid fa-bullhorn mb-2 block text-2xl text-emerald-300 dark:text-emerald-500/50"></i>
-                    Belum ada pengumuman pada filter ini. Pengumuman yang dibuat akan tampil di portal sesuai jenjang &amp; penerima target.
-                </div>
-            @endforelse
-        </div>
+                            @endif
+                        </div>
 
-        <div>{{ $pengumuman->links() }}</div>
+                        <div>
+                            <div class="mb-1.5 flex items-center justify-between gap-2">
+                                <label for="isiBaru" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Isi Pengumuman <span class="text-rose-500">*</span></label>
+                                <span class="text-[10px] text-slate-400">Maks. 5.000 karakter</span>
+                            </div>
+                            <textarea id="isiBaru" name="isi" rows="5" required maxlength="5000"
+                                class="{{ $in }} resize-y @if ($buatError && $errors->has('isi')) border-rose-400 @endif"
+                                placeholder="Tuliskan informasi yang ingin disampaikan kepada wali/alumni...">{{ $buatError ? old('isi') : '' }}</textarea>
+                            @if ($buatError)
+                                @error('isi')
+                                    <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                @enderror
+                            @endif
+                        </div>
+
+                        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                            <p class="text-[10px] leading-relaxed text-slate-400">
+                                <i class="fa-solid fa-circle-info mr-1 text-emerald-600"></i> Langsung tampil di portal sesuai target.
+                            </p>
+                            <button type="submit"
+                                class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F5C43] px-5 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-500/20">
+                                <i class="fa-solid fa-paper-plane"></i> Publikasikan
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            @endif
+
+            {{-- DAFTAR PENGUMUMAN --}}
+            <div class="min-w-0 space-y-4">
+
+                {{-- HEADER + FILTER --}}
+                <section class="{{ $card }} p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-xs text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                                <i class="fa-solid fa-list"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-sm font-black text-slate-900 dark:text-white">Daftar Pengumuman</h2>
+                                <p class="text-[10px] text-slate-400">{{ $pengumuman->total() }} pengumuman ditemukan</p>
+                            </div>
+                        </div>
+                        @if ($bolehUbah)
+                            <button type="button"
+                                @click="formBuka = true; $nextTick(() => document.getElementById('form-pengumuman')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
+                                class="inline-flex items-center gap-1.5 rounded-xl bg-[#0F5C43] px-3.5 py-2 text-[11px] font-black text-white shadow-sm transition hover:bg-emerald-800">
+                                <i class="fa-solid fa-plus text-[10px]"></i> Tulis
+                            </button>
+                        @endif
+                    </div>
+
+                    <form method="GET" action="{{ route('admin.pengumuman.index') }}" class="mt-4 grid gap-2 sm:grid-cols-2 {{ $gridFilterCls }} sm:items-center">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400"></i>
+                            <input type="text" name="q" value="{{ $cari ?? '' }}" maxlength="100"
+                                placeholder="Cari judul atau isi..."
+                                class="{{ $in }} pl-8">
+                        </div>
+
+                        @if ($bisaPilihJenjang)
+                            <select name="jenjang" aria-label="Filter jenjang" class="{{ $in }}">
+                                <option value="">Semua jenjang</option>
+                                @foreach ($daftarJenjang as $j)
+                                    <option value="{{ $j['slug'] }}" @selected(($targetTerpilih ?? '') === $j['slug'])>
+                                        {{ $j['kode'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        @endif
+
+                        <select name="penerima" aria-label="Filter penerima" class="{{ $in }}">
+                            <option value="">Semua penerima</option>
+                            @foreach ($daftarPenerima as $nilai => $label)
+                                <option value="{{ $nilai }}" @selected(($penerimaTerpilih ?? '') === $nilai)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+
+                        <div class="flex items-center gap-2">
+                            <button type="submit"
+                                class="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F5C43] px-4 py-2.5 text-xs font-black text-white transition hover:bg-emerald-800 sm:flex-none">
+                                <i class="fa-solid fa-filter text-[10px]"></i> Terapkan
+                            </button>
+                            @if ($filterAktif)
+                                <a href="{{ route('admin.pengumuman.index') }}" title="Reset filter"
+                                    class="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                    <i class="fa-solid fa-rotate-left text-xs"></i>
+                                </a>
+                            @endif
+                        </div>
+                    </form>
+                </section>
+
+                {{-- ARTIKEL PENGUMUMAN --}}
+                <div class="space-y-3">
+                    @forelse ($pengumuman as $item)
+                        @php
+                            $dapatKelola = $bolehUbah && (! $jenjangAdmin || $item->target_jenjang === $jenjangAdmin);
+                            $sedangEdit = $dapatKelola && $editId === (string) $item->id;
+                            $isiPanjang = mb_strlen((string) $item->isi) > 260;
+                        @endphp
+                        <article class="{{ $card }} p-4 sm:p-5"
+                            x-data="{ edit: @js($sedangEdit), bukaIsi: false }">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                            <i class="fa-solid fa-layer-group text-[9px]"></i> {{ $item->labelTarget() }}
+                                        </span>
+                                        @foreach ($item->penerimaKode() as $kodePenerima)
+                                            @php
+                                                $kelasPenerima = $kodePenerima === 'wali'
+                                                    ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300'
+                                                    : ($kodePenerima === 'alumni'
+                                                        ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300'
+                                                        : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300');
+                                                $ikonPenerima = $kodePenerima === 'wali'
+                                                    ? 'fa-user-group'
+                                                    : ($kodePenerima === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                            @endphp
+                                            <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider {{ $kelasPenerima }}">
+                                                <i class="fa-solid {{ $ikonPenerima }} text-[9px]"></i>
+                                                {{ \App\Models\Pengumuman::PENERIMA[$kodePenerima] ?? $kodePenerima }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+
+                                    <h3 class="mt-2.5 text-base font-black leading-snug text-slate-900 dark:text-white">{{ $item->judul }}</h3>
+
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold text-slate-400">
+                                        <span class="inline-flex items-center gap-1">
+                                            <i class="fa-regular fa-calendar text-slate-400"></i>
+                                            {{ $item->tanggal?->translatedFormat('d M Y') ?? '-' }}
+                                        </span>
+                                        <span class="inline-flex items-center gap-1">
+                                            <i class="fa-regular fa-user text-slate-400"></i>
+                                            {{ $item->pembuat?->name ?? 'Sistem' }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                @if ($dapatKelola)
+                                    <div class="flex shrink-0 items-center gap-1.5 self-start">
+                                        <button type="button" @click="edit = !edit"
+                                            class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-black text-amber-700 transition hover:bg-amber-100 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20">
+                                            <i class="fa-solid fa-pen text-[10px]"></i>
+                                            <span x-text="edit ? 'Tutup' : 'Edit'">Edit</span>
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.pengumuman.destroy', $item) }}"
+                                            onsubmit="return confirm('Hapus pengumuman ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" title="Hapus pengumuman"
+                                                class="grid h-9 w-9 place-items-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
+                                                <i class="fa-solid fa-trash text-[11px]"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="mt-3">
+                                <p class="whitespace-pre-line rounded-xl bg-slate-50 px-3.5 py-3 text-[11.5px] leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"
+                                    @if ($isiPanjang) :class="bukaIsi ? '' : 'line-clamp-4'" @endif>{{ $item->isi }}</p>
+                                @if ($isiPanjang)
+                                    <button type="button" @click="bukaIsi = !bukaIsi"
+                                        class="mt-1.5 text-[10px] font-black text-emerald-700 transition hover:text-emerald-900 dark:text-emerald-300"
+                                        x-text="bukaIsi ? 'Tampilkan lebih sedikit' : 'Baca selengkapnya'"></button>
+                                @endif
+                            </div>
+
+                            @if ($dapatKelola)
+                                <form x-show="edit" x-cloak x-transition method="POST"
+                                    action="{{ route('admin.pengumuman.update', $item) }}"
+                                    class="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="form_mode" value="ubah">
+                                    <input type="hidden" name="form_id" value="{{ $item->id }}">
+
+                                    <p class="text-[11px] font-black uppercase tracking-wider text-slate-400">Edit Pengumuman</p>
+
+                                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        <div class="sm:col-span-2">
+                                            <label class="{{ $lb }}">Judul <span class="text-rose-500">*</span></label>
+                                            <input type="text" name="judul"
+                                                value="{{ $sedangEdit ? old('judul') : $item->judul }}" required maxlength="180"
+                                                class="{{ $in }} @if ($sedangEdit && $errors->has('judul')) border-rose-400 @endif">
+                                            @if ($sedangEdit)
+                                                @error('judul')
+                                                    <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                                @enderror
+                                            @endif
+                                        </div>
+                                        <div>
+                                            <label class="{{ $lb }}">Tanggal <span class="text-rose-500">*</span></label>
+                                            <input type="date" name="tanggal"
+                                                value="{{ $sedangEdit ? old('tanggal', $item->tanggal?->toDateString()) : $item->tanggal?->toDateString() }}" required
+                                                class="{{ $in }} @if ($sedangEdit && $errors->has('tanggal')) border-rose-400 @endif">
+                                            @if ($sedangEdit)
+                                                @error('tanggal')
+                                                    <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                                @enderror
+                                            @endif
+                                        </div>
+                                        <div>
+                                            <label class="{{ $lb }}">Target Jenjang</label>
+                                            @if ($bisaPilihJenjang)
+                                                <select name="target_jenjang" class="{{ $in }}">
+                                                    <option value="">Semua Jenjang</option>
+                                                    @foreach ($daftarJenjang as $j)
+                                                        <option value="{{ $j['slug'] }}"
+                                                            @selected(($sedangEdit ? old('target_jenjang') : $item->target_jenjang) === $j['slug'])>
+                                                            {{ $j['kode'] }} — {{ $j['nama'] }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            @else
+                                                <div class="flex min-h-[42px] items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                                    {{ \App\Support\Jenjang::label($jenjangAdmin) }}
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="{{ $lb }}">Sebarkan Ke <span class="text-rose-500">*</span></label>
+                                        @php $penerimaEdit = $sedangEdit ? (array) old('target_penerima', $item->penerimaKode()) : $item->penerimaKode(); @endphp
+                                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                            @foreach ($daftarPenerima as $nilai => $label)
+                                                @php
+                                                    $ikonPenerima = $nilai === 'wali'
+                                                        ? 'fa-user-group'
+                                                        : ($nilai === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                                @endphp
+                                                <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                                    <input type="checkbox" name="target_penerima[]" value="{{ $nilai }}"
+                                                        @checked(in_array($nilai, $penerimaEdit, true))
+                                                        class="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-700">
+                                                    <i class="fa-solid {{ $ikonPenerima }} text-[10px] text-slate-400"></i>
+                                                    <span>{{ $label }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                        @if ($sedangEdit)
+                                            @error('target_penerima')
+                                                <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                            @enderror
+                                        @endif
+                                    </div>
+
+                                    <div>
+                                        <label class="{{ $lb }}">Isi Pengumuman <span class="text-rose-500">*</span></label>
+                                        <textarea name="isi" rows="4" required maxlength="5000"
+                                            class="{{ $in }} resize-y @if ($sedangEdit && $errors->has('isi')) border-rose-400 @endif">{{ $sedangEdit ? old('isi') : $item->isi }}</textarea>
+                                        @if ($sedangEdit)
+                                            @error('isi')
+                                                <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                            @enderror
+                                        @endif
+                                    </div>
+
+                                    <div class="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
+                                        <button type="button" @click="edit = false"
+                                            class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+                                            Batal
+                                        </button>
+                                        <button type="submit"
+                                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F5C43] px-4 py-2.5 text-[11px] font-black text-white shadow-sm transition hover:bg-emerald-800">
+                                            <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
+                                        </button>
+                                    </div>
+                                </form>
+                            @endif
+                        </article>
+                    @empty
+                        <div class="{{ $card }} border-dashed px-6 py-12 text-center">
+                            <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-slate-50 text-xl text-slate-300 ring-1 ring-slate-100 dark:bg-slate-800 dark:ring-slate-700">
+                                <i class="fa-solid fa-bullhorn"></i>
+                            </span>
+                            <h3 class="mt-4 text-sm font-black text-slate-800 dark:text-slate-100">
+                                {{ $filterAktif ? 'Tidak ada pengumuman yang cocok' : 'Belum ada pengumuman' }}
+                            </h3>
+                            <p class="mx-auto mt-1.5 max-w-md text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                {{ $filterAktif
+                                    ? 'Coba ubah kata kunci atau reset filter untuk melihat semua pengumuman.'
+                                    : 'Pengumuman yang dibuat akan tampil di portal sesuai jenjang dan penerima target.' }}
+                            </p>
+                            @if ($filterAktif)
+                                <a href="{{ route('admin.pengumuman.index') }}"
+                                    class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#0F5C43] px-4 py-2.5 text-[11px] font-black text-white transition hover:bg-emerald-800">
+                                    <i class="fa-solid fa-rotate-left text-[10px]"></i> Reset Filter
+                                </a>
+                            @endif
+                        </div>
+                    @endforelse
+                </div>
+
+                <div>{{ $pengumuman->links() }}</div>
+            </div>
+        </div>
     </div>
 @endsection

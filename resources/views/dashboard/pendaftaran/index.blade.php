@@ -90,7 +90,6 @@
                 $jumlahStatus[$kunci]++;
             }
         }
-        $jumlahArsip = $pendaftar->filter(fn ($item) => (bool) $item->santri_tertaut)->count();
         $jumlahKolom = 6;
 
         $labelJenjangAktif = $filterJenjang !== ''
@@ -117,8 +116,8 @@
                         </span>
                         <h1 class="mt-2 text-xl font-black leading-tight tracking-tight sm:text-2xl lg:text-3xl">Verifikasi PPDB</h1>
                         <p class="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-emerald-100/80 sm:text-xs">
-                            Kelola dan verifikasi calon santri masuk. Pendaftar yang diterima otomatis dibuatkan akun wali
-                            dan datanya diselaraskan dengan Data Santri.
+                            Kelola dan verifikasi calon santri masuk. Pendaftar yang diterima otomatis dibuatkan akun wali,
+                            datanya masuk ke Data Santri, dan tidak lagi tampil di daftar ini.
                         </p>
                     </div>
                 </div>
@@ -153,7 +152,7 @@
                         <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Total pendaftar</p>
                         <p class="mt-1 text-2xl font-black text-slate-900 dark:text-white">{{ $jumlahStatus['semua'] }}</p>
                         <p class="mt-0.5 text-[10px] text-slate-400">
-                            {{ $jumlahArsip }} arsip tertaut • {{ $totalSemua }} total data
+                            {{ $jumlahStatus['pending'] }} menunggu • {{ $jumlahStatus['ditolak'] }} ditolak
                         </p>
                     </div>
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20">
@@ -179,8 +178,8 @@
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Diterima</p>
-                        <p class="mt-1 text-2xl font-black text-emerald-700 dark:text-emerald-400">{{ $jumlahStatus['diterima'] }}</p>
-                        <p class="mt-0.5 text-[10px] text-slate-400">Akun wali &amp; data santri dibuat</p>
+                        <p class="mt-1 text-2xl font-black text-emerald-700 dark:text-emerald-400">{{ $totalDiterima ?? 0 }}</p>
+                        <p class="mt-0.5 text-[10px] text-slate-400">Sudah dipindahkan ke Data Santri</p>
                     </div>
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20">
                         <i class="fa-solid fa-circle-check"></i>
@@ -253,13 +252,6 @@
                             : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300'"
                         class="h-10 rounded-xl px-3 text-[11px] font-bold transition">
                         Pending
-                    </button>
-                    <button type="button" @click="filterStatus = 'diterima'; $nextTick(() => filterData())"
-                        :class="filterStatus === 'diterima'
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300'"
-                        class="h-10 rounded-xl px-3 text-[11px] font-bold transition">
-                        Diterima
                     </button>
                     <button type="button" @click="filterStatus = 'ditolak'; $nextTick(() => filterData())"
                         :class="filterStatus === 'ditolak'
@@ -334,8 +326,8 @@
                     @endif
                 </span>
                 <span class="inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-link text-[8px] text-emerald-600 dark:text-emerald-400"></i>
-                    {{ $jumlahArsip }} arsip PPDB tertaut Data Santri
+                    <i class="fa-solid fa-user-graduate text-[8px] text-emerald-600 dark:text-emerald-400"></i>
+                    {{ $totalDiterima ?? 0 }} pendaftar sudah masuk Data Santri
                 </span>
             </div>
         </form>
@@ -349,7 +341,7 @@
                     </span>
                     <div>
                         <h3 class="text-sm font-black text-slate-900 dark:text-white">Daftar pendaftar</h3>
-                        <p class="text-[10px] text-slate-400">Data pendaftar tertaut mengikuti Data Santri. Gunakan tombol Aksi untuk detail &amp; tindakan.</p>
+                        <p class="text-[10px] text-slate-400">Pendaftar yang sudah diverifikasi otomatis masuk ke Data Santri dan tidak tampil di sini.</p>
                     </div>
                 </div>
                 <span class="self-start rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20 sm:self-center">
@@ -529,7 +521,7 @@
                     </article>
                 @empty
                     <div class="py-12 text-center text-xs italic text-slate-400 dark:text-slate-500">
-                        Belum ada data pendaftaran.
+                        Belum ada pendaftar baru yang perlu diverifikasi.
                     </div>
                 @endforelse
             </div>
@@ -672,8 +664,8 @@
                                     <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
                                         <i class="fa-solid fa-user-slash text-lg"></i>
                                     </span>
-                                    <p class="mt-3 text-sm font-black text-slate-700 dark:text-slate-300">Belum ada pendaftaran</p>
-                                    <p class="mt-1 text-[11px] text-slate-400">Data calon santri belum tersedia.</p>
+                                    <p class="mt-3 text-sm font-black text-slate-700 dark:text-slate-300">Belum ada pendaftar baru</p>
+                                    <p class="mt-1 text-[11px] text-slate-400">Pendaftar yang sudah diterima tersimpan di Data Santri.</p>
                                 </td>
                             </tr>
                         @endforelse

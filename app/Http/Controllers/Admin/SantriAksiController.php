@@ -8,9 +8,11 @@ use App\Models\Kelas;
 use App\Models\RiwayatKelas;
 use App\Models\Santri;
 use App\Models\User;
+use App\Support\Akademik;
 use App\Support\Akses;
 use App\Support\CatatanAktivitas;
 use App\Support\Jenjang;
+use App\Support\RekapJenjang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -248,32 +250,227 @@ class SantriAksiController extends Controller
     public function naikKelasForm(Request $request)
     {
         $user = auth()->user();
-        $jenjang = Akses::jenjangSlug($user) ?: Jenjang::normalisasi($request->input('jenjang'));
+        $batasiJenjang = Akses::dibatasiJenjang($user);
+        $jenjang = Jenjang::normalisasi($request->input('jenjang'));
 
-        $query = Santri::query()->where('status_kelulusan', Santri::STATUS_AKTIF);
-
-        if (Akses::dibatasiJenjang($user)) {
-            $query->whereIn('jenjang_pendidikan', Akses::nilaiJenjangDb($user, Santri::class, 'jenjang_pendidikan') ?: ['__tidak_ada__']);
-        } elseif ($jenjang) {
-            $query->whereIn('jenjang_pendidikan', \App\Support\RekapJenjang::nilaiDb(Santri::class, 'jenjang_pendidikan', $jenjang) ?: ['__tidak_ada__']);
+        if ($batasiJenjang) {
+            $jenjang = Akses::jenjangSlug($user) ?: $jenjang;
         }
 
-        if ($request->filled('kelas')) {
-            $query->where('kelas', $request->input('kelas'));
+        $daftarJenjang = collect(Jenjang::semua())
+            ->filter(fn (array $j) => ! $batasiJenjang || $j['slug'] === $jenjang)
+            ->map(fn (array $j) => [
+                'slug' => (string) $j['slug'],
+                'kode' => (string) $j['kode'],
+                'nama' => (string) $j['nama'],
+            ])
+            ->values();
+
+        $basis = Santri::query()->where('status_kelulusan', Santri::STATUS_AKTIF);
+
+        if ($batasiJenjang) {
+            $basis->whereIn(
+                'jenjang_pendidikan',
+                Akses::nilaiJenjangDb($user, Santri::class, 'jenjang_pendidikan') ?: ['__tidak_ada__']
+            );
         }
 
-        $santris = $request->filled('kelas')
-            ? $query->orderBy('nama_lengkap')->get()
+        // Pilihan kelas dihitung sebelum filter kelas diterapkan agar dropdown
+        // tetap memuat seluruh kelas yang tersedia.
+        $barisKelas = (clone $basis)
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
+            ->get(['jenjang_pendidikan', 'kelas']);
+
+        $kelasPerJenjang = [];
+        $semuaKelas = [];
+
+        foreach ($barisKelas as $baris) {
+            $slug = Jenjang::normalisasi($baris->jenjang_pendidikan);
+            $nama = trim((string) $baris->kelas);
+
+            if (! $slug || $nama === '') {
+                continue;
+            }
+
+            $kelasPerJenjang[$slug][] = $nama;
+            $semuaKelas[] = $nama;
+        }
+
+        foreach ($kelasPerJenjang as $slug => $daftar) {
+            $kelasPerJenjang[$slug] = array_values(array_unique($daftar));
+            usort($kelasPerJenjang[$slug], 'strnatcasecmp');
+        }
+
+        $semuaKelas = array_values(array_unique($semuaKelas));
+        usort($semuaKelas, 'strnatcasecmp');
+
+        $kelasFilter = trim((string) $request->input('kelas', ''));
+        $daftarKelas = $jenjang
+            ? ($kelasPerJenjang[$jenjang] ?? [])
+            : $semuaKelas;
+
+        if ($kelasFilter !== '' && ! in_array($kelasFilter, $daftarKelas, true)) {
+            $daftarKelas[] = $kelasFilter;
+            usort($daftarKelas, 'strnatcasecmp');
+        }
+
+        $basisJenjang = clone $basis;
+
+        if ($jenjang) {
+            $basisJenjang->whereIn(
+                'jenjang_pendidikan',
+                RekapJenjang::nilaiDb(Santri::class, 'jenjang_pendidikan', $jenjang) ?: ['__tidak_ada__']
+            );
+        }
+
+        $santris = $kelasFilter !== ''
+            ? (clone $basisJenjang)->where('kelas', $kelasFilter)->orderBy('nama_lengkap')->get()
             : collect();
 
-        $daftarKelas = (clone $query)->whereNotNull('kelas')->distinct()->orderBy('kelas')->pluck('kelas');
+        $tahunAjaran = Jenjang::tahunAjaran($jenjang, $this->tahunAjaran());
+        $tahunTarget = (string) old('tahun_ajaran', $tahunAjaran);
+
+        if (! preg_match('/^\d{4}\/\d{4}$/', $tahunTarget)) {
+            $tahunTarget = $tahunAjaran;
+        }
+
+        $infoSantri = [];
+        $santriJs = [];
+
+        if ($santris->isNotEmpty()) {
+            $slugSantri = $santris
+                ->map(fn (Santri $s) => Jenjang::normalisasi($s->jenjang_pendidikan) ?: (string) $s->jenjang_pendidikan)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            $kelasMaster = collect();
+
+            if (Kelas::siap() && $slugSantri !== []) {
+                $kelasMaster = Kelas::query()
+                    ->whereIn('jenjang', $slugSantri)
+                    ->where('tahun_ajaran', $tahunTarget)
+                    ->get()
+                    ->keyBy(fn (Kelas $k) => $k->jenjang.'|'.$k->nama);
+            }
+
+            $idKelas = $kelasMaster->pluck('id')->all();
+            $terisiKelas = [];
+
+            if ($idKelas !== []) {
+                $terisiKelas = Santri::query()
+                    ->whereIn('kelas_id', $idKelas)
+                    ->where(function ($q) {
+                        $q->whereNull('status_kelulusan')
+                            ->orWhere('status_kelulusan', Santri::STATUS_AKTIF);
+                    })
+                    ->selectRaw('kelas_id, COUNT(*) as jumlah')
+                    ->groupBy('kelas_id')
+                    ->pluck('jumlah', 'kelas_id')
+                    ->map(fn ($n) => (int) $n)
+                    ->all();
+            }
+
+            foreach ($santris as $santri) {
+                $slug = Jenjang::normalisasi($santri->jenjang_pendidikan)
+                    ?: (string) $santri->jenjang_pendidikan;
+                $kelasLama = trim((string) $santri->kelas);
+                $kelasNaik = $this->naikkanKelas($kelasLama);
+                $kapasitas = Jenjang::kapasitasKelas($slug);
+                $naikOtomatis = (bool) preg_match('/\d+/', $kelasLama);
+
+                $buatInfo = function (string $namaTujuan) use ($slug, $kapasitas, $kelasMaster, $terisiKelas, $santri) {
+                    $master = $kelasMaster->get($slug.'|'.$namaTujuan);
+                    $terisi = $master
+                        ? (int) ($terisiKelas[$master->id] ?? 0) - ((int) $santri->kelas_id === (int) $master->id ? 1 : 0)
+                        : 0;
+                    $terisi = max(0, $terisi);
+
+                    return [
+                        'nama' => $namaTujuan,
+                        'ada' => (bool) $master,
+                        'terisi' => $terisi,
+                        'kapasitas' => $kapasitas,
+                        'tersisa' => max(0, $kapasitas - $terisi),
+                        'penuh' => $master ? $terisi >= $kapasitas : false,
+                    ];
+                };
+
+                $tujuan = [
+                    'naik' => $buatInfo($kelasNaik),
+                    'tinggal' => $buatInfo($kelasLama),
+                ];
+
+                $infoSantri[$santri->id] = [
+                    'slug' => $slug,
+                    'naik_ke' => $kelasNaik,
+                    'naik_otomatis' => $naikOtomatis,
+                    'tujuan' => $tujuan,
+                ];
+
+                $santriJs[] = [
+                    'id' => (string) $santri->id,
+                    'nama' => (string) $santri->nama_lengkap,
+                    'nis' => (string) ($santri->nomor_induk ?: '-'),
+                    'jenjang' => $slug,
+                    'jenjang_label' => Jenjang::label($santri->jenjang_pendidikan) ?: '-',
+                    'kelas' => $kelasLama,
+                    'naik_ke' => $kelasNaik,
+                    'naik_otomatis' => $naikOtomatis,
+                    'tujuan' => $tujuan,
+                ];
+            }
+        }
+
+        $riwayatTerbaru = collect();
+
+        try {
+            $queryRiwayat = RiwayatKelas::query()
+                ->with(['santri', 'pemroses'])
+                ->whereIn('status', ['naik', 'tinggal', 'dibatalkan'])
+                ->latest('id');
+
+            if ($batasiJenjang) {
+                $queryRiwayat->whereIn(
+                    'jenjang',
+                    Akses::nilaiJenjangDb($user, RiwayatKelas::class, 'jenjang') ?: ['__tidak_ada__']
+                );
+            } elseif ($jenjang) {
+                $queryRiwayat->whereIn(
+                    'jenjang',
+                    RekapJenjang::nilaiDb(RiwayatKelas::class, 'jenjang', $jenjang) ?: ['__tidak_ada__']
+                );
+            }
+
+            $riwayatTerbaru = $queryRiwayat->limit(8)->get();
+        } catch (\Throwable $e) {
+            $riwayatTerbaru = collect();
+        }
+
+        $mulaiDepan = (int) explode('/', Akademik::tahunAjaranSekarang())[0] + 1;
+        $tahunDepan = $mulaiDepan.'/'.($mulaiDepan + 1);
+        $tahunPilihan = array_values(array_unique(array_merge(
+            [$tahunAjaran, $tahunDepan],
+            Akademik::tahunAjaranPilihan()
+        )));
 
         return view('dashboard.santri.naik-kelas', [
             'santris' => $santris,
+            'santriJs' => $santriJs,
+            'infoSantri' => $infoSantri,
             'daftarKelas' => $daftarKelas,
+            'kelasPerJenjang' => $kelasPerJenjang,
+            'semuaKelas' => $semuaKelas,
+            'daftarJenjang' => $daftarJenjang,
             'jenjang' => $jenjang,
-            'tahunAjaran' => Jenjang::tahunAjaran($jenjang, $this->tahunAjaran()),
-            'bisaPilihJenjang' => ! Akses::dibatasiJenjang($user),
+            'kelasFilter' => $kelasFilter,
+            'tahunAjaran' => $tahunAjaran,
+            'tahunPilihan' => $tahunPilihan,
+            'bisaPilihJenjang' => ! $batasiJenjang,
+            'riwayatTerbaru' => $riwayatTerbaru,
+            'bisaRollback' => Akses::superAdmin($user),
         ]);
     }
 
@@ -288,18 +485,27 @@ class SantriAksiController extends Controller
             'status' => ['required', 'array'],
             'status.*' => ['required', 'in:naik,tinggal'],
         ], [
-            'santri_id.required' => 'Pilih minimal satu santri.',
+            'santri_id.required' => 'Pilih minimal satu santri untuk diproses.',
+            'santri_id.min' => 'Pilih minimal satu santri untuk diproses.',
             'tahun_ajaran.regex' => 'Format tahun ajaran harus 2026/2027.',
         ]);
 
-        $diproses = 0;
-        $dilewati = 0;
+        if (! Kelas::siap()) {
+            return back()->withInput()->with('error', 'Tabel kelas belum tersedia. Jalankan migrasi terlebih dahulu.');
+        }
 
-        DB::transaction(function () use ($data, &$diproses, &$dilewati) {
+        $diproses = 0;
+        $dilewatiKapasitas = 0;
+        $dilewatiSudah = 0;
+        $dilewatiJenjang = 0;
+
+        DB::transaction(function () use ($data, &$diproses, &$dilewatiKapasitas, &$dilewatiSudah, &$dilewatiJenjang) {
             foreach ($data['santri_id'] as $id) {
                 $santri = Santri::find($id);
 
                 if (! $santri || ! Akses::cocokJenjang(auth()->user(), $santri->jenjang_pendidikan)) {
+                    $dilewatiJenjang++;
+
                     continue;
                 }
 
@@ -309,7 +515,27 @@ class SantriAksiController extends Controller
                     continue;
                 }
 
-                $kelasLama = (string) $santri->kelas;
+                $sudahDiproses = RiwayatKelas::query()
+                    ->where('santri_id', $santri->id)
+                    ->where('tahun_ajaran', $data['tahun_ajaran'])
+                    ->where('semester', $data['semester'])
+                    ->whereIn('status', ['naik', 'tinggal'])
+                    ->exists();
+
+                if ($sudahDiproses) {
+                    $dilewatiSudah++;
+
+                    continue;
+                }
+
+                $kelasLama = trim((string) $santri->kelas);
+
+                if ($kelasLama === '') {
+                    $dilewatiJenjang++;
+
+                    continue;
+                }
+
                 $kelasBaru = $status === 'naik' ? $this->naikkanKelas($kelasLama) : $kelasLama;
                 $slugJenjang = Jenjang::normalisasi($santri->jenjang_pendidikan)
                     ?: $santri->jenjang_pendidikan;
@@ -320,23 +546,22 @@ class SantriAksiController extends Controller
                     ->where('tahun_ajaran', $data['tahun_ajaran'])
                     ->first();
 
-                $kapasitas = Jenjang::kapasitasKelas($slugJenjang);
-
-                if ($kelas) {
-                    $terisi = $this->jumlahSantriKelas($kelas->id, (int) $santri->id);
-
-                    if ($terisi >= $kapasitas) {
-                        $dilewati++;
-
-                        continue;
-                    }
-                } else {
+                if (! $kelas) {
                     $kelas = Kelas::create([
                         'jenjang' => $slugJenjang,
                         'nama' => $kelasBaru,
+                        'tingkat' => $this->tingkatKelas($kelasBaru),
                         'tahun_ajaran' => $data['tahun_ajaran'],
                         'aktif' => true,
                     ]);
+                }
+
+                $kapasitas = Jenjang::kapasitasKelas($slugJenjang);
+
+                if ($this->jumlahSantriKelas($kelas->id, (int) $santri->id) >= $kapasitas) {
+                    $dilewatiKapasitas++;
+
+                    continue;
                 }
 
                 $santri->update(['kelas' => $kelasBaru, 'kelas_id' => $kelas->id]);
@@ -368,13 +593,31 @@ class SantriAksiController extends Controller
             }
         });
 
-        $pesan = $diproses.' data santri berhasil diproses. Nilai lama tetap terkunci di riwayat.';
+        $pesan = $diproses.' santri berhasil diproses. Nilai dan riwayat lama tetap tersimpan.';
 
-        if ($dilewati > 0) {
-            $pesan .= ' '.$dilewati.' santri dilewati karena kapasitas kelas tujuan penuh.';
+        $dilewati = [];
+
+        if ($dilewatiKapasitas > 0) {
+            $dilewati[] = $dilewatiKapasitas.' karena kapasitas kelas tujuan penuh';
+        }
+        if ($dilewatiSudah > 0) {
+            $dilewati[] = $dilewatiSudah.' karena sudah diproses pada periode ini';
+        }
+        if ($dilewatiJenjang > 0) {
+            $dilewati[] = $dilewatiJenjang.' karena data jenjang/kelas tidak valid';
         }
 
-        return redirect()->route('admin.santri.index')
+        if ($dilewati !== []) {
+            $pesan .= ' Dilewati: '.implode('; ', $dilewati).'.';
+        }
+
+        $parameterKembali = array_filter([
+            'jenjang' => $request->input('jenjang'),
+            'kelas' => $request->input('kelas'),
+        ], fn ($nilai) => $nilai !== null && $nilai !== '');
+
+        return redirect()
+            ->route('admin.santri.naik-kelas', $parameterKembali)
             ->with($diproses > 0 ? 'success' : 'error', $pesan);
     }
 
@@ -451,11 +694,25 @@ class SantriAksiController extends Controller
 
     private function naikkanKelas(string $kelas): string
     {
-        if (preg_match('/^(\d+)(.*)$/', trim($kelas), $m)) {
-            return ((int) $m[1] + 1).$m[2];
+        $kelas = trim($kelas);
+
+        if ($kelas === '') {
+            return $kelas;
         }
 
-        return $kelas;
+        $hasil = preg_replace_callback(
+            '/\d+/',
+            fn (array $m) => (string) ((int) $m[0] + 1),
+            $kelas,
+            1
+        );
+
+        return $hasil ?? $kelas;
+    }
+
+    private function tingkatKelas(string $kelas): ?int
+    {
+        return preg_match('/\d+/', $kelas, $m) ? (int) $m[0] : null;
     }
 
     private function tahunAjaran(): string

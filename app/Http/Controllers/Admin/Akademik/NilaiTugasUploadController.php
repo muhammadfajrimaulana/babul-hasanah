@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin\Akademik;
 
 use App\Http\Controllers\Controller;
-use App\Models\MataPelajaran;
 use App\Models\NilaiSantri;
 use App\Models\NilaiTugasSantri;
 use App\Models\Santri;
@@ -13,14 +12,14 @@ use App\Support\Akses;
 use App\Support\CatatanAktivitas;
 use App\Support\ExcelNilai;
 use App\Support\Jenjang;
+use App\Support\PdfNilai;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Upload nilai tugas berbasis Excel (per kelas maupun per santri).
+ * Upload nilai tugas berbasis Excel dan PDF (per kelas maupun per santri).
  *
  * Nilai rinci tiap nama tugas disimpan di `nilai_tugas_santri`, lalu
  * direkap ke `nilai_santri` kategori "tugas" agar halaman Nilai Tugas tetap
@@ -29,6 +28,33 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class NilaiTugasUploadController extends Controller
 {
     private const MAKS_BYTES = 5 * 1024 * 1024;
+
+    /* ========================================================= Halaman upload */
+
+    public function halaman(Request $request)
+    {
+        if (! Akademik::siap()) {
+            return view('dashboard.akademik.belum-siap');
+        }
+
+        $user = $request->user();
+        abort_unless($user->bisa('akademik.ubah'), 403, 'Anda tidak memiliki izin mengunggah nilai.');
+
+        $filter = $this->filterTahunSemester($request);
+        $slugAdmin = $this->slugAdmin($user);
+        $jenjang = $slugAdmin ?: trim((string) $request->input('jenjang', ''));
+
+        return view('dashboard.akademik.nilai-santri.upload', [
+            'filter' => [
+                'tahun' => $filter['tahun'],
+                'semester' => $filter['semester'],
+                'jenjang' => $jenjang,
+                'kelas' => trim((string) $request->input('kelas', '')),
+                'mapel_id' => (string) $request->input('mata_pelajaran_id', ''),
+            ],
+            'slugAdmin' => $slugAdmin,
+        ]);
+    }
 
     /* ========================================================= Konteks */
 
@@ -272,6 +298,17 @@ class NilaiTugasUploadController extends Controller
     public function templateExcel(Request $request)
     {
         $ctx = $this->resolveKonteks($request, true);
+        $santriId = (int) $request->input('santri_id', 0);
+        if ($santriId > 0) {
+            $santri = $ctx['santris']->firstWhere('id', $santriId);
+            if (! $santri) {
+                throw ValidationException::withMessages([
+                    'santri_id' => ['Santri tidak ditemukan di kelas yang dipilih.'],
+                ]);
+            }
+            $ctx['santris'] = collect([$santri]);
+            $ctx['santri_terpilih'] = $santri;
+        }
         $template = $this->buatTemplate($ctx);
 
         if ($request->boolean('meta')) {
@@ -313,6 +350,7 @@ class NilaiTugasUploadController extends Controller
         }
 
         $baris = array_merge([['NIS', 'Nama Santri', 'Nilai Tugas']], $barisSantri);
+        $santriTerpilih = $ctx['santri_terpilih'] ?? null;
         $petunjuk = [
             ['Petunjuk Pengisian Nilai Tugas'],
             ['1. Isi kolom "Nilai Tugas" dengan angka 0-100 untuk setiap santri.'],
@@ -322,6 +360,9 @@ class NilaiTugasUploadController extends Controller
             ['5. Konteks: '.$this->labelKelas($jenjang, $kelas).' • '.$mapel->nama.' • '.$tugas->nama],
             ['6. Periode: Tahun ajaran '.$ctx['tahun'].' semester '.Akademik::labelSemester($ctx['semester']).'.'],
         ];
+        if ($santriTerpilih) {
+            $petunjuk[] = ['7. Template khusus 1 santri: '.$santriTerpilih->nama_lengkap.' (NIS '.$santriTerpilih->nomor_induk.').'];
+        }
 
         $isi = ExcelNilai::buat([
             ['nama' => 'Nilai Tugas', 'baris' => $baris, 'header' => true],
@@ -333,6 +374,11 @@ class NilaiTugasUploadController extends Controller
         $bagianMapel = trim(preg_replace('/[^A-Za-z0-9]+/', '_', (string) $mapel->nama) ?? '', '_');
 
         $nama = 'Template_Nilai_'.$kode.'_'.$bagianKelas.'_'.$bagianMapel.'.xlsx';
+        if ($santriTerpilih) {
+            $bagianSantri = trim(preg_replace('/[^A-Za-z0-9]+/', '_', (string) $santriTerpilih->nomor_induk) ?? '', '_');
+            $nama = 'Template_Nilai_'.$kode.'_'.$bagianKelas.'_'.$bagianMapel
+                .($bagianSantri !== '' ? '_'.$bagianSantri : '').'.xlsx';
+        }
 
         return ['nama' => $nama, 'isi' => $isi, 'bytes' => strlen($isi)];
     }
@@ -348,6 +394,18 @@ class NilaiTugasUploadController extends Controller
         $ctx = $this->resolveKonteks($request, true);
         $hasil = $this->analisaFile($request->file('file'), $ctx);
 
+        $santriTerpilih = null;
+        $santriId = (int) $request->input('santri_id', 0);
+        if ($santriId > 0) {
+            $santriTerpilih = $ctx['santris']->firstWhere('id', $santriId);
+            if (! $santriTerpilih) {
+                throw ValidationException::withMessages([
+                    'santri_id' => ['Santri tidak ditemukan di kelas yang dipilih.'],
+                ]);
+            }
+            $hasil = $this->filterHasilUntukSantri($hasil, $santriTerpilih);
+        }
+
         return response()->json([
             'baris' => $hasil['baris'],
             'ringkasan' => $hasil['ringkasan'],
@@ -361,8 +419,60 @@ class NilaiTugasUploadController extends Controller
                 'id' => (int) $ctx['mapel']->id,
                 'nama' => (string) $ctx['mapel']->nama,
             ],
+            'santri' => $santriTerpilih ? [
+                'id' => (int) $santriTerpilih->id,
+                'nama' => (string) $santriTerpilih->nama_lengkap,
+                'nis' => (string) $santriTerpilih->nomor_induk,
+                'kelas_label' => $this->labelKelas($ctx['jenjang'], (string) $ctx['kelas']),
+            ] : null,
             'skala' => Akademik::skalaNilai(),
         ]);
+    }
+
+    /**
+     * Ambil hanya baris milik satu santri terpilih dan hitung ulang ringkasan.
+     *
+     * @param  array{baris: array<int, array<string, mixed>>, ringkasan: array<string, mixed>}  $hasil
+     * @return array{baris: array<int, array<string, mixed>>, ringkasan: array<string, mixed>}
+     */
+    private function filterHasilUntukSantri(array $hasil, Santri $santri): array
+    {
+        $baris = array_values(array_filter(
+            $hasil['baris'],
+            fn ($row) => (int) ($row['santri_id'] ?? 0) === (int) $santri->id
+        ));
+
+        if ($baris === []) {
+            throw ValidationException::withMessages([
+                'file' => ['Data nilai untuk '.$santri->nama_lengkap.' (NIS '.$santri->nomor_induk.') tidak ditemukan di file. Pastikan NIS pada file sesuai dengan santri yang dipilih.'],
+            ]);
+        }
+
+        foreach ($baris as $i => $row) {
+            $baris[$i]['no'] = $i + 1;
+        }
+
+        $valid = count(array_filter($baris, fn ($row) => ($row['status'] ?? '') === 'valid'));
+        $error = count(array_filter($baris, fn ($row) => ($row['status'] ?? '') === 'error'));
+        $kosong = count(array_filter($baris, fn ($row) => ($row['status'] ?? '') === 'kosong'));
+        $existingCount = count(array_filter($baris, fn ($row) => ! empty($row['ada_nilai'])));
+        $existingPublished = count(array_filter(
+            $baris,
+            fn ($row) => ! empty($row['ada_nilai']) && ($row['status_lama'] ?? null) === 'published'
+        ));
+
+        $ringkasan = $hasil['ringkasan'];
+        $ringkasan['total'] = count($baris);
+        $ringkasan['valid'] = $valid;
+        $ringkasan['error'] = $error;
+        $ringkasan['kosong'] = $kosong;
+        $ringkasan['belum_ada'] = 0;
+        $ringkasan['belum_ada_nama'] = [];
+        $ringkasan['existing_count'] = $existingCount;
+        $ringkasan['existing_published'] = $existingPublished;
+        $ringkasan['kelas_jumlah'] = 1;
+
+        return ['baris' => $baris, 'ringkasan' => $ringkasan];
     }
 
     /* ========================================================= Import */
@@ -575,11 +685,11 @@ class NilaiTugasUploadController extends Controller
             }
             $nilaiRaw = $this->normalNilai((string) ($item['nilai'] ?? $item['nilai_baru'] ?? ''));
             if ($nilaiRaw === '' || ! is_numeric($nilaiRaw)) {
-                throw ValidationException::withMessages(['items' => ['Nilai baru harus berupa angka 0-100.']]);
+                throw ValidationException::withMessages(['items' => ['Nilai tugas harus berupa angka 0-100.']]);
             }
             $nilai = round((float) $nilaiRaw, 2);
             if ($nilai < 0 || $nilai > 100) {
-                throw ValidationException::withMessages(['items' => ['Nilai baru harus berada pada rentang 0-100.']]);
+                throw ValidationException::withMessages(['items' => ['Nilai tugas harus berada pada rentang 0-100.']]);
             }
             $alasan = trim((string) ($item['alasan'] ?? ''));
             $bersih[$santriId] = [
@@ -603,13 +713,14 @@ class NilaiTugasUploadController extends Controller
             if ($berubah && ($item['alasan'] === null || $item['alasan'] === '')) {
                 $namaSantri = (string) ($santriById->get($santriId)?->nama_lengkap ?? 'Santri');
                 throw ValidationException::withMessages([
-                    'items' => ['Alasan perubahan wajib diisi untuk nilai yang sudah terbit ('.$namaSantri.').'],
+                    'items' => ['Catatan wajib diisi untuk nilai yang sudah terbit ('.$namaSantri.').'],
                 ]);
             }
         }
 
         $disimpan = 0;
         $dilewati = 0;
+        $diproses = [];
         $tugas = $ctx['tugas'];
 
         foreach ($bersih as $santriId => $item) {
@@ -680,6 +791,14 @@ class NilaiTugasUploadController extends Controller
             }
 
             $this->sinkronkanNilaiSantri($ctx, $santriId);
+            $santri = $santriById->get($santriId);
+            $diproses[] = [
+                'santri_id' => $santriId,
+                'nama' => (string) ($santri?->nama_lengkap ?? '-'),
+                'nis' => (string) ($santri?->nomor_induk ?? ''),
+                'nilai' => $nilaiBaru,
+                'status' => $statusBaru,
+            ];
             $disimpan++;
         }
 
@@ -697,6 +816,15 @@ class NilaiTugasUploadController extends Controller
             'disimpan' => $disimpan,
             'dilewati' => $dilewati,
             'status' => $mode,
+            'tujuan' => [
+                'kelas' => (string) $ctx['kelas'],
+                'jenjang' => (string) $ctx['slug'],
+                'mapel' => (string) $ctx['mapel']->nama,
+                'tugas' => (string) $tugas->nama,
+                'tahun_ajaran' => (string) $ctx['tahun'],
+                'semester' => (string) $ctx['semester'],
+            ],
+            'santri' => $diproses,
         ]);
     }
 
@@ -708,11 +836,14 @@ class NilaiTugasUploadController extends Controller
     private function analisaFile($file, array $ctx): array
     {
         $ext = strtolower((string) $file->getClientOriginalExtension());
+        $isPdf = $ext === 'pdf';
 
         try {
-            $mentahBaris = ExcelNilai::baca((string) $file->getRealPath(), $ext);
+            $mentahBaris = $isPdf
+                ? PdfNilai::baca((string) $file->getRealPath())
+                : ExcelNilai::baca((string) $file->getRealPath(), $ext);
         } catch (\Throwable $e) {
-            throw ValidationException::withMessages(['file' => [$e->getMessage() ?: 'File Excel tidak dapat dibaca.']]);
+            throw ValidationException::withMessages(['file' => [$e->getMessage() ?: 'File tidak dapat dibaca.']]);
         }
 
         $mentahBaris = array_values(array_filter(
@@ -721,7 +852,7 @@ class NilaiTugasUploadController extends Controller
         ));
 
         if ($mentahBaris === []) {
-            throw ValidationException::withMessages(['file' => ['File Excel kosong atau tidak memiliki data.']]);
+            throw ValidationException::withMessages(['file' => ['File kosong atau tidak memiliki data.']]);
         }
 
         $headerIdx = -1;
@@ -732,7 +863,7 @@ class NilaiTugasUploadController extends Controller
             $cari = function (array $needles) use ($norm): ?int {
                 foreach ($norm as $ci => $h) {
                     foreach ($needles as $needle) {
-                        if ($h === $needle || str_contains($h, $needle)) {
+                        if ($h === $needle || $this->cocokKata($h, $needle)) {
                             return $ci;
                         }
                     }
@@ -752,7 +883,7 @@ class NilaiTugasUploadController extends Controller
 
             $cNilai = null;
             foreach ($norm as $ci => $h) {
-                if (str_contains($h, 'nilai') && ! str_contains($h, 'uts') && ! str_contains($h, 'uas')) {
+                if ($this->cocokKata($h, 'nilai') && ! $this->cocokKata($h, 'uts') && ! $this->cocokKata($h, 'uas')) {
                     $cNilai = $ci;
                     break;
                 }
@@ -797,7 +928,7 @@ class NilaiTugasUploadController extends Controller
         }
 
         if ($data === []) {
-            throw ValidationException::withMessages(['file' => ['File Excel tidak memiliki baris data nilai.']]);
+            throw ValidationException::withMessages(['file' => ['File tidak memiliki baris data nilai.']]);
         }
 
         $hitunganNis = [];
@@ -1042,15 +1173,15 @@ class NilaiTugasUploadController extends Controller
         $data = $request->validate([
             'file' => ['required', 'file', 'max:5120'],
         ], [
-            'file.required' => 'Pilih file Excel terlebih dahulu.',
+            'file.required' => 'Pilih file Excel atau PDF terlebih dahulu.',
             'file.file' => 'Berkas yang diunggah tidak valid.',
             'file.max' => 'Ukuran file melebihi 5 MB.',
         ]);
 
         $file = $data['file'];
         $ext = strtolower((string) $file->getClientOriginalExtension());
-        if (! in_array($ext, ['xlsx', 'xls'], true)) {
-            throw ValidationException::withMessages(['file' => ['Format file harus .xlsx atau .xls.']]);
+        if (! in_array($ext, ['xlsx', 'xls', 'pdf'], true)) {
+            throw ValidationException::withMessages(['file' => ['Format file harus .xlsx, .xls, atau .pdf.']]);
         }
         if ((int) $file->getSize() > self::MAKS_BYTES) {
             throw ValidationException::withMessages(['file' => ['Ukuran file melebihi 5 MB.']]);
@@ -1269,6 +1400,11 @@ class NilaiTugasUploadController extends Controller
         $v = preg_replace('/[^a-z0-9]+/', ' ', $v) ?? $v;
 
         return trim($v);
+    }
+
+    private function cocokKata(string $teks, string $kata): bool
+    {
+        return (bool) preg_match('/(?<![a-z0-9])'.preg_quote($kata, '/').'(?![a-z0-9])/i', $teks);
     }
 
     private function inisial(string $nama): string

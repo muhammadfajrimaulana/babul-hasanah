@@ -27,18 +27,21 @@ class PengumumanController extends Controller
         $jenjangAdmin = Akses::jenjangSlug($user);
 
         $query = Pengumuman::query()->with('pembuat');
+        $filterJenjang = '';
 
         if (Akses::dibatasiJenjang($user)) {
             // Admin Jenjang: hanya pengumuman jenjangnya, bukan pengumuman global.
             $query->where('target_jenjang', $jenjangAdmin ?: '__tidak_ada__');
         } elseif ($request->filled('jenjang')) {
             $slug = Jenjang::normalisasi($request->input('jenjang'));
-            $query->where(function ($q) use ($slug) {
-                $q->whereNull('target_jenjang');
-                if ($slug) {
-                    $q->orWhere('target_jenjang', $slug);
-                }
-            });
+
+            if ($slug) {
+                $filterJenjang = $slug;
+                $query->where(function ($q) use ($slug) {
+                    $q->whereNull('target_jenjang')
+                        ->orWhere('target_jenjang', $slug);
+                });
+            }
         }
 
         $penerimaTerpilih = $this->normalisasiFilterPenerima($request->input('penerima'));
@@ -47,7 +50,16 @@ class PengumumanController extends Controller
             $query->denganPenerima($penerimaTerpilih);
         }
 
-        $pengumuman = $query->orderByDesc('tanggal')->orderByDesc('id')->paginate(15)->withQueryString();
+        $cari = mb_substr(trim((string) $request->input('q', '')), 0, 100);
+
+        if ($cari !== '') {
+            $query->where(function ($q) use ($cari) {
+                $q->where('judul', 'like', '%'.$cari.'%')
+                    ->orWhere('isi', 'like', '%'.$cari.'%');
+            });
+        }
+
+        $pengumuman = $query->orderByDesc('tanggal')->orderByDesc('id')->paginate(8)->withQueryString();
 
         return view('dashboard.pengumuman.index', [
             'pengumuman' => $pengumuman,
@@ -55,8 +67,9 @@ class PengumumanController extends Controller
             'jenjangAdmin' => $jenjangAdmin,
             'daftarJenjang' => Jenjang::semua(),
             'daftarPenerima' => Pengumuman::PENERIMA,
-            'targetTerpilih' => $request->input('jenjang'),
+            'targetTerpilih' => $filterJenjang,
             'penerimaTerpilih' => $penerimaTerpilih,
+            'cari' => $cari,
         ]);
     }
 

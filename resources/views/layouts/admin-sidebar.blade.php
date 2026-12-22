@@ -19,7 +19,7 @@
         request()->routeIs('admin.jenjang.*') ||
         request()->routeIs('admin.akademik.jenjang.*');
     $guruMenuAktif = request()->routeIs('admin.akademik.guru.*');
-    $kegiatanKelasAktif = request()->routeIs('admin.akademik.kegiatan-kelas.*');
+    $jadwalKelasAktif = request()->routeIs('admin.akademik.jadwal-kelas.*');
     $dataSantriAktif = request()->routeIs('admin.santri.*') && ! request()->routeIs('admin.santri.naik-kelas*');
     $naikKelasAktif = request()->routeIs('admin.santri.naik-kelas*');
 
@@ -350,11 +350,11 @@
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
 
-                <a href="{{ route('admin.akademik.kegiatan-kelas.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass($kegiatanKelasAktif) }}"
-                    @if ($kegiatanKelasAktif) aria-current="page" @endif title="Kegiatan Kelas">
-                    <i class="fa-solid fa-people-roof"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Kegiatan Kelas</span>
+                <a href="{{ route('admin.akademik.jadwal-kelas.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($jadwalKelasAktif) }}"
+                    @if ($jadwalKelasAktif) aria-current="page" @endif title="Jadwal Kelas">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Jadwal Kelas</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
@@ -387,7 +387,7 @@
                 </a>
             @endif
 
-            @if ($u?->bisa('santri.lihat'))
+            @if ($u?->bisa('santri.ubah'))
                 <a href="{{ route('admin.santri.naik-kelas') }}" @click="sidebarOpen = false"
                     class="{{ $itemClass($naikKelasAktif) }}" @if ($naikKelasAktif) aria-current="page" @endif
                     title="Kenaikan Kelas">
@@ -417,15 +417,6 @@
                 </a>
             @endif
 
-            @if ($u?->bisa('profil'))
-                <a href="{{ route('admin.profil') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass(request()->routeIs('admin.profil*')) }}"
-                    @if (request()->routeIs('admin.profil*')) aria-current="page" @endif title="Profil">
-                    <i class="fa-solid fa-id-badge"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Profil</span>
-                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
-                </a>
-            @endif
         @endif
 
         {{-- ============ PEMBINAAN & LAYANAN ============ --}}

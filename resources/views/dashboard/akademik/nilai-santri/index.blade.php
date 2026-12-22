@@ -12,7 +12,6 @@
         $bisaUbah = $user->bisa('akademik.ubah');
         $bisaTerbit = $user->bisa('akademik.terbit');
         $slugAdmin = $user->jenjangSlug();
-        $tahunSekarang = now()->year;
         $inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200';
         $labelCls = 'mb-1.5 block text-[11px] font-bold text-slate-600 dark:text-slate-300';
         $allRowsJson = $allRows->values();
@@ -44,10 +43,10 @@
             </div>
             <div class="flex shrink-0 flex-wrap items-center gap-2">
                 @if ($bisaUbah)
-                    <button type="button" @click="$dispatch('buka-upload-nilai')"
+                    <a href="{{ route('admin.akademik.nilai-tugas.upload', array_filter(['tahun_ajaran' => $filter['tahun'], 'semester' => $filter['semester'], 'jenjang' => $filter['jenjang'] ?? '', 'kelas' => $filter['kelas'] ?? '', 'mata_pelajaran_id' => $filter['mapel_id'] ?? ''], fn ($v) => $v !== '' && $v !== null)) }}"
                         class="inline-flex items-center gap-2 rounded-xl bg-[#0F5C43] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-800">
                         <i class="fa-solid fa-cloud-arrow-up"></i> Upload Nilai Tugas
-                    </button>
+                    </a>
                 @endif
                 <a :href="exportUrl()"
                     class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
@@ -72,7 +71,7 @@
                     <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-100 text-xs font-black text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">2</span>
                     <div>
                         <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Upload nilai</p>
-                        <p class="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">Klik <span class="font-semibold text-slate-700 dark:text-slate-200">Upload Nilai Tugas</span>, unduh template Excel, isi nilai, lalu unggah.</p>
+                        <p class="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">Klik <span class="font-semibold text-slate-700 dark:text-slate-200">Upload Nilai Tugas</span>, lalu pilih <span class="font-semibold text-slate-700 dark:text-slate-200">Upload File per Kelas</span> (Excel/PDF) atau <span class="font-semibold text-slate-700 dark:text-slate-200">Upload PDF/Excel per Santri</span>.</p>
                     </div>
                 </div>
             </div>
@@ -728,23 +727,16 @@
                     </div>
 
                     <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-                        <p class="text-[10px] text-slate-400"><i class="fa-solid fa-circle-info mr-1 text-emerald-600"></i>Perubahan nilai tercatat dalam riwayat aktivitas.</p>
+                        <p class="text-[10px] text-slate-400"><i class="fa-solid fa-circle-info mr-1 text-emerald-600"></i>Input nilai tercatat dalam riwayat aktivitas.</p>
                         <div class="flex gap-2">
                             <button type="button" @click="showEdit=false" class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200">Batal</button>
                             <button type="submit" :disabled="saving" class="inline-flex items-center gap-2 rounded-xl bg-[#0F5C43] px-4 py-2.5 text-xs font-black text-white hover:bg-emerald-800 disabled:opacity-60">
-                                <i class="fa-solid" :class="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i> Simpan Perubahan
+                                <i class="fa-solid" :class="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i> Simpan Nilai
                             </button>
                         </div>
                     </div>
                 </form>
             </div>
-        </div>
-
-        @include('dashboard.akademik.nilai-santri._modal-upload')
-        {{-- FOOTER --}}
-        <div class="flex flex-col gap-1 border-t border-slate-200 pt-4 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-            <p>&copy; {{ $tahunSekarang }} Yayasan Babul Hasanah &bull; Sistem Informasi Akademik</p>
-            <p>Versi {{ config('app.version', '1.0.0') }} &bull; Akses: {{ \App\Support\Akses::label($user?->role) }}</p>
         </div>
     </div>
 

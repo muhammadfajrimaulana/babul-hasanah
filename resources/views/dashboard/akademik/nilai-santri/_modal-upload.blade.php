@@ -17,71 +17,150 @@
             'preview' => route('admin.akademik.nilai-tugas.preview'),
             'import' => route('admin.akademik.nilai-tugas.import-excel'),
             'simpanSantri' => route('admin.akademik.nilai-tugas.simpan-santri'),
+            'kembali' => route('admin.akademik.nilai-tugas.index', array_filter([
+                'tahun_ajaran' => $filter['tahun'] ?? '',
+                'semester' => $filter['semester'] ?? '',
+                'jenjang' => $filter['jenjang'] ?? '',
+                'kelas' => $filter['kelas'] ?? '',
+                'mata_pelajaran_id' => $filter['mapel_id'] ?? '',
+            ], fn ($v) => $v !== '' && $v !== null)),
         ],
         'skala' => \App\Support\Akademik::skalaNilai(),
     ];
 @endphp
 
-<div x-data="uploadNilaiTugas(@js($uploadConfig))" @buka-upload-nilai.window="buka()" @keydown.escape.window="if (open) tutup()">
+<div x-data="uploadNilaiTugas(@js($uploadConfig))"
+    @beforeunload.window="if (adaPerubahanBelumDisimpan() && !menyimpan) { $event.preventDefault(); $event.returnValue = ''; }">
 
-    {{-- ===================================================== MODAL ===================================================== --}}
-    <div x-show="open" x-cloak class="fixed inset-0 z-[90] flex items-stretch justify-center bg-slate-900/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="judul-upload-nilai">
-        <div class="absolute inset-0" @click="tutup()"></div>
+    {{-- ===================================================== KARTU HALAMAN ===================================================== --}}
+    <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
 
-        <div class="relative flex h-full max-h-none w-full flex-col overflow-hidden bg-white shadow-2xl dark:bg-slate-900 sm:h-auto sm:max-h-[94vh] sm:max-w-[960px] sm:rounded-3xl sm:border sm:border-slate-200 sm:dark:border-slate-700" @click.stop>
-
-            {{-- HEADER --}}
-            <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
-                <div class="flex items-start gap-3">
-                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
-                    </span>
-                    <div class="min-w-0">
-                        <h3 id="judul-upload-nilai" class="text-lg font-black tracking-tight text-slate-900 dark:text-white">Upload Nilai Tugas</h3>
-                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Unggah nilai tugas untuk satu kelas sekaligus atau per santri</p>
-                    </div>
+        {{-- HEADER --}}
+        <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div class="flex items-start gap-3">
+                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </span>
+                <div class="min-w-0">
+                    <h2 id="judul-upload-nilai" class="text-lg font-black tracking-tight text-slate-900 dark:text-white">Form Upload Nilai Tugas</h2>
+                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Pilih metode upload, lengkapi konteks nilai, lalu simpan sebagai draft atau terbitkan.</p>
                 </div>
-                <button type="button" @click="tutup()" aria-label="Tutup modal"
-                    class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
-                    <i class="fa-solid fa-xmark"></i>
+            </div>
+            <span class="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                <i class="fa-solid fa-lock text-[9px]"></i> Halaman upload
+            </span>
+        </div>
+
+        {{-- TABS METODE (kartu besar agar perbedaan jelas) --}}
+        <div class="border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" role="tablist" aria-label="Metode upload nilai">
+                <button type="button" role="tab" :aria-selected="tab === 'kelas'" @click="pilihTab('kelas')"
+                    :class="tab === 'kelas' ? 'border-[#0F5C43] bg-emerald-50/80 ring-2 ring-[#0F5C43]/15 dark:border-emerald-400 dark:bg-emerald-500/10' : 'border-slate-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-emerald-500/30 dark:hover:bg-emerald-500/5'"
+                    class="flex items-start gap-3 rounded-2xl border p-4 text-left transition">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition"
+                        :class="tab === 'kelas' ? 'bg-[#0F5C43] text-white' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'">
+                        <i class="fa-solid fa-file-arrow-up text-base"></i>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-black text-slate-900 dark:text-white">Upload File per Kelas</span>
+                            <i class="fa-solid fa-circle-check text-emerald-600 dark:text-emerald-300" x-show="tab === 'kelas'"></i>
+                        </span>
+                        <span class="mt-1 block text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">Impor nilai seluruh santri satu kelas sekaligus dari file Excel/PDF.</span>
+                        <span class="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[10px] font-bold"
+                            :class="tab === 'kelas' ? 'bg-[#0F5C43] text-white' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'">
+                            <i class="fa-solid fa-layer-group text-[9px]"></i> 1 file untuk banyak santri
+                        </span>
+                    </span>
+                </button>
+
+                <button type="button" role="tab" :aria-selected="tab === 'santri'" @click="pilihTab('santri')"
+                    :class="tab === 'santri' ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-500/15 dark:border-amber-400 dark:bg-amber-500/10' : 'border-slate-200 bg-white hover:border-amber-200 hover:bg-amber-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-amber-500/30 dark:hover:bg-amber-500/5'"
+                    class="flex items-start gap-3 rounded-2xl border p-4 text-left transition">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition"
+                        :class="tab === 'santri' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'">
+                        <i class="fa-solid fa-user-pen text-base"></i>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-black text-slate-900 dark:text-white">Upload PDF/Excel per Santri</span>
+                            <i class="fa-solid fa-circle-check text-amber-600 dark:text-amber-300" x-show="tab === 'santri'"></i>
+                        </span>
+                        <span class="mt-1 block text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">Pilih satu santri, unggah file PDF/Excel nilai tugasnya, pratinjau, lalu simpan agar tampil di akun wali santri.</span>
+                        <span class="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[10px] font-bold"
+                            :class="tab === 'santri' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'">
+                            <i class="fa-solid fa-file-upload text-[9px]"></i> 1 file untuk 1 santri
+                        </span>
+                    </span>
                 </button>
             </div>
+        </div>
 
-            {{-- TABS --}}
-            <div class="border-b border-slate-100 px-5 py-3 dark:border-slate-800 sm:px-6">
-                <div class="grid grid-cols-2 gap-1 rounded-2xl bg-emerald-50/80 p-1 dark:bg-slate-800/70" role="tablist">
-                    <button type="button" role="tab" :aria-selected="tab === 'kelas'" @click="pilihTab('kelas')"
-                        :class="tab === 'kelas' ? 'bg-[#0F5C43] text-white shadow-sm' : 'text-slate-600 hover:bg-white/80 dark:text-slate-300 dark:hover:bg-slate-700/60'"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition">
-                        <i class="fa-solid fa-users text-[11px]"></i>
-                        <span>Upload Per Kelas</span>
-                        <i class="fa-solid fa-circle-check ml-1 text-[11px]" x-show="tab === 'kelas'"></i>
-                    </button>
-                    <button type="button" role="tab" :aria-selected="tab === 'santri'" @click="pilihTab('santri')"
-                        :class="tab === 'santri' ? 'bg-[#0F5C43] text-white shadow-sm' : 'text-slate-600 hover:bg-white/80 dark:text-slate-300 dark:hover:bg-slate-700/60'"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition">
-                        <i class="fa-solid fa-user text-[11px]"></i>
-                        <span>Upload Per Santri</span>
-                        <i class="fa-solid fa-circle-check ml-1 text-[11px]" x-show="tab === 'santri'"></i>
-                    </button>
+        {{-- BODY --}}
+        <div class="px-5 py-5 sm:px-6">
+
+            {{-- BANNER SUKSES --}}
+            <div x-show="hasilSukses" x-cloak class="mb-4 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-start gap-3">
+                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-black text-slate-900 dark:text-white" x-text="hasilSukses?.judul"></p>
+                        <p class="mt-0.5 text-[11px] font-medium leading-relaxed text-slate-600 dark:text-slate-300" x-text="hasilSukses?.pesan"></p>
+                    </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                    <button type="button" @click="hasilSukses = null"
+                        class="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-500/30 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-500/10">Tutup</button>
+                    <a :href="urls.kembali"
+                        class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F5C43] px-3 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-800">
+                        Lihat Daftar Nilai <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                    </a>
                 </div>
             </div>
 
-            {{-- BODY --}}
-            <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 custom-scrollbar sm:px-6">
+            <div x-show="konteksError" class="mb-4 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+                <span x-text="konteksError"></span>
+            </div>
 
-                <div x-show="konteksError" class="mb-4 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[11px] font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-                    <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
-                    <span x-text="konteksError"></span>
+            {{-- KONTEKS BERSAMA (dipakai oleh kedua metode) --}}
+            <div class="mb-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+                <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Konteks Nilai</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Tentukan jenjang, kelas, mata pelajaran, dan nama tugas. Pilihan ini berlaku untuk kedua metode.</p>
+                    </div>
+                    <span class="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
+                        <i class="fa-solid fa-share-nodes text-[9px]"></i> Dipakai bersama
+                    </span>
+                </div>
+                @include('dashboard.akademik.nilai-santri._modal-upload-dropdowns')
+            </div>
+
+            {{-- ============================================ TAB: PER KELAS ============================================ --}}
+            <div x-show="tab === 'kelas'" class="space-y-5">
+
+                <div class="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/10 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-start gap-3">
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-500/20">
+                            <i class="fa-solid fa-file-excel"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-black text-slate-900 dark:text-white">Upload File per Kelas — isi nilai banyak santri sekaligus</p>
+                            <p class="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">Unduh template sesuai kelas &amp; tugas, isi nilai seluruh santri di file Excel/PDF, lalu unggah. Sistem membaca dan memvalidasi setiap baris sebelum disimpan.</p>
+                        </div>
+                    </div>
+                    <span class="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-[#0F5C43] px-2.5 py-1 text-[10px] font-bold text-white">
+                        <i class="fa-solid fa-cloud-arrow-up text-[9px]"></i> Excel / PDF
+                    </span>
                 </div>
 
-                {{-- ============================================ TAB: PER KELAS ============================================ --}}
-                <div x-show="tab === 'kelas'" class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
 
                     {{-- KOLOM KIRI --}}
                     <div class="min-w-0 space-y-5 lg:col-span-8">
-
-                        @include('dashboard.akademik.nilai-santri._modal-upload-dropdowns')
 
                         {{-- KARTU TEMPLATE --}}
                         <div class="rounded-2xl border p-4 transition"
@@ -109,15 +188,14 @@
 
                         {{-- DROPZONE --}}
                         <div>
-                            <input type="file" x-ref="fileInput" accept=".xlsx,.xls" class="hidden" @change="pilihFile($event)">
+                            <input type="file" x-ref="fileInput" accept=".xlsx,.xls,.pdf" class="hidden" @change="pilihFile($event)">
 
                             <div class="relative rounded-2xl border-2 border-dashed p-5 transition"
-                                :class="dragOver ? 'border-emerald-600 bg-emerald-100/70 dark:border-emerald-400 dark:bg-emerald-500/15' : 'border-emerald-300 bg-emerald-50/40 hover:border-emerald-400 dark:border-emerald-500/30 dark:bg-emerald-500/5'"
+                                :class="[dragOver ? 'border-emerald-600 bg-emerald-100/70 dark:border-emerald-400 dark:bg-emerald-500/15' : 'border-emerald-300 bg-emerald-50/40 hover:border-emerald-400 dark:border-emerald-500/30 dark:bg-emerald-500/5', file ? '' : 'cursor-pointer']"
                                 @dragover.prevent="dragOver = true"
                                 @dragleave.prevent="dragOver = false"
                                 @drop.prevent="seretFile($event)"
-                                @click="if (!file) $refs.fileInput.click()"
-                                :class="file ? '' : 'cursor-pointer'">
+                                @click="if (!file) $refs.fileInput.click()">
 
                                 {{-- Belum ada file --}}
                                 <template x-if="!file">
@@ -125,10 +203,10 @@
                                         <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-emerald-600 shadow-sm ring-1 ring-emerald-100 dark:bg-slate-900 dark:ring-emerald-500/20">
                                             <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
                                         </div>
-                                        <p class="mt-3 text-sm font-bold text-slate-800 dark:text-slate-100">Seret &amp; Letakkan File Excel di sini</p>
+                                        <p class="mt-3 text-sm font-bold text-slate-800 dark:text-slate-100">Seret &amp; Letakkan File Excel atau PDF di sini</p>
                                         <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">atau klik untuk memilih file dari perangkat Anda</p>
                                         <span class="mt-3 inline-flex rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-                                            Format didukung: .xlsx, .xls &bull; Maks. 5 MB
+                                            Format didukung: .xlsx, .xls, .pdf &bull; Maks. 5 MB
                                         </span>
                                     </div>
                                 </template>
@@ -138,8 +216,9 @@
                                     <div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900" @click.stop>
                                         <div class="flex flex-wrap items-center justify-between gap-3">
                                             <div class="flex min-w-0 items-center gap-3">
-                                                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-                                                    <i class="fa-solid fa-file-excel"></i>
+                                                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+                                                    :class="filePdf ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'">
+                                                    <i class="fa-solid" :class="filePdf ? 'fa-file-pdf' : 'fa-file-excel'"></i>
                                                 </div>
                                                 <div class="min-w-0">
                                                     <p class="truncate text-xs font-bold text-slate-800 dark:text-slate-100" x-text="fileName"></p>
@@ -186,7 +265,7 @@
                             <template x-if="previewLoading">
                                 <div class="flex flex-col items-center gap-2 px-4 py-10 text-center">
                                     <i class="fa-solid fa-spinner fa-spin text-lg text-emerald-600"></i>
-                                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Membaca dan memvalidasi file Excel...</p>
+                                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Membaca dan memvalidasi file Excel/PDF...</p>
                                 </div>
                             </template>
 
@@ -197,7 +276,7 @@
                                         <i class="fa-regular fa-file-lines"></i>
                                     </div>
                                     <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Unggah file untuk melihat preview</p>
-                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Preview membaca kolom NIS, Nama Santri, dan Nilai Tugas dari file Excel.</p>
+                                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Preview membaca kolom NIS, Nama Santri, dan Nilai Tugas dari file Excel atau PDF.</p>
                                 </div>
                             </template>
 
@@ -382,11 +461,11 @@
                         <div class="rounded-3xl border border-amber-100 bg-amber-50/70 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
                             <div class="flex items-start gap-3">
                                 <div class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                                    <i class="fa-solid fa-user-pen"></i>
+                                    <i class="fa-solid fa-file-upload"></i>
                                 </div>
                                 <div>
-                                    <h4 class="text-sm font-black text-slate-900 dark:text-white">Per Santri Satu-Satu</h4>
-                                    <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">Hanya untuk perbaikan nilai 1 santri.</p>
+                                    <h4 class="text-sm font-black text-slate-900 dark:text-white">Upload PDF/Excel per Santri</h4>
+                                    <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">Khusus 1 santri — unggah file nilai tugas mingguan untuk satu santri.</p>
                                 </div>
                             </div>
 
@@ -403,164 +482,412 @@
                                     <span class="text-slate-500 dark:text-slate-400">Nilai lama</span>
                                     <span class="rounded-full bg-slate-100 px-2.5 py-1 font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">90</span>
                                     <i class="fa-solid fa-arrow-right text-slate-400"></i>
-                                    <span class="text-slate-500 dark:text-slate-400">Nilai baru</span>
+                                    <span class="text-slate-500 dark:text-slate-400">Nilai tugas</span>
                                     <span class="rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">92</span>
                                 </div>
-                                <p class="mt-3 text-[10px] leading-relaxed text-slate-400">Perubahan nilai tercatat dan dapat diterbitkan ulang.</p>
+                                <p class="mt-3 text-[10px] leading-relaxed text-slate-400">Nilai yang diterbitkan tampil di akun wali santri.</p>
                             </div>
 
                             <div class="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 px-3 py-3 text-[11px] leading-relaxed text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
                                 <div class="flex items-start gap-2">
-                                    <i class="fa-solid fa-pen mt-0.5"></i>
-                                    <p>Gunakan tab ini jika ada koreksi nilai individual.</p>
+                                    <i class="fa-solid fa-file-arrow-up mt-0.5"></i>
+                                    <p>Gunakan tab ini untuk upload nilai tugas mingguan 1 santri.</p>
                                 </div>
                             </div>
 
                             <button type="button" @click="pilihTab('santri')"
                                 class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-500/30 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-500/10">
-                                <i class="fa-solid fa-pen text-[11px]"></i> Edit Per Santri
+                                <i class="fa-solid fa-file-upload text-[11px]"></i> Buka Upload PDF/Excel per Santri
                             </button>
                         </div>
                     </div>
                 </div>
+            </div>
 
-                {{-- ============================================ TAB: PER SANTRI ============================================ --}}
-                <div x-show="tab === 'santri'" class="space-y-5">
+            {{-- ============================================ TAB: PER SANTRI ============================================ --}}
+            <div x-show="tab === 'santri'" class="space-y-5">
 
-                    <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/40">
-                        <div class="mb-4">
-                            <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Pilih Konteks Nilai</p>
-                            <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Tentukan jenjang, kelas, mata pelajaran, dan nama tugas yang akan dikoreksi.</p>
+                <div class="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 dark:border-amber-500/20 dark:bg-amber-500/10 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-start gap-3">
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-amber-700 shadow-sm ring-1 ring-amber-100 dark:bg-slate-900 dark:text-amber-300 dark:ring-amber-500/20">
+                            <i class="fa-solid fa-user-pen"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-black text-slate-900 dark:text-white">Upload PDF/Excel Khusus 1 Santri — nilai tugas mingguan</p>
+                            <p class="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">Pilih satu santri dari data kelas, unggah file PDF/Excel berisi nilai tugas mingguan santri tersebut, cek pratinjau, lalu simpan atau terbitkan. Nilai yang diterbitkan akan tampil di akun wali santri.</p>
                         </div>
-                        @include('dashboard.akademik.nilai-santri._modal-upload-dropdowns')
                     </div>
+                    <span class="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-white">
+                        <i class="fa-solid fa-file-upload text-[9px]"></i> PDF / Excel
+                    </span>
+                </div>
 
-                    <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/40">
-                        <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                {{-- TUJUAN PENYIMPANAN --}}
+                <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
+                    <div class="flex items-start gap-3">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-black text-slate-900 dark:text-white">Tujuan Penyimpanan Nilai</p>
+                            <template x-if="semuaLengkap">
+                                <div class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                                    <p>Nilai yang Anda input akan dikirim ke data nilai tugas santri di:</p>
+                                    <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                        <span class="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-700 ring-1 ring-amber-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-amber-500/20">
+                                            <i class="fa-solid fa-school text-[9px] text-amber-600"></i>
+                                            <span x-text="'Kelas ' + labelKelasAktif"></span>
+                                        </span>
+                                        <span class="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-700 ring-1 ring-amber-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-amber-500/20">
+                                            <i class="fa-solid fa-book text-[9px] text-amber-600"></i>
+                                            <span x-text="selectedMapel?.nama || '-'"></span>
+                                        </span>
+                                        <span class="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-700 ring-1 ring-amber-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-amber-500/20">
+                                            <i class="fa-solid fa-file-lines text-[9px] text-amber-600"></i>
+                                            <span x-text="selectedTugas?.nama || '-'"></span>
+                                        </span>
+                                        <span class="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-semibold text-slate-500 ring-1 ring-amber-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-amber-500/20">
+                                            <i class="fa-solid fa-calendar-days text-[9px]"></i>
+                                            <span x-text="'TA ' + tahunAktif + ' • Semester ' + semesterAktif"></span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!semuaLengkap">
+                                <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                                    Lengkapi pilihan <span class="font-bold">Konteks Nilai</span> di atas (jenjang, kelas, mata pelajaran, nama tugas) agar daftar santri dan tujuan penyimpanan nilai muncul.
+                                </p>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/40">
+                    {{-- TAHAP 1: PILIH SATU SANTRI --}}
+                    <div x-show="!santriTerpilih">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                             <div>
-                                <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Cari Santri</p>
-                                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Ketik nama atau NIS santri. Hasil hanya memuat santri dari kelas yang dipilih.</p>
+                                <p class="text-sm font-bold text-slate-800 dark:text-slate-100">1. Pilih 1 Santri dari Data Kelas</p>
+                                <p x-show="semuaLengkap" class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                    <span x-text="'Menampilkan ' + santriTersedia.length + ' dari ' + santriList.length + ' santri di kelas ' + labelKelasAktif + '.'"></span>
+                                </p>
+                                <p x-show="!semuaLengkap" class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Pilih konteks nilai di atas terlebih dahulu untuk memuat data santri.</p>
                             </div>
-                            <span x-show="memuatSantri" class="inline-flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                <i class="fa-solid fa-spinner fa-spin"></i> Memuat santri...
-                            </span>
+                            <div class="flex items-center gap-2">
+                                <span x-show="memuatSantri" class="inline-flex items-center gap-1.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                                    <i class="fa-solid fa-spinner fa-spin"></i> Memuat santri...
+                                </span>
+                                <button type="button" x-show="semuaLengkap" @click="muatSantri()" :disabled="memuatSantri"
+                                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+                                    <i class="fa-solid fa-rotate text-[9px]" :class="memuatSantri ? 'animate-spin' : ''"></i> Muat ulang
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="relative mt-3" @click.outside="showSuggest = false">
+                        <div class="relative mt-3">
                             <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
-                            <input type="text" x-model="santriQuery" @focus="showSuggest = true" @input="showSuggest = true"
+                            <input type="text" x-model="santriQuery"
                                 :disabled="!semuaLengkap || memuatSantri"
-                                :placeholder="semuaLengkap ? 'Cari nama atau NIS santri...' : 'Lengkapi pilihan konteks terlebih dahulu'"
-                                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 pl-9 text-xs font-semibold text-slate-700 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:disabled:bg-slate-800/60">
-
-                            <div x-show="showSuggest && santriQuery.trim().length > 0" x-transition x-cloak
-                                class="absolute left-0 right-0 z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                                <template x-if="kandidatSantri.length === 0">
-                                    <p class="px-3 py-3 text-[11px] text-slate-500 dark:text-slate-400">Santri tidak ditemukan di kelas ini atau sudah ditambahkan.</p>
-                                </template>
-                                <template x-for="s in kandidatSantri" :key="'cand-' + s.id">
-                                    <button type="button" @click="pilihSantri(s)"
-                                        class="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
-                                        <div class="flex min-w-0 items-center gap-2.5">
-                                            <template x-if="s.foto_url">
-                                                <img :src="s.foto_url" alt="" class="h-8 w-8 rounded-full object-cover">
-                                            </template>
-                                            <template x-if="!s.foto_url">
-                                                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-[10px] font-black text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" x-text="s.inisial"></span>
-                                            </template>
-                                            <div class="min-w-0">
-                                                <p class="truncate text-xs font-bold text-slate-800 dark:text-slate-100" x-text="s.nama"></p>
-                                                <p class="text-[10px] text-slate-500 dark:text-slate-400" x-text="'NIS ' + (s.nis || '-') + (s.nilai_lama !== null && s.nilai_lama !== undefined ? ' • Nilai lama ' + s.nilai_lama_label : '')"></p>
-                                            </div>
-                                        </div>
-                                        <span class="shrink-0 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">Pilih</span>
-                                    </button>
-                                </template>
-                            </div>
+                                :placeholder="semuaLengkap ? 'Filter nama atau NIS santri di kelas ini...' : 'Lengkapi pilihan konteks terlebih dahulu'"
+                                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 pl-9 text-xs font-semibold text-slate-700 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:disabled:bg-slate-800/60">
                         </div>
 
-                        <div class="mt-4 flex items-center justify-between gap-2">
-                            <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Perubahan Nilai</p>
-                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300" x-text="editRows.length + ' santri'"></span>
-                        </div>
+                        <p x-show="santriError" x-cloak class="mt-2 flex items-start gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                            <i class="fa-solid fa-circle-exclamation mt-0.5"></i><span x-text="santriError"></span>
+                        </p>
 
-                        <div class="mt-3 space-y-3">
-                            <template x-if="editRows.length === 0">
-                                <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center dark:border-slate-700">
+                        <div class="mt-3">
+                            <template x-if="!semuaLengkap">
+                                <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center dark:border-slate-700">
                                     <div class="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
-                                        <i class="fa-regular fa-user"></i>
+                                        <i class="fa-solid fa-users"></i>
                                     </div>
-                                    <p class="mt-3 text-xs font-semibold text-slate-600 dark:text-slate-300">Belum ada santri yang ditambahkan</p>
-                                    <p class="mt-1 text-[11px] text-slate-400">Cari nama atau NIS santri di atas, lalu pilih untuk dikoreksi nilainya.</p>
+                                    <p class="mt-3 text-xs font-semibold text-slate-600 dark:text-slate-300">Data santri belum dapat dimuat</p>
+                                    <p class="mt-1 text-[11px] text-slate-400">Lengkapi jenjang, kelas, mata pelajaran, dan nama tugas di bagian Konteks Nilai.</p>
                                 </div>
                             </template>
 
-                            <template x-for="(row, idx) in editRows" :key="'edit-' + row.santri_id">
-                                <div class="rounded-2xl border p-3.5 transition dark:border-slate-700"
-                                    :class="barisBerubah(row) && barisSantriValid(row) ? 'border-emerald-200 bg-emerald-50/30 dark:border-emerald-500/20 dark:bg-emerald-500/5' : 'border-slate-200 bg-white dark:bg-slate-900/40'">
-                                    <div class="flex items-start justify-between gap-3">
-                                        <div class="flex min-w-0 items-center gap-3">
-                                            <template x-if="row.foto_url">
-                                                <img :src="row.foto_url" alt="" class="h-9 w-9 rounded-full object-cover ring-2 ring-white dark:ring-slate-800">
-                                            </template>
-                                            <template x-if="!row.foto_url">
-                                                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-[10px] font-black text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" x-text="row.inisial"></span>
-                                            </template>
-                                            <div class="min-w-0">
-                                                <p class="truncate text-xs font-bold text-slate-800 dark:text-slate-100" x-text="row.nama"></p>
-                                                <p class="text-[10px] text-slate-500 dark:text-slate-400">
-                                                    <span x-text="'NIS ' + (row.nis || '-')"></span>
-                                                    <span x-show="row.old_status === 'published'">
-                                                        &bull; <span class="font-semibold text-emerald-700 dark:text-emerald-300">Sudah terbit</span>
-                                                    </span>
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <button type="button" @click="hapusSantri(idx)" :disabled="menyimpan"
-                                            class="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-500/10"
-                                            aria-label="Hapus santri dari daftar">
-                                            <i class="fa-solid fa-trash text-xs"></i>
-                                        </button>
-                                    </div>
+                            <template x-if="semuaLengkap && memuatSantri">
+                                <div class="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 px-4 py-8 text-center dark:border-slate-700">
+                                    <i class="fa-solid fa-spinner fa-spin text-lg text-amber-600"></i>
+                                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Memuat data santri kelas...</p>
+                                </div>
+                            </template>
 
-                                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                        <div>
-                                            <p class="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Nilai Lama</p>
-                                            <div class="flex h-[38px] items-center rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-800/60">
-                                                <span class="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200" x-text="row.old_nilai !== null && row.old_nilai !== undefined ? row.old_label : '-'"></span>
+                            <template x-if="semuaLengkap && !memuatSantri">
+                                <div>
+                                    <template x-if="santriTersedia.length === 0">
+                                        <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center dark:border-slate-700">
+                                            <div class="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                                                <i class="fa-solid fa-user-slash"></i>
                                             </div>
+                                            <p class="mt-3 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                                                x-text="santriList.length === 0 ? 'Belum ada data santri di kelas ini.' : 'Tidak ada santri yang cocok dengan pencarian.'"></p>
+                                            <p class="mt-1 text-[11px] text-slate-400" x-show="santriList.length > 0">Kosongkan filter pencarian atau klik &quot;Muat ulang&quot; untuk memuat data terbaru.</p>
                                         </div>
-                                        <div>
-                                            <label class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Nilai Baru <span class="text-rose-500">*</span></label>
-                                            <input type="number" min="0" max="100" step="0.01" inputmode="decimal" x-model="row.nilai_baru"
-                                                :disabled="menyimpan" placeholder="0-100"
-                                                class="h-[38px] w-full rounded-xl border bg-white px-3 text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 dark:bg-slate-900 dark:text-slate-100"
-                                                :class="row.nilai_baru === '' ? 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 dark:border-slate-700' : (nilaiValid(row.nilai_baru) ? 'border-emerald-300 focus:border-emerald-500 focus:ring-emerald-500/20 dark:border-emerald-500/30' : 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500/40')">
-                                            <p x-show="row.nilai_baru !== '' && !nilaiValid(row.nilai_baru)" class="mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-300">Nilai harus angka 0-100.</p>
-                                        </div>
-                                        <div>
-                                            <p class="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Keterangan</p>
-                                            <div class="flex h-[38px] items-center">
-                                                <span class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold" :class="kelasKeterangan(keteranganUntuk(row.nilai_baru).warna)" x-text="keteranganUntuk(row.nilai_baru).label"></span>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    </template>
 
-                                    <div class="mt-3">
-                                        <label class="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                                            Alasan Perubahan
-                                            <span x-show="alasanWajib(row)" class="text-rose-500">*</span>
-                                        </label>
-                                        <input type="text" maxlength="255" x-model="row.alasan" :disabled="menyimpan"
-                                            :placeholder="alasanWajib(row) ? 'Wajib diisi karena nilai sebelumnya sudah terbit' : 'Opsional, catat alasan koreksi nilai'"
-                                            class="w-full rounded-xl border bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 placeholder:font-medium placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:bg-slate-900 dark:text-slate-200"
-                                            :class="alasanWajib(row) && !String(row.alasan || '').trim() ? 'border-rose-300 dark:border-rose-500/40' : 'border-slate-200 dark:border-slate-700'">
-                                        <p x-show="alasanWajib(row) && !String(row.alasan || '').trim()" class="mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-300">Alasan perubahan wajib diisi untuk nilai yang sudah terbit.</p>
+                                    <div x-show="santriTersedia.length > 0" class="max-h-72 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700">
+                                        <template x-for="s in santriTersedia" :key="'list-' + s.id">
+                                            <button type="button" @click="pilihSantri(s)"
+                                                class="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-3 py-2.5 text-left transition last:border-b-0 hover:bg-amber-50/70 dark:border-slate-800 dark:hover:bg-amber-500/10">
+                                                <div class="flex min-w-0 items-center gap-2.5">
+                                                    <template x-if="s.foto_url">
+                                                        <img :src="s.foto_url" alt="" class="h-8 w-8 rounded-full object-cover">
+                                                    </template>
+                                                    <template x-if="!s.foto_url">
+                                                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-100 text-[10px] font-black text-amber-700 dark:bg-amber-500/20 dark:text-amber-300" x-text="s.inisial"></span>
+                                                    </template>
+                                                    <div class="min-w-0">
+                                                        <p class="truncate text-xs font-bold text-slate-800 dark:text-slate-100" x-text="s.nama"></p>
+                                                        <p class="flex flex-wrap items-center gap-x-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                                            <span x-text="'NIS ' + (s.nis || '-')"></span>
+                                                            <span>&bull;</span>
+                                                            <span x-text="'Kelas ' + (s.kelas_label || s.kelas || '-')"></span>
+                                                            <span>&bull;</span>
+                                                            <span :class="s.nilai_lama !== null && s.nilai_lama !== undefined ? 'font-semibold text-emerald-700 dark:text-emerald-300' : 'text-slate-400'"
+                                                                x-text="s.nilai_lama !== null && s.nilai_lama !== undefined ? 'Nilai lama ' + s.nilai_lama_label : 'Belum ada nilai'"></span>
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <span class="shrink-0 rounded-lg bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">Pilih</span>
+                                            </button>
+                                        </template>
                                     </div>
                                 </div>
                             </template>
                         </div>
                     </div>
+
+                    {{-- TAHAP 2: SANTRI TERPILIH + UPLOAD --}}
+                    <template x-if="santriTerpilih">
+                        <div class="space-y-4">
+
+                            {{-- SANTRI TERPILIH --}}
+                            <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div class="flex min-w-0 items-center gap-3">
+                                        <template x-if="santriTerpilih.foto_url">
+                                            <img :src="santriTerpilih.foto_url" alt="" class="h-11 w-11 rounded-full object-cover ring-2 ring-white dark:ring-slate-800">
+                                        </template>
+                                        <template x-if="!santriTerpilih.foto_url">
+                                            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-amber-100 text-xs font-black text-amber-700 dark:bg-amber-500/20 dark:text-amber-300" x-text="santriTerpilih.inisial"></span>
+                                        </template>
+                                        <div class="min-w-0">
+                                            <p class="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">Santri Terpilih</p>
+                                            <p class="truncate text-sm font-black text-slate-900 dark:text-white" x-text="santriTerpilih.nama"></p>
+                                            <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                                <span x-text="'NIS ' + (santriTerpilih.nis || '-')"></span>
+                                                <span>&bull;</span>
+                                                <span x-text="'Kelas ' + (santriTerpilih.kelas_label || santriTerpilih.kelas || '-')"></span>
+                                                <span>&bull;</span>
+                                                <span :class="santriTerpilih.nilai_lama !== null && santriTerpilih.nilai_lama !== undefined ? 'font-semibold text-emerald-700 dark:text-emerald-300' : 'text-slate-400'"
+                                                    x-text="santriTerpilih.nilai_lama !== null && santriTerpilih.nilai_lama !== undefined ? 'Nilai lama ' + santriTerpilih.nilai_lama_label : 'Belum ada nilai'"></span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button type="button" @click="gantiSantri()" :disabled="menyimpan || previewLoadingSantri"
+                                        class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+                                        <i class="fa-solid fa-arrow-right-arrow-left text-[9px]"></i> Ganti Santri
+                                    </button>
+                                </div>
+
+                                <div class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-white/80 px-3 py-2 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-100 dark:bg-slate-900/60 dark:text-amber-200 dark:ring-amber-500/20">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                    <span class="font-black">Tersimpan ke:</span>
+                                    <span x-text="(santriTerpilih.nama || '-') + ' (NIS ' + (santriTerpilih.nis || '-') + ')'"></span>
+                                    <span>&bull;</span>
+                                    <span x-text="'Kelas ' + labelKelasAktif"></span>
+                                    <span>&bull;</span>
+                                    <span x-text="selectedMapel?.nama || '-'"></span>
+                                    <span>&bull;</span>
+                                    <span x-text="selectedTugas?.nama || '-'"></span>
+                                </div>
+                            </div>
+
+                            {{-- UPLOAD FILE SANTRI --}}
+                            <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/40">
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div class="flex min-w-0 items-start gap-3">
+                                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+                                            <i class="fa-solid fa-file-arrow-up"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-black text-slate-900 dark:text-white">2. Upload PDF/Excel Nilai Santri</p>
+                                            <p class="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                                Unggah file nilai tugas untuk <span class="font-bold text-slate-700 dark:text-slate-200" x-text="santriTerpilih.nama"></span>.
+                                                File cukup memuat baris NIS dan nilai santri terpilih.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <a :href="templateUrlSantri"
+                                        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-[11px] font-bold text-amber-700 transition hover:bg-amber-50 dark:border-amber-500/30 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-500/10">
+                                        <i class="fa-solid fa-download"></i> Unduh Template Santri
+                                    </a>
+                                </div>
+
+                                <div class="mt-4">
+                                    <input type="file" x-ref="fileSantriInput" accept=".xlsx,.xls,.pdf" class="hidden" @change="pilihFileSantri($event)">
+
+                                    <div class="relative rounded-2xl border-2 border-dashed p-4 transition"
+                                        :class="[dragOverSantri ? 'border-amber-600 bg-amber-100/70 dark:border-amber-400 dark:bg-amber-500/15' : 'border-amber-300 bg-amber-50/40 hover:border-amber-400 dark:border-amber-500/30 dark:bg-amber-500/5', fileSantri ? '' : 'cursor-pointer']"
+                                        @dragover.prevent="dragOverSantri = true"
+                                        @dragleave.prevent="dragOverSantri = false"
+                                        @drop.prevent="seretFileSantri($event)"
+                                        @click="if (!fileSantri) $refs.fileSantriInput.click()">
+
+                                        <template x-if="!fileSantri">
+                                            <div class="pointer-events-none text-center">
+                                                <div class="mx-auto grid h-10 w-10 place-items-center rounded-2xl bg-white text-amber-600 shadow-sm ring-1 ring-amber-100 dark:bg-slate-900 dark:ring-amber-500/20">
+                                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                                </div>
+                                                <p class="mt-2 text-xs font-bold text-slate-800 dark:text-slate-100">Seret &amp; Letakkan File PDF/Excel di sini</p>
+                                                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">atau klik untuk memilih file nilai santri</p>
+                                                <span class="mt-2 inline-flex rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                                                    Format: .xlsx, .xls, .pdf &bull; Maks. 5 MB
+                                                </span>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="fileSantri">
+                                            <div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900" @click.stop>
+                                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                                    <div class="flex min-w-0 items-center gap-3">
+                                                        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+                                                            :class="filePdfSantri ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'">
+                                                            <i class="fa-solid" :class="filePdfSantri ? 'fa-file-pdf' : 'fa-file-excel'"></i>
+                                                        </div>
+                                                        <div class="min-w-0">
+                                                            <p class="truncate text-xs font-bold text-slate-800 dark:text-slate-100" x-text="fileNameSantri"></p>
+                                                            <p class="text-[10px] text-slate-500 dark:text-slate-400" x-text="formatBytes(fileSizeSantri) + (previewLoadingSantri ? ' • Membaca file...' : (previewSantri ? ' • Selesai dibaca' : ''))"></p>
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex items-center gap-2">
+                                                        <button type="button" @click.stop="$refs.fileSantriInput.value = ''; $refs.fileSantriInput.click()" :disabled="menyimpan || previewLoadingSantri"
+                                                            class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                                                            <i class="fa-solid fa-rotate mr-1 text-[9px]"></i>Ganti file
+                                                        </button>
+                                                        <button type="button" @click.stop="hapusFileSantri()" :disabled="menyimpan || previewLoadingSantri"
+                                                            class="rounded-lg border border-rose-200 px-2.5 py-1.5 text-[10px] font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10">
+                                                            <i class="fa-solid fa-trash mr-1 text-[9px]"></i>Hapus
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                                    <div class="h-full rounded-full bg-amber-500 transition-all duration-300" :style="'width:' + uploadProgressSantri + '%'"></div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+
+                                    <p x-show="uploadErrorSantri" x-cloak class="mt-2 flex items-start gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                                        <i class="fa-solid fa-circle-exclamation mt-0.5"></i><span x-text="uploadErrorSantri"></span>
+                                    </p>
+
+                                    <template x-if="previewLoadingSantri">
+                                        <div class="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-[11px] font-semibold text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+                                            <i class="fa-solid fa-spinner fa-spin"></i>
+                                            Membaca dan memvalidasi file nilai santri...
+                                        </div>
+                                    </template>
+
+                                    <template x-if="!previewLoadingSantri && previewSantri && barisSantriTerpilih">
+                                        <div class="mt-3 rounded-2xl border p-3.5"
+                                            :class="barisSantriTerpilih.status === 'valid' ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/20 dark:bg-emerald-500/5' : 'border-rose-200 bg-rose-50/50 dark:border-rose-500/20 dark:bg-rose-500/5'">
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <p class="text-[11px] font-black text-slate-900 dark:text-white">
+                                                    <i class="fa-solid fa-table-list mr-1 text-amber-600"></i> Preview Nilai Santri
+                                                </p>
+                                                <span class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold"
+                                                    :class="barisSantriTerpilih.status === 'valid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'"
+                                                    x-text="barisSantriTerpilih.status === 'valid' ? 'Valid' : (barisSantriTerpilih.status === 'kosong' ? 'Nilai kosong' : 'Error')"></span>
+                                            </div>
+                                            <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                                <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                                                    <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">NIS</p>
+                                                    <p class="mt-0.5 text-xs font-bold text-slate-800 dark:text-slate-100" x-text="barisSantriTerpilih.nis || santriTerpilih.nis || '-'"></p>
+                                                </div>
+                                                <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                                                    <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nilai Lama</p>
+                                                    <p class="mt-0.5 text-xs font-bold text-slate-800 dark:text-slate-100" x-text="barisSantriTerpilih.ada_nilai ? barisSantriTerpilih.nilai_lama : '-'"></p>
+                                                </div>
+                                                <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                                                    <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nilai dari File</p>
+                                                    <p class="mt-0.5 text-xs font-black text-emerald-700 dark:text-emerald-300" x-text="barisSantriTerpilih.nilai_label || '-'"></p>
+                                                </div>
+                                                <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                                                    <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Keterangan</p>
+                                                    <p class="mt-0.5 text-xs font-bold text-slate-800 dark:text-slate-100" x-text="barisSantriTerpilih.keterangan?.label || '-'"></p>
+                                                </div>
+                                            </div>
+                                            <p x-show="barisSantriTerpilih.status !== 'valid'" class="mt-2 flex items-start gap-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                                                <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+                                                <span x-text="barisSantriTerpilih.pesan || 'Nilai pada file tidak valid.'"></span>
+                                            </p>
+                                            <p x-show="barisSantriTerpilih.status === 'valid'" class="mt-2 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                                <i class="fa-solid fa-circle-check mr-1"></i>Nilai dari file sudah dimasukkan ke kolom Nilai Tugas di bawah. Periksa kembali lalu simpan atau terbitkan.
+                                            </p>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            {{-- NILAI & SIMPAN --}}
+                            <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/40">
+                                <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                                    <div>
+                                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">3. Nilai Tugas Santri</p>
+                                        <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Nilai dari file akan terisi otomatis dan masih bisa diperiksa sebelum disimpan.</p>
+                                    </div>
+                                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+                                        <i class="fa-solid fa-eye text-[9px]"></i> Tampil di akun wali setelah terbit
+                                    </span>
+                                </div>
+
+                                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                    <div>
+                                        <p class="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Nilai Lama</p>
+                                        <div class="flex h-[38px] items-center rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-800/60">
+                                            <span class="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200" x-text="santriTerpilih.nilai_lama !== null && santriTerpilih.nilai_lama !== undefined ? santriTerpilih.nilai_lama_label : '-'"></span>
+                                            <span x-show="santriTerpilih.status_lama === 'published'" class="ml-2 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Sudah terbit</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Nilai Tugas <span class="text-rose-500">*</span></label>
+                                        <input type="number" min="0" max="100" step="0.01" inputmode="decimal" x-model="nilaiBaruSantri"
+                                            :disabled="menyimpan" placeholder="0-100"
+                                            class="h-[38px] w-full rounded-xl border bg-white px-3 text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 dark:bg-slate-900 dark:text-slate-100"
+                                            :class="nilaiBaruSantri === '' ? 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20 dark:border-slate-700' : (nilaiValid(nilaiBaruSantri) ? 'border-emerald-300 focus:border-emerald-500 focus:ring-emerald-500/20 dark:border-emerald-500/30' : 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500/40')">
+                                        <p x-show="nilaiBaruSantri !== '' && !nilaiValid(nilaiBaruSantri)" class="mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-300">Nilai harus angka 0-100.</p>
+                                        <p x-show="nilaiValid(nilaiBaruSantri) && !barisBerubahSantri" class="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-300">Nilai sama dengan nilai lama. Ubah nilai agar bisa disimpan.</p>
+                                    </div>
+                                    <div>
+                                        <p class="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Keterangan</p>
+                                        <div class="flex h-[38px] items-center">
+                                            <span class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold" :class="kelasKeterangan(keteranganUntuk(nilaiBaruSantri).warna)" x-text="keteranganUntuk(nilaiBaruSantri).label"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-3">
+                                    <label class="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                                        Alasan / Catatan
+                                        <span x-show="alasanWajibSantri" class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="text" maxlength="255" x-model="alasanSantri" :disabled="menyimpan"
+                                        :placeholder="alasanWajibSantri ? 'Wajib diisi karena nilai sebelumnya sudah terbit' : 'Opsional, catatan bila memperbarui nilai yang sudah terbit'"
+                                        class="w-full rounded-xl border bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 placeholder:font-medium placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:bg-slate-900 dark:text-slate-200"
+                                        :class="alasanWajibSantri && !String(alasanSantri || '').trim() ? 'border-rose-300 dark:border-rose-500/40' : 'border-slate-200 dark:border-slate-700'">
+                                    <p x-show="alasanWajibSantri && !String(alasanSantri || '').trim()" class="mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-300">Catatan wajib diisi karena nilai sebelumnya sudah diterbitkan.</p>
+                                </div>
+
+                                <div class="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-[10px] font-semibold leading-relaxed text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
+                                    <i class="fa-solid fa-circle-info mt-0.5"></i>
+                                    <span>Nilai yang disimpan sebagai <span class="font-black">terbit</span> akan masuk ke rincian nilai tugas mingguan dan tampil di akun wali santri.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
                 </div>
             </div>
 
@@ -581,14 +908,18 @@
                 </p>
 
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 sm:max-w-[300px]">
+                    <p x-show="tab === 'kelas'" class="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 sm:max-w-[340px]">
                         <i class="fa-solid fa-shield-halved mt-0.5 text-emerald-600 dark:text-emerald-400"></i>
-                        <span>Pastikan file Excel sesuai template agar data tidak gagal diunggah.</span>
+                        <span>Pastikan file Excel/PDF sesuai template. Nilai akan disimpan atau diterbitkan setelah validasi.</span>
+                    </p>
+                    <p x-show="tab === 'santri'" x-cloak class="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 sm:max-w-[340px]">
+                        <i class="fa-solid fa-shield-halved mt-0.5 text-amber-600 dark:text-amber-400"></i>
+                        <span>Hanya 1 santri terpilih yang disimpan. Nilai berstatus terbit akan tampil di akun wali santri.</span>
                     </p>
 
                     <div class="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
                         <button type="button" @click="tutup()" :disabled="menyimpan"
-                            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:w-auto">Batal</button>
+                            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:w-auto"><i class="fa-solid fa-arrow-left mr-1.5 text-[10px]"></i>Kembali</button>
 
                         <button type="button" @click="simpanDraft()" x-show="tab === 'kelas'"
                             :disabled="menyimpan || !bisaUpload"
@@ -609,7 +940,7 @@
                         <button type="button" @click="simpanPerSantri('published')" x-show="tab === 'santri'"
                             :disabled="menyimpan || !bisaSimpanSantri"
                             class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F5C43] px-4 py-2.5 text-xs font-black text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
-                            <i class="fa-solid" :class="menyimpan ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i> Simpan Perubahan
+                            <i class="fa-solid" :class="menyimpan ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i> Simpan &amp; Terbitkan
                         </button>
                     </div>
                 </div>
@@ -625,13 +956,13 @@
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </span>
                 <div>
-                    <h4 class="text-base font-black text-slate-900 dark:text-white">Tutup form upload?</h4>
-                    <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">File atau perubahan yang belum disimpan akan hilang. Lanjutkan menutup form?</p>
+                    <h4 class="text-base font-black text-slate-900 dark:text-white">Tinggalkan halaman upload?</h4>
+                    <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">File atau isian yang belum disimpan akan hilang. Lanjutkan kembali ke daftar nilai?</p>
                 </div>
             </div>
             <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button type="button" @click="konfirmasiTutup = false" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">Lanjut mengisi</button>
-                <button type="button" @click="tutupPaksa()" class="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700">Ya, tutup</button>
+                <button type="button" @click="konfirmasiTutup = false" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">Tetap di sini</button>
+                <button type="button" @click="tutupPaksa()" class="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700">Ya, kembali</button>
             </div>
         </div>
     </div>
@@ -691,8 +1022,8 @@
             config: cfg,
             urls: cfg.urls || {},
             csrf: cfg.csrf || '',
-            open: false,
             tab: 'kelas',
+            hasilSukses: null,
             adminJenjang: cfg.adminJenjang || null,
             konteks: null,
             memuatKonteks: false,
@@ -724,10 +1055,21 @@
             // Per santri
             santriList: [],
             memuatSantri: false,
+            santriError: '',
             _santriSeq: 0,
             santriQuery: '',
             showSuggest: false,
-            editRows: [],
+            santriTerpilih: null,
+            fileSantri: null,
+            fileNameSantri: '',
+            fileSizeSantri: 0,
+            uploadProgressSantri: 0,
+            previewLoadingSantri: false,
+            uploadErrorSantri: '',
+            previewSantri: null,
+            dragOverSantri: false,
+            nilaiBaruSantri: '',
+            alasanSantri: '',
 
             // Proses & dialog
             menyimpan: false,
@@ -764,6 +1106,16 @@
             get semuaLengkap() {
                 return !!(this.form.jenjang && this.form.kelas && this.form.mapel_id && this.form.tugas_id && this.selectedTugas);
             },
+            get tahunAktif() {
+                return (this.config && this.config.filter && this.config.filter.tahun) || '';
+            },
+            get semesterAktif() {
+                return (this.config && this.config.filter && this.config.filter.semester) || '';
+            },
+            get labelKelasAktif() {
+                const kode = this.selectedJenjang?.kode || this.form.jenjang || '';
+                return ((kode ? kode + ' ' : '') + (this.form.kelas || '-')).trim();
+            },
 
             /* ------------------------------------------------ Getter template */
             get namaTemplate() {
@@ -779,6 +1131,10 @@
             },
             get templateUrl() {
                 return this.urlDenganKonteks(this.urls.template, {});
+            },
+            get templateUrlSantri() {
+                if (!this.semuaLengkap || !this.santriTerpilih) return null;
+                return this.urlDenganKonteks(this.urls.template, { santri_id: this.santriTerpilih.id });
             },
 
             /* ------------------------------------------------ Getter preview */
@@ -814,33 +1170,51 @@
             },
 
             /* ------------------------------------------------ Getter per santri */
-            get kandidatSantri() {
+            get santriTersedia() {
                 const q = this.santriQuery.trim().toLowerCase();
-                if (!q) return [];
-                const ada = new Set(this.editRows.map(r => r.santri_id));
                 return (this.santriList || []).filter(s => {
-                    if (ada.has(s.id)) return false;
+                    if (!q) return true;
                     const nama = String(s.nama || '').toLowerCase();
                     const nis = String(s.nis || '').toLowerCase();
                     return nama.includes(q) || nis.includes(q);
-                }).slice(0, 8);
+                });
+            },
+            get filePdfSantri() {
+                return String(this.fileNameSantri || '').toLowerCase().endsWith('.pdf');
+            },
+            get barisSantriTerpilih() {
+                const rows = (this.previewSantri && this.previewSantri.baris) || [];
+                if (!this.santriTerpilih) return null;
+                return rows.find(r => Number(r.santri_id) === Number(this.santriTerpilih.id)) || rows[0] || null;
+            },
+            get barisBerubahSantri() {
+                if (!this.santriTerpilih) return false;
+                const baru = this.nilaiAngka(this.nilaiBaruSantri);
+                if (baru === null || baru < 0 || baru > 100) return false;
+                const lama = this.santriTerpilih.nilai_lama;
+                if (lama === null || lama === undefined || lama === '') return true;
+                return Math.abs(Number(lama) - baru) > 0.0001;
+            },
+            get alasanWajibSantri() {
+                return !!(this.santriTerpilih && this.santriTerpilih.status_lama === 'published' && this.barisBerubahSantri);
             },
             get bisaSimpanSantri() {
-                if (!this.semuaLengkap || !this.editRows.length) return false;
-                if (!this.editRows.some(r => this.barisBerubah(r))) return false;
-                return this.editRows.every(r => this.barisSantriValid(r));
+                if (!this.semuaLengkap || !this.santriTerpilih) return false;
+                if (!this.nilaiValid(this.nilaiBaruSantri)) return false;
+                if (!this.barisBerubahSantri) return false;
+                if (this.alasanWajibSantri && !String(this.alasanSantri || '').trim()) return false;
+                return true;
             },
 
-            /* ------------------------------------------------ Siklus modal */
-            init() {
+            /* ------------------------------------------------ Siklus halaman */
+            async init() {
                 this.skala = (this.konteks && this.konteks.skala) || cfg.skala || [];
-                this.$watch('modeTimpa', () => {});
+                await this.buka();
             },
             async buka() {
                 this.resetTransien();
                 this.konteksError = '';
                 this.pesanError = '';
-                this.open = true;
                 this.tab = 'kelas';
                 this.adminJenjang = cfg.adminJenjang || null;
                 const f = cfg.filter || {};
@@ -852,7 +1226,6 @@
                 };
                 this.konteks = null;
                 await this.muatKonteks();
-                if (!this.open) return;
                 if (!this.jenjangOptions.some(j => j.slug === this.form.jenjang)) {
                     this.form.jenjang = this.adminJenjang || '';
                 }
@@ -868,19 +1241,21 @@
                     this.konfirmasiTutup = true;
                     return;
                 }
-                this.resetDanTutup();
+                this.kembaliKeDaftar();
             },
             tutupPaksa() {
                 this.konfirmasiTutup = false;
-                this.resetDanTutup();
-            },
-            resetDanTutup() {
-                this.open = false;
                 this.bersihkanFilePreview();
-                this.resetTransien();
+                this.kembaliKeDaftar();
+            },
+            kembaliKeDaftar() {
+                window.location.href = this.urls.kembali || '/admin/akademik/nilai-tugas';
             },
             adaPerubahanBelumDisimpan() {
-                return !!this.file || !!(this.preview && (this.preview.baris || []).length) || this.editRows.length > 0 || !!(this.formTugasBaru && this.formTugasBaru.nama);
+                return !!this.file || !!(this.preview && (this.preview.baris || []).length)
+                    || !!this.fileSantri || !!this.previewSantri
+                    || String(this.nilaiBaruSantri || '') !== '' || String(this.alasanSantri || '') !== ''
+                    || !!(this.formTugasBaru && this.formTugasBaru.nama);
             },
             bersihkanFilePreview() {
                 this.file = null;
@@ -899,14 +1274,30 @@
                 this.pesanError = '';
                 if (this.$refs && this.$refs.fileInput) this.$refs.fileInput.value = '';
             },
+            resetUploadSantri() {
+                this.fileSantri = null;
+                this.fileNameSantri = '';
+                this.fileSizeSantri = 0;
+                this.uploadProgressSantri = 0;
+                this.previewLoadingSantri = false;
+                this.uploadErrorSantri = '';
+                this.previewSantri = null;
+                this.dragOverSantri = false;
+                this.nilaiBaruSantri = '';
+                this.alasanSantri = '';
+                if (this.$refs && this.$refs.fileSantriInput) this.$refs.fileSantriInput.value = '';
+            },
             resetTransien() {
+                this.hasilSukses = null;
                 this.bersihkanFilePreview();
                 this.santriList = [];
                 this.memuatSantri = false;
+                this.santriError = '';
                 this._santriSeq++;
                 this.santriQuery = '';
                 this.showSuggest = false;
-                this.editRows = [];
+                this.santriTerpilih = null;
+                this.resetUploadSantri();
                 this.formTugasBaru = { open: false, nama: '', menyimpan: false, error: '' };
                 this.templateMeta = null;
                 this.konfirmasiTerbit = false;
@@ -1080,10 +1471,13 @@
                 const file = e.dataTransfer?.files?.[0];
                 if (file) this.setFile(file);
             },
+            get filePdf() {
+                return String(this.fileName || '').toLowerCase().endsWith('.pdf');
+            },
             validasiFileClient(file) {
                 const name = String(file.name || '').toLowerCase();
-                if (!name.endsWith('.xlsx') && !name.endsWith('.xls')) {
-                    return 'Format file tidak didukung. Gunakan file Excel .xlsx atau .xls.';
+                if (!name.endsWith('.xlsx') && !name.endsWith('.xls') && !name.endsWith('.pdf')) {
+                    return 'Format file tidak didukung. Gunakan file Excel (.xlsx/.xls) atau PDF (.pdf).';
                 }
                 if (file.size > 5 * 1024 * 1024) return 'Ukuran file melebihi 5 MB.';
                 return '';
@@ -1104,7 +1498,7 @@
 
                 this.bersihkanFilePreview();
                 this.file = file;
-                this.fileName = file.name || 'file.xlsx';
+                this.fileName = file.name || 'file';
                 this.fileSize = file.size || 0;
                 this.uploadProgress = 20;
                 this.previewLoading = true;
@@ -1133,7 +1527,7 @@
                     this.uploadProgress = 100;
                 } catch (e) {
                     if (this.file !== file) return;
-                    this.uploadError = e.message || 'Gagal membaca file Excel.';
+                    this.uploadError = e.message || 'Gagal membaca file Excel/PDF.';
                     this.preview = null;
                     this.uploadProgress = 0;
                 } finally {
@@ -1169,14 +1563,88 @@
                 this.konfirmasiSkip = false;
             },
 
+            /* ------------------------------------------------ Upload per santri */
+            pilihFileSantri(e) {
+                const file = e.target?.files?.[0];
+                if (file) this.setFileSantri(file);
+            },
+            seretFileSantri(e) {
+                this.dragOverSantri = false;
+                const file = e.dataTransfer?.files?.[0];
+                if (file) this.setFileSantri(file);
+            },
+            async setFileSantri(file) {
+                if (this.menyimpan || this.previewLoadingSantri) return;
+                if (!this.semuaLengkap || !this.santriTerpilih) {
+                    this.uploadErrorSantri = 'Lengkapi konteks nilai dan pilih 1 santri terlebih dahulu.';
+                    if (this.$refs && this.$refs.fileSantriInput) this.$refs.fileSantriInput.value = '';
+                    return;
+                }
+                const err = this.validasiFileClient(file);
+                if (err) {
+                    this.resetUploadSantri();
+                    this.uploadErrorSantri = err;
+                    return;
+                }
+
+                this.resetUploadSantri();
+                this.fileSantri = file;
+                this.fileNameSantri = file.name || 'file';
+                this.fileSizeSantri = file.size || 0;
+                this.uploadProgressSantri = 20;
+                this.previewLoadingSantri = true;
+
+                try {
+                    const fd = new FormData();
+                    fd.append('_token', this.csrf);
+                    fd.append('file', file);
+                    fd.append('jenjang', this.form.jenjang || '');
+                    fd.append('kelas', this.form.kelas || '');
+                    fd.append('mata_pelajaran_id', this.form.mapel_id || '');
+                    fd.append('tugas_id', this.form.tugas_id || '');
+                    fd.append('tahun_ajaran', (cfg.filter && cfg.filter.tahun) || '');
+                    fd.append('semester', (cfg.filter && cfg.filter.semester) || '');
+                    fd.append('santri_id', this.santriTerpilih.id);
+
+                    setTimeout(() => { if (this.fileSantri === file && this.previewLoadingSantri) this.uploadProgressSantri = Math.max(this.uploadProgressSantri, 55); }, 150);
+                    const res = await fetch(this.urls.preview, {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd,
+                    });
+                    this.uploadProgressSantri = 80;
+                    const data = await this.ambilJson(res);
+                    if (this.fileSantri !== file) return;
+                    this.previewSantri = data;
+                    this.uploadProgressSantri = 100;
+                    const row = this.barisSantriTerpilih;
+                    if (row && row.status === 'valid' && row.nilai !== null && row.nilai !== undefined) {
+                        this.nilaiBaruSantri = String(row.nilai);
+                    }
+                } catch (e) {
+                    if (this.fileSantri !== file) return;
+                    this.uploadErrorSantri = e.message || 'Gagal membaca file nilai santri.';
+                    this.previewSantri = null;
+                    this.uploadProgressSantri = 0;
+                } finally {
+                    if (this.fileSantri === file) this.previewLoadingSantri = false;
+                }
+            },
+            hapusFileSantri() {
+                if (this.menyimpan) return;
+                this.resetUploadSantri();
+            },
+
             /* ------------------------------------------------ Santri per-santri */
             async muatSantri() {
                 if (!this.semuaLengkap) {
                     this.santriList = [];
+                    this.santriError = '';
                     return;
                 }
                 const seq = ++this._santriSeq;
                 this.memuatSantri = true;
+                this.santriError = '';
                 try {
                     const params = new URLSearchParams({
                         jenjang: this.form.jenjang || '',
@@ -1192,35 +1660,32 @@
                     const data = await this.ambilJson(res);
                     if (seq !== this._santriSeq) return;
                     this.santriList = data.santri || [];
+                    this.santriError = '';
                     if (data.skala) this.skala = data.skala;
+                    if (this.santriTerpilih) {
+                        const segar = this.santriList.find(s => Number(s.id) === Number(this.santriTerpilih.id));
+                        if (segar) this.santriTerpilih = segar;
+                    }
                 } catch (e) {
                     if (seq !== this._santriSeq) return;
                     this.santriList = [];
-                    this.tampilkanToast('error', 'Gagal memuat santri', e.message || 'Coba lagi beberapa saat.');
+                    this.santriError = e.message || 'Gagal memuat data santri kelas. Coba lagi beberapa saat.';
+                    this.tampilkanToast('error', 'Gagal memuat santri', this.santriError);
                 } finally {
                     if (seq === this._santriSeq) this.memuatSantri = false;
                 }
             },
             pilihSantri(s) {
-                if (this.editRows.some(r => r.santri_id === s.id)) return;
-                this.editRows.push({
-                    santri_id: s.id,
-                    nama: s.nama,
-                    nis: s.nis,
-                    inisial: s.inisial || this.inisial(s.nama),
-                    foto_url: s.foto_url || null,
-                    old_nilai: (s.nilai_lama === undefined) ? null : s.nilai_lama,
-                    old_label: s.nilai_lama_label || '-',
-                    old_status: s.status_lama || null,
-                    nilai_baru: '',
-                    alasan: '',
-                });
+                if (this.menyimpan || this.previewLoadingSantri) return;
+                this.santriTerpilih = s;
                 this.santriQuery = '';
                 this.showSuggest = false;
+                this.resetUploadSantri();
             },
-            hapusSantri(idx) {
-                if (this.menyimpan) return;
-                this.editRows.splice(idx, 1);
+            gantiSantri() {
+                if (this.menyimpan || this.previewLoadingSantri) return;
+                this.santriTerpilih = null;
+                this.resetUploadSantri();
             },
             nilaiAngka(v) {
                 if (v === null || v === undefined) return null;
@@ -1233,20 +1698,6 @@
             nilaiValid(v) {
                 const n = this.nilaiAngka(v);
                 return n !== null && n >= 0 && n <= 100;
-            },
-            barisBerubah(row) {
-                const baru = this.nilaiAngka(row.nilai_baru);
-                if (baru === null || baru < 0 || baru > 100) return false;
-                if (row.old_nilai === null || row.old_nilai === undefined) return true;
-                return Math.abs(Number(row.old_nilai) - baru) > 0.0001;
-            },
-            alasanWajib(row) {
-                return row.old_status === 'published' && this.barisBerubah(row);
-            },
-            barisSantriValid(row) {
-                if (!this.nilaiValid(row.nilai_baru)) return false;
-                if (this.alasanWajib(row) && !String(row.alasan || '').trim()) return false;
-                return true;
             },
             keteranganUntuk(nilai) {
                 if (!this.nilaiValid(nilai)) return { label: '-', warna: 'slate' };
@@ -1309,9 +1760,10 @@
                     this.simpanProgress = 100;
                     this.menyimpan = false;
                     const pesan = data.message || ((data.disimpan || 0) + ' nilai berhasil disimpan, ' + (data.dilewati || 0) + ' dilewati');
-                    this.tampilkanToast('success', status === 'published' ? 'Nilai berhasil diterbitkan' : 'Draft tersimpan', pesan);
-                    this.open = false;
+                    const judul = status === 'published' ? 'Nilai berhasil diterbitkan' : 'Draft tersimpan';
                     this.resetTransien();
+                    this.hasilSukses = { judul: judul, pesan: pesan };
+                    this.tampilkanToast('success', judul, pesan);
                     window.dispatchEvent(new CustomEvent('nilai-tugas-diperbarui', { detail: data }));
                 } catch (e) {
                     this.menyimpan = false;
@@ -1325,13 +1777,11 @@
                 this.simpanProgress = 20;
                 this.pesanError = '';
                 try {
-                    const items = this.editRows
-                        .filter(r => this.nilaiValid(r.nilai_baru))
-                        .map(r => ({
-                            santri_id: r.santri_id,
-                            nilai: String(r.nilai_baru).replace(',', '.'),
-                            alasan: String(r.alasan || '').trim(),
-                        }));
+                    const items = [{
+                        santri_id: this.santriTerpilih.id,
+                        nilai: String(this.nilaiBaruSantri).replace(',', '.'),
+                        alasan: String(this.alasanSantri || '').trim(),
+                    }];
 
                     const fd = new FormData();
                     fd.append('_token', this.csrf);
@@ -1354,15 +1804,28 @@
                     const data = await this.ambilJson(res);
                     this.simpanProgress = 100;
                     this.menyimpan = false;
-                    const pesan = data.message || ((data.disimpan || 0) + ' nilai berhasil disimpan, ' + (data.dilewati || 0) + ' dilewati');
-                    this.tampilkanToast('success', 'Perubahan nilai tersimpan', pesan);
-                    this.open = false;
+                    const tujuan = data.tujuan || {};
+                    const namaSantri = (data.santri || []).map(s => s.nama).filter(Boolean);
+                    let pesan = data.message || ((data.disimpan || 0) + ' nilai berhasil disimpan, ' + (data.dilewati || 0) + ' dilewati');
+                    if (tujuan.kelas || tujuan.mapel || tujuan.tugas) {
+                        pesan += ' • Tersimpan di Kelas ' + (tujuan.kelas || '-') + ', ' + (tujuan.mapel || '-') + ', ' + (tujuan.tugas || '-') + '.';
+                    }
+                    if (namaSantri.length) {
+                        pesan += ' Santri: ' + namaSantri.slice(0, 5).join(', ') + '.';
+                    }
+                    if (mode === 'published') {
+                        pesan += ' Nilai tugas sudah tampil di akun wali santri.';
+                    }
+                    const judul = mode === 'published' ? 'Nilai santri berhasil diterbitkan' : 'Draft nilai santri tersimpan';
                     this.resetTransien();
+                    this.hasilSukses = { judul: judul, pesan: pesan };
+                    if (this.tab === 'santri' && this.semuaLengkap) this.muatSantri();
+                    this.tampilkanToast('success', judul, pesan);
                     window.dispatchEvent(new CustomEvent('nilai-tugas-diperbarui', { detail: data }));
                 } catch (e) {
                     this.menyimpan = false;
                     this.simpanProgress = 0;
-                    this.pesanError = e.message || 'Gagal menyimpan perubahan nilai. Silakan coba lagi.';
+                    this.pesanError = e.message || 'Gagal menyimpan nilai santri. Silakan coba lagi.';
                 }
             },
 

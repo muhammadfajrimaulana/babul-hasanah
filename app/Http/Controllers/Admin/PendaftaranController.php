@@ -30,7 +30,12 @@ class PendaftaranController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $query = PendaftaranOnline::latest();
+        // Pendaftar yang sudah diterima tidak lagi tampil di halaman verifikasi
+        // karena datanya sudah dipindahkan menjadi Data Santri.
+        $query = PendaftaranOnline::query()->where(function ($q) {
+            $q->whereNull('status_pendaftaran')
+                ->orWhere('status_pendaftaran', '!=', 'diterima');
+        });
 
         // Admin Jenjang hanya melihat pendaftar pada jenjangnya.
         if (Akses::dibatasiJenjang($user)) {
@@ -83,10 +88,13 @@ class PendaftaranController extends Controller
             });
         });
 
-        $pendaftar = $query->get();
+        $totalDiterima = (clone $query)
+            ->where('status_pendaftaran', 'diterima')
+            ->count();
 
-        // Tandai arsip: pendaftar yang sudah menjadi santri/alumni tetap
-        // ditampilkan dan tidak boleh dihapus agar riwayat PPDB utuh.
+        $pendaftar = $query->latest()->get();
+
+        // Tandai santri tertaut untuk data lama yang lolos dari filter status.
         $santriArsip = $this->petaSantriTertaut($pendaftar);
 
         $alumniArsip = collect();
@@ -96,6 +104,12 @@ class PendaftaranController extends Controller
                 ->get()
                 ->keyBy('santri_id');
         }
+
+        // Pendaftar yang sudah tertaut Data Santri (termasuk data lama tanpa
+        // status "diterima") juga tidak ditampilkan di halaman verifikasi.
+        $pendaftar = $pendaftar
+            ->reject(fn (PendaftaranOnline $item) => $santriArsip->has($item->id))
+            ->values();
 
         foreach ($pendaftar as $item) {
             $santriTertaut = $santriArsip->get($item->id);
@@ -111,7 +125,8 @@ class PendaftaranController extends Controller
             'bisaFilterJenjang',
             'daftarJenjang',
             'filterJenjang',
-            'totalSemua'
+            'totalSemua',
+            'totalDiterima'
         ));
     }
 

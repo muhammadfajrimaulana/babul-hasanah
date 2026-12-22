@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\Akademik\GuruController as AdminGuruController;
 use App\Http\Controllers\Admin\Akademik\JadwalController as AdminJadwalController;
+use App\Http\Controllers\Admin\Akademik\JadwalKelasController;
 use App\Http\Controllers\Admin\Akademik\KurikulumController as AdminKurikulumController;
 use App\Http\Controllers\Admin\Akademik\MataPelajaranController as AdminMapelController;
 use App\Http\Controllers\Admin\Akademik\MenuSiapController as AdminMenuSiapController;
@@ -515,6 +516,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
             Route::get('/nilai-santri/ekspor', [AdminNilaiSantriController::class, 'ekspor'])->name('nilai-santri.ekspor');
             Route::get('/nilai-santri/template', [AdminNilaiSantriController::class, 'template'])->name('nilai-santri.template');
             Route::get('/nilai-tugas', [AdminNilaiSantriController::class, 'index'])->name('nilai-tugas.index');
+            Route::get('/nilai-tugas/upload', [AdminNilaiTugasUploadController::class, 'halaman'])->name('nilai-tugas.upload');
             Route::get('/nilai-tugas/data', [AdminNilaiSantriController::class, 'data'])->name('nilai-tugas.data');
             Route::get('/nilai-tugas/konteks', [AdminNilaiTugasUploadController::class, 'konteks'])->name('nilai-tugas.konteks');
             Route::get('/nilai-tugas/santri-kelas', [AdminNilaiTugasUploadController::class, 'santriKelas'])->name('nilai-tugas.santri-kelas');
@@ -548,6 +550,17 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
                 ->name('kegiatan-kelas.absensi.rekap');
             Route::get('/kegiatan-kelas/{kegiatan}/absensi/{guru}/riwayat', [KegiatanKelasController::class, 'riwayatAbsensi'])
                 ->name('kegiatan-kelas.absensi.riwayat');
+
+            // Arsip jadwal kelas (PDF) — dapat dilihat semua peran akademik
+            // sesuai cakupan jenjangnya.
+            Route::get('/jadwal-kelas', [JadwalKelasController::class, 'index'])
+                ->name('jadwal-kelas.index');
+            Route::get('/jadwal-kelas/{jadwalKelas}/lihat', [JadwalKelasController::class, 'show'])
+                ->whereNumber('jadwalKelas')
+                ->name('jadwal-kelas.lihat');
+            Route::get('/jadwal-kelas/{jadwalKelas}/unduh', [JadwalKelasController::class, 'download'])
+                ->whereNumber('jadwalKelas')
+                ->name('jadwal-kelas.unduh');
         });
 
         Route::middleware('role:'.Akses::roles('akademik.ubah'))->group(function () {
@@ -567,6 +580,14 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
                 ->name('kegiatan-kelas.cancel');
             Route::post('/kegiatan-kelas/{kegiatan}/absensi', [KegiatanKelasController::class, 'simpanAbsensi'])
                 ->name('kegiatan-kelas.absensi.simpan');
+            Route::post('/jadwal-kelas', [JadwalKelasController::class, 'store'])
+                ->name('jadwal-kelas.store');
+            Route::put('/jadwal-kelas/{jadwalKelas}', [JadwalKelasController::class, 'update'])
+                ->whereNumber('jadwalKelas')
+                ->name('jadwal-kelas.update');
+            Route::delete('/jadwal-kelas/{jadwalKelas}', [JadwalKelasController::class, 'destroy'])
+                ->whereNumber('jadwalKelas')
+                ->name('jadwal-kelas.destroy');
             Route::get('/nilai/template', [AdminNilaiController::class, 'downloadTemplate'])->name('nilai.template');
             Route::post('/nilai/import', [AdminNilaiController::class, 'import'])->name('nilai.import');
             Route::post('/nilai-santri/simpan', [AdminNilaiSantriController::class, 'simpan'])->name('nilai-santri.simpan');

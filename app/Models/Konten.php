@@ -76,6 +76,17 @@ class Konten extends Model
         'sejarah_bab3_c_title' => 'C. Sarana Pendidikan, Kehidupan Keagamaan, dan Kegiatan Santri',
         'sejarah_bab3_c_body' => 'Seiring waktu, sarana pendidikan dilengkapi untuk mendukung pembelajaran dan kehidupan santri. Kegiatan keagamaan seperti shalat berjamaah, pengajian, dan peringatan hari besar Islam menjadi bagian dari keseharian. Santri juga dibina melalui kegiatan ekstrakurikuler, latihan pidato, seni Islam, dan kegiatan sosial agar tumbuh mandiri serta peduli terhadap lingkungan.',
 
+        // Halaman Sejarah — cerita utama yang ditampilkan di halaman publik.
+        'sejarah_cerita' => 'Pondok Pesantren Babul Hasanah berdiri pada tahun 1997 di Jalan Pinarik–Papaso Km 14, Desa Manggis, Kecamatan Batang Lubu Sutam, Kabupaten Padang Lawas, Sumatera Utara. Kelahirannya berawal dari aspirasi masyarakat Sutam yang menginginkan lembaga pendidikan lanjutan keagamaan di daerah mereka sendiri. Pada masa itu, jauhnya akses menuju pesantren di luar wilayah Sutam menjadi kendala bagi para orang tua yang ingin anak-anaknya mendalami agama. Masyarakat menyadari bahwa generasi muda perlu dibekali keimanan, ketakwaan, ilmu, dan akhlak, serta dipersiapkan untuk menjaga ajaran Islam dan meneruskan tradisi keilmuan para ulama.
+
+Aspirasi tersebut diwujudkan melalui prakarsa H. Patuan Sakti Mulia Tandang Hasibuan bersama para tokoh dan masyarakat Sutam. Pada Juni 1997, para tokoh dan masyarakat mengadakan rapat pada malam Sabtu dan menyepakati nama “Babul Hasanah”, nama yang dipilih agar mudah diucapkan oleh semua orang. Secara bahasa, bab berarti pintu dan hasanah berarti kebaikan. Nama ini selaras dengan harapan agar pesantren menjadi pintu kebaikan bagi santri, keluarga, dan masyarakat.
+
+Kegiatan belajar pada masa perintisan bertempat di gedung Madrasah Diniyah Awaliyah (MDA) Manggis dengan 32 santri angkatan pertama. Mereka dibimbing oleh para guru perintis, yaitu Mardin Hasibuan Asshiddiqy, Siti Aisyah Al-Zahra Nasution, Paringgonan Nasution Al-Qodry, Masroh Lubis, dan Drs. Maksum Nasution. Langkah penting berikutnya terjadi ketika kepemimpinan yayasan diserahkan kepada H. Patuan Sakti Mulia Tandang Hasibuan. Beliau mewakafkan satu hektare tanah sebagai pertapakan pesantren serta membangun empat ruang belajar, sebuah masjid berukuran 9 × 10 meter, dan dua pintu perumahan guru. Wakaf dan pembangunan tersebut, disertai semangat gotong royong masyarakat, menjadi fondasi bagi keberlangsungan pesantren.
+
+Sejak 1997, Pondok Pesantren Babul Hasanah dipimpin oleh KH. Mardin Hasibuan Asshiddiqy, M.M.Pd. Beliau lahir di Tanjung Baru pada 7 November 1970, menempuh pendidikan di Musthafawiyah Purba Baru, dan memperdalam kajian kitab melalui halaqah di Kuala Lumpur. Sebelum memimpin pesantren, beliau telah mengabdi sebagai tenaga pengajar di Pekanbaru, Kuala Lumpur, dan Mandailing Natal. Selain membina pesantren, beliau juga aktif di Majelis Ulama Indonesia dan Nahdlatul Ulama.
+
+Seiring perjalanannya, pesantren terus menata kehidupan kelembagaannya, antara lain melalui penyusunan tata tertib pada tahun 2002 dan peraturan pondok pesantren pada tahun 2003. Aturan tersebut menekankan pedoman pada Al-Qur’an dan hadis, penghormatan kepada guru, serta kedisiplinan santri. Hingga kini, Babul Hasanah terus melanjutkan cita-cita para pendirinya untuk mencerdaskan bangsa dan membina generasi yang berilmu, berakhlak mulia, serta bermanfaat bagi umat.',
+
         // Halaman Sejarah — ajakan pendaftaran
         'sejarah_daftar_title' => 'Bergabung bersama Pondok Pesantren Babul Hasanah',
         'sejarah_daftar_desc' => 'Pondok Pesantren Babul Hasanah membuka pendaftaran santri baru. Sejak perintisan pada tahun 1997, pesantren mendidik santri melalui kajian kitab kuning, pendidikan formal, dan pembinaan akhlak di lingkungan asrama.',
@@ -171,36 +182,8 @@ class Konten extends Model
      * Urutan di sini menentukan urutan baris pada tabel.
      */
     public const FIELDS = [
-        // Halaman Sejarah — dokumen BAB I–III
-        'sejarah_doc_eyebrow' => ['label' => 'Label kecil di atas judul', 'group' => 'Sejarah'],
-        'sejarah_doc_title' => ['label' => 'Judul halaman', 'group' => 'Sejarah'],
-        'sejarah_doc_intro' => ['label' => 'Deskripsi pembuka', 'group' => 'Sejarah'],
-        'sejarah_doc_year' => ['label' => 'Tahun perintisan', 'group' => 'Sejarah'],
-        'sejarah_doc_year_caption' => ['label' => 'Keterangan tahun', 'group' => 'Sejarah'],
-        'sejarah_doc_note' => ['label' => 'Catatan pengantar (di atas Daftar Isi)', 'group' => 'Sejarah'],
-        'sejarah_bab1_a_title' => ['label' => 'BAB I A — judul', 'group' => 'Sejarah'],
-        'sejarah_bab1_a_body' => ['label' => 'BAB I A — isi', 'group' => 'Sejarah'],
-        'sejarah_bab1_b_title' => ['label' => 'BAB I B — judul', 'group' => 'Sejarah'],
-        'sejarah_bab1_b_body' => ['label' => 'BAB I B — isi', 'group' => 'Sejarah'],
-        'sejarah_bab1_c_title' => ['label' => 'BAB I C — judul', 'group' => 'Sejarah'],
-        'sejarah_bab1_c_body' => ['label' => 'BAB I C — isi', 'group' => 'Sejarah'],
-        'sejarah_bab2_title' => ['label' => 'Judul BAB II', 'group' => 'Sejarah'],
-        'sejarah_bab2_a_title' => ['label' => 'BAB II A — judul', 'group' => 'Sejarah'],
-        'sejarah_bab2_a_body' => ['label' => 'BAB II A — isi', 'group' => 'Sejarah'],
-        'sejarah_bab2_b_title' => ['label' => 'BAB II B — judul', 'group' => 'Sejarah'],
-        'sejarah_bab2_b_body' => ['label' => 'BAB II B — isi', 'group' => 'Sejarah'],
-        'sejarah_bab2_c_title' => ['label' => 'BAB II C — judul', 'group' => 'Sejarah'],
-        'sejarah_bab2_c_body' => ['label' => 'BAB II C — isi', 'group' => 'Sejarah'],
-        'sejarah_bab3_title' => ['label' => 'Judul BAB III', 'group' => 'Sejarah'],
-        'sejarah_bab3_a_title' => ['label' => 'BAB III A — judul', 'group' => 'Sejarah'],
-        'sejarah_bab3_a_body' => ['label' => 'BAB III A — isi', 'group' => 'Sejarah'],
-        'sejarah_bab3_b_title' => ['label' => 'BAB III B — judul', 'group' => 'Sejarah'],
-        'sejarah_bab3_b_body' => ['label' => 'BAB III B — isi', 'group' => 'Sejarah'],
-        'sejarah_bab3_c_title' => ['label' => 'BAB III C — judul', 'group' => 'Sejarah'],
-        'sejarah_bab3_c_body' => ['label' => 'BAB III C — isi', 'group' => 'Sejarah'],
-        'sejarah_daftar_title' => ['label' => 'Pendaftaran — judul', 'group' => 'Sejarah'],
-        'sejarah_daftar_desc' => ['label' => 'Pendaftaran — deskripsi', 'group' => 'Sejarah'],
-        'sejarah_daftar_button' => ['label' => 'Pendaftaran — teks tombol', 'group' => 'Sejarah'],
+        // Halaman Sejarah — hanya satu teks cerita panjang (foto dikelola terpisah).
+        'sejarah_cerita' => ['label' => 'Cerita sejarah pesantren', 'group' => 'Sejarah'],
 
         // Halaman Visi & Misi
         'visi_page_hero_eyebrow' => ['label' => 'Label kecil di atas judul', 'group' => 'Visi & Misi'],

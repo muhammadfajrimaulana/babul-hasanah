@@ -26,9 +26,8 @@ class ProfilController extends Controller
     public function sejarah()
     {
         $konten = Konten::allWithDefaults();
-        $layout = Konten::layoutFor('sejarah');
 
-        return view('pages.sejarah', compact('konten', 'layout'));
+        return view('pages.sejarah', compact('konten'));
     }
 
     public function visiMisi()
