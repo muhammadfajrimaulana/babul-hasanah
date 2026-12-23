@@ -28,8 +28,8 @@ class HomeController extends Controller
         'mts' => ['kategori' => 'Pendidikan Formal', 'durasi' => 'Program 3 tahun'],
         'ma' => ['kategori' => 'Pendidikan Formal', 'durasi' => 'Program 3 tahun'],
         'pdf-wustha' => ['kategori' => 'Diniyah Formal', 'durasi' => 'Program 3 tahun'],
-        'pdf-ulya' => ['kategori' => 'Diniyah Formal', 'durasi' => 'Program 3 tahun'],
-        'mahad-aly' => ['kategori' => 'Pendidikan Tinggi', 'durasi' => 'Program 4 tahun'],
+        'pdf-ulya' => ['kategori' => 'Diniyah Formal', 'durasi' => 'Program 1 tahun'],
+        'mahad-aly' => ['kategori' => 'Pendidikan Tinggi', 'durasi' => 'Program 1 tahun'],
     ];
 
     /**
