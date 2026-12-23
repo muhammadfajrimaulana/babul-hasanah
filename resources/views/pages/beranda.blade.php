@@ -52,9 +52,12 @@
             display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .12em;
             text-transform: uppercase; color: var(--gold); font-weight: 600; margin-bottom: 16px;
         }
-        .dh .eyebrow::before { content: ""; width: 28px; height: 1px; background: var(--gold); }
+        .dh .eyebrow::before {
+            content: ""; width: 22px; height: 2px; border-radius: 2px; transform: skewX(-34deg);
+            background: linear-gradient(90deg, var(--gold), rgba(183, 121, 31, .25));
+        }
         .dh .eyebrow.light { color: #e6d3a3; }
-        .dh .eyebrow.light::before { background: #e6d3a3; }
+        .dh .eyebrow.light::before { background: linear-gradient(90deg, #e6d3a3, rgba(230, 211, 163, .3)); }
 
         /* Placeholder gambar */
         .dh .ph {
@@ -68,11 +71,19 @@
 
         /* Tombol */
         .dh .btn {
+            position: relative; overflow: hidden; isolation: isolate;
             display: inline-flex; align-items: center; justify-content: center; gap: 10px;
             padding: 13px 24px; border-radius: 999px; font-size: 13.5px; font-weight: 500;
             border: 1px solid transparent; cursor: pointer; transition: all .25s ease;
             font-family: inherit; white-space: nowrap;
         }
+        .dh .btn::after {
+            content: ""; position: absolute; top: -70%; left: -90%; width: 42%; height: 240%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .38), transparent);
+            transform: rotate(22deg); transition: left .65s cubic-bezier(.22, .7, .2, 1);
+            pointer-events: none; z-index: 1;
+        }
+        .dh .btn:hover::after { left: 130%; }
         .dh .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(23, 64, 47, .15); }
         .dh .btn i { transition: transform .25s ease; font-size: 12px; }
         .dh .btn:hover i { transform: translate(2px, -2px); }
@@ -146,6 +157,41 @@
             color: rgba(255, 255, 255, .88); margin-bottom: 36px;
         }
         .dh .hero2-cta { display: flex; gap: 16px; flex-wrap: wrap; }
+
+        /* Efek slash dekoratif di hero */
+        .dh .hero2-slash {
+            position: absolute; z-index: 1; right: 5%; top: 8%;
+            width: clamp(220px, 30vw, 470px); aspect-ratio: 1; pointer-events: none;
+            background: repeating-linear-gradient(115deg,
+                transparent 0 26px,
+                rgba(25, 214, 143, .18) 26px 33px,
+                transparent 33px 40px,
+                rgba(255, 255, 255, .08) 40px 46px,
+                transparent 46px 72px);
+            transform: rotate(-12deg);
+            -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 72%);
+            mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 72%);
+            animation: dh-slash-breathe 8s ease-in-out infinite alternate;
+        }
+        .dh .hero2-cuts { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+        .dh .hero2-cut {
+            position: absolute; display: block; height: 3px; border-radius: 999px;
+            background: linear-gradient(90deg, transparent, #19d68f 45%, #f3d9a0 100%);
+            box-shadow: 0 0 18px rgba(25, 214, 143, .45);
+            transform: rotate(-26deg); transform-origin: center;
+            animation: dh-slash-slide 5.5s ease-in-out infinite;
+        }
+        .dh .hero2-cut-1 { width: 180px; right: 8%; top: 27%; }
+        .dh .hero2-cut-2 { width: 280px; right: -2%; top: 37%; opacity: .65; animation-delay: 1.3s; }
+        .dh .hero2-cut-3 { width: 130px; right: 20%; top: 48%; opacity: .5; animation-delay: 2.4s; }
+        @keyframes dh-slash-breathe {
+            from { transform: rotate(-12deg) scale(.94) translateY(8px); opacity: .55; }
+            to { transform: rotate(-12deg) scale(1.04) translateY(-8px); opacity: .95; }
+        }
+        @keyframes dh-slash-slide {
+            0%, 100% { transform: rotate(-26deg) translateX(0); opacity: .35; }
+            50% { transform: rotate(-26deg) translateX(-18px); opacity: .9; }
+        }
 
         /* ---------- INFO / MARQUEE ---------- */
         .dh .info-bar { background: var(--green-2); padding: 14px 0; }
@@ -639,9 +685,76 @@
         .dh .alum-foot { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: 20px; }
         .dh .alum-box.is-static .alum-nav, .dh .alum-box.is-static .alum-dots { display: none; }
 
+        /* ---------- AKSEN SLASH PADA KARTU ---------- */
+        .dh .level, .dh .org-card, .dh .program-card, .dh .achv-card,
+        .dh .fac-card, .dh .ih-card, .dh .feature, .dh .alum-card {
+            position: relative; overflow: hidden;
+        }
+        .dh .level::after, .dh .org-card::after, .dh .program-card::after, .dh .achv-card::after,
+        .dh .fac-card::after, .dh .ih-card::after, .dh .feature::after, .dh .alum-card::after {
+            content: ""; position: absolute; right: -26px; bottom: -26px; width: 104px; height: 104px;
+            pointer-events: none; opacity: 0; transform: translate(16px, 16px) rotate(-4deg);
+            background: repeating-linear-gradient(135deg,
+                transparent 0 10px,
+                rgba(18, 184, 134, .18) 10px 14px,
+                transparent 14px 22px,
+                rgba(183, 121, 31, .16) 22px 26px,
+                transparent 26px 34px);
+            transition: opacity .35s ease, transform .5s cubic-bezier(.22, .7, .2, 1);
+        }
+        .dh .level:hover::after, .dh .org-card:hover::after, .dh .program-card:hover::after,
+        .dh .achv-card:hover::after, .dh .fac-card:hover::after, .dh .ih-card:hover::after,
+        .dh .feature:hover::after, .dh .alum-card:hover::after {
+            opacity: 1; transform: translate(0, 0) rotate(0);
+        }
+
+        /* ---------- PROGRESS BAR & NAVIGASI SECTION ---------- */
+        .dh .scroll-bar {
+            position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1100;
+            pointer-events: none;
+        }
+        .dh .scroll-bar span {
+            display: block; width: 100%; height: 100%; transform-origin: left center; transform: scaleX(0);
+            background: linear-gradient(90deg, var(--green), var(--emerald), var(--gold));
+            box-shadow: 0 0 12px rgba(18, 184, 134, .45);
+            transition: transform .12s linear;
+        }
+        .dh .section-rail {
+            position: fixed; right: clamp(10px, 1.8vw, 22px); top: 50%; transform: translateY(-50%);
+            z-index: 900; display: flex; flex-direction: column; gap: 9px; padding: 12px 10px;
+            border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .84);
+            box-shadow: 0 14px 34px -20px rgba(23, 64, 47, .5); backdrop-filter: blur(8px);
+        }
+        .dh .rail-item {
+            position: relative; display: grid; place-items: center; min-width: 16px; height: 16px;
+            text-decoration: none;
+        }
+        .dh .rail-dot {
+            width: 8px; height: 8px; border-radius: 999px; background: #cfd8d2;
+            transform: skewX(-18deg);
+            transition: width .25s ease, background .25s ease, box-shadow .25s ease;
+        }
+        .dh .rail-item:hover .rail-dot, .dh .rail-item.is-active .rail-dot {
+            width: 16px; background: var(--emerald); box-shadow: 0 0 0 3px rgba(18, 184, 134, .16);
+        }
+        .dh .rail-label {
+            position: absolute; right: calc(100% + 12px); padding: 4px 10px; border-radius: 8px;
+            background: var(--green); color: #fff; font-size: 10.5px; font-weight: 600; white-space: nowrap;
+            opacity: 0; transform: translateX(6px); pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+        }
+        .dh .rail-item:hover .rail-label, .dh .rail-item:focus-visible .rail-label {
+            opacity: 1; transform: translateX(0);
+        }
+        .dh .rail-item:focus-visible { outline: 2px solid var(--emerald); outline-offset: 3px; border-radius: 999px; }
+        @media (max-width: 1199px) { .dh .section-rail { display: none; } }
+
         /* ---------- ANIMASI SCROLL ---------- */
-        .dh .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); }
-        .dh .reveal.in { opacity: 1; transform: none; }
+        .dh .reveal {
+            opacity: 0; transform: translate3d(var(--rv-x, 0px), 26px, 0);
+            transition: opacity .8s ease, transform .9s cubic-bezier(.16, 1, .3, 1);
+        }
+        .dh .reveal.in { opacity: 1; transform: translate3d(0, 0, 0); }
 
         /* ---------- RESPONSIVE ---------- */
         @media (max-width: 1024px) {
@@ -679,6 +792,9 @@
 
             /* Hero HP: lebih pendek, tidak memenuhi layar. */
             .dh .hero2 { min-height: 460px; }
+            .dh .hero2-slash { width: 210px; right: -70px; top: 2%; opacity: .5; }
+            .dh .hero2-cut-1 { width: 120px; right: 10%; top: 22%; }
+            .dh .hero2-cut-2, .dh .hero2-cut-3 { display: none; }
             .dh .hero2 .container { padding: 24px 0 80px; }
             .dh .hero2-badge { font-size: 10px; padding: 6px 12px; margin-bottom: 12px; }
             .dh .hero2 h1 { font-size: 26px; line-height: 1.22; margin-bottom: 12px; }
@@ -730,8 +846,13 @@
             .dh .reveal { transition: none !important; opacity: 1 !important; transform: none !important; }
             .dh .hero2-slide { transition: none !important; }
             .dh .hero2-slide.is-active { transform: none !important; }
+            .dh .hero2-slash, .dh .hero2-cut { animation: none !important; }
             .dh .alum-track { transition: none !important; }
             .dh .info-track { animation: none !important; }
+            .dh .btn::after, .dh .level::after, .dh .org-card::after, .dh .program-card::after,
+            .dh .achv-card::after, .dh .fac-card::after, .dh .ih-card::after, .dh .feature::after,
+            .dh .alum-card::after { transition: none !important; }
+            .dh .scroll-bar span, .dh .rail-dot, .dh .rail-label { transition: none !important; }
         }
     </style>
 
@@ -744,6 +865,10 @@
     @endphp
 
     <div class="dh">
+
+        {{-- Progress bar scroll & navigasi antar-section --}}
+        <div class="scroll-bar" aria-hidden="true"><span></span></div>
+        <nav class="section-rail" id="sectionRail" aria-label="Navigasi bagian halaman"></nav>
 
         {{-- HERO SECTION (slider 3 gambar, bergeser otomatis) --}}
         @php
@@ -762,6 +887,15 @@
                         @if ($i > 0) aria-hidden="true" @endif></div>
                 @endforeach
             </div>
+
+            {{-- Ornamen slash dekoratif --}}
+            <div class="hero2-slash" aria-hidden="true"></div>
+            <div class="hero2-cuts" aria-hidden="true">
+                <span class="hero2-cut hero2-cut-1"></span>
+                <span class="hero2-cut hero2-cut-2"></span>
+                <span class="hero2-cut hero2-cut-3"></span>
+            </div>
+
             <div class="container">
                 <span class="hero2-badge">Selamat datang di situs resmi</span>
                 <h1>Membangun Generasi Unggul Dalam Penguasaan <span class="accent">Kitab Kuning</span></h1>
@@ -1305,11 +1439,13 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
-            // Animasi muncul saat scroll
+            // Animasi muncul saat scroll (masuk bergantian dari kiri/kanan)
             const revealEls = document.querySelectorAll(
                 '.dh .hero2 .container > *, .dh .stats .container > *, .dh .profile-grid > *, .dh .feature, ' +
-                '.dh .program-card, .dh .news-card, .dh .level, .dh .org-card, .dh .ih-card, .dh .ih-today, .dh .g-item, .dh .achv-card, ' +
-                '.dh .fac-card, .dh .psb-box > *, .dh .contact .container > *'
+                '.dh .program-card, .dh .eyebrow, .dh .section-title, .dh .section-sub, .dh .head-actions, ' +
+                '.dh .head-row > .btn, .dh .news-card, .dh .level, .dh .level-cta, .dh .org-card, ' +
+                '.dh .ih-card, .dh .ih-today, .dh .g-item, .dh .achv .container > div:first-child, .dh .achv-card, ' +
+                '.dh .alum-box, .dh .fac-card, .dh .psb-box > *, .dh .contact .container > *, .dh .map-wrap'
             );
             const revealObs = new IntersectionObserver((entries) => {
                 entries.forEach(entry => {
@@ -1324,9 +1460,76 @@
                 // kartu di dalam Swiper tidak diberi animasi supaya tidak mengganggu slider
                 if (el.closest('.swiper')) return;
                 el.classList.add('reveal');
-                el.style.transitionDelay = ((i % 4) * 70) + 'ms';
+                el.style.setProperty('--rv-x', (i % 2 === 0 ? -18 : 18) + 'px');
+                el.style.transitionDelay = ((i % 5) * 55) + 'ms';
                 revealObs.observe(el);
             });
+
+            // Progress bar scroll di bagian atas
+            const scrollBar = document.querySelector('.dh .scroll-bar > span');
+            let scrollTicking = false;
+            const updateScrollUi = () => {
+                const max = document.documentElement.scrollHeight - window.innerHeight;
+                const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+                if (scrollBar) {
+                    scrollBar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
+                }
+                scrollTicking = false;
+            };
+            window.addEventListener('scroll', () => {
+                if (!scrollTicking) {
+                    scrollTicking = true;
+                    requestAnimationFrame(updateScrollUi);
+                }
+            }, { passive: true });
+            window.addEventListener('resize', updateScrollUi);
+            updateScrollUi();
+
+            // Navigasi titik antar-section (desktop)
+            const rail = document.getElementById('sectionRail');
+            const railLabels = {
+                profil: 'Profil', info: 'Info Harian', struktur: 'Pengurus', jenjang: 'Jenjang',
+                berita: 'Berita', galeri: 'Galeri', prestasi: 'Prestasi', alumni: 'Alumni',
+                fasilitas: 'Fasilitas', psb: 'Pendaftaran', kontak: 'Kontak', lokasi: 'Lokasi'
+            };
+            if (rail) {
+                const railLinks = new Map();
+                document.querySelectorAll('.dh > section[id]').forEach(sec => {
+                    const label = railLabels[sec.id];
+                    if (!label) return;
+
+                    const a = document.createElement('a');
+                    a.href = '#' + sec.id;
+                    a.className = 'rail-item';
+                    a.setAttribute('aria-label', 'Ke bagian ' + label);
+
+                    const lbl = document.createElement('span');
+                    lbl.className = 'rail-label';
+                    lbl.textContent = label;
+
+                    const dot = document.createElement('span');
+                    dot.className = 'rail-dot';
+                    dot.setAttribute('aria-hidden', 'true');
+
+                    a.append(lbl, dot);
+                    rail.appendChild(a);
+                    railLinks.set(sec.id, a);
+                    a.addEventListener('click', () => {
+                        railLinks.forEach((link, key) => link.classList.toggle('is-active', key === sec.id));
+                    });
+                });
+
+                const railObs = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+                        railLinks.forEach((link, key) => link.classList.toggle('is-active', key === entry.target.id));
+                    });
+                }, { rootMargin: '-42% 0px -50% 0px', threshold: 0 });
+
+                document.querySelectorAll('.dh > section[id]').forEach(sec => {
+                    if (railLinks.has(sec.id)) railObs.observe(sec);
+                });
+            }
 
             // Angka statistik berjalan
             const fmt = new Intl.NumberFormat('id-ID');

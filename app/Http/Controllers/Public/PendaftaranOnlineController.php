@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Mail\PendaftaranMasukMail;
 use App\Models\PendaftaranOnline;
+use App\Models\Santri;
 use App\Models\User;
 use App\Support\Jenjang;
 use App\Support\KodeUnik;
@@ -27,6 +28,7 @@ class PendaftaranOnlineController extends Controller
     {
         $validated = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:255'],
+            'jenis_kelamin' => ['required', Rule::in(array_keys(Santri::JENIS_KELAMIN))],
             'tempat_tanggal_lahir' => ['required', 'string', 'max:255'],
             'no_hp_aktif' => ['required', 'string', 'regex:/^[0-9\+\-\s]+$/', 'max:16'],
             'alamat_domisili' => ['required', 'string', 'max:1000'],
@@ -43,6 +45,8 @@ class PendaftaranOnlineController extends Controller
             'website' => ['prohibited'],
         ], [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
+            'jenis_kelamin.required' => 'Jenis kelamin wajib dipilih.',
+            'jenis_kelamin.in' => 'Pilihan jenis kelamin tidak valid.',
             'tempat_tanggal_lahir.required' => 'Tempat tanggal lahir wajib diisi.',
             'no_hp_aktif.required' => 'Nomor handphone aktif wajib diisi.',
             'alamat_domisili.required' => 'Alamat tinggal (domisili) wajib diisi.',
@@ -100,6 +104,7 @@ class PendaftaranOnlineController extends Controller
         $pendaftaran = PendaftaranOnline::create([
             'no_pendaftaran' => $noPendaftaran,
             'nama_lengkap' => $validated['nama_lengkap'],
+            'jenis_kelamin' => Santri::normalisasiJenisKelamin($validated['jenis_kelamin']),
             'tempat_tanggal_lahir' => $validated['tempat_tanggal_lahir'],
             'no_hp_aktif' => $validated['no_hp_aktif'],
             'alamat_domisili' => $validated['alamat_domisili'],

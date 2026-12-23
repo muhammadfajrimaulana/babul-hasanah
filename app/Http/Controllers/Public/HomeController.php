@@ -154,14 +154,18 @@ class HomeController extends Controller
                 'durasi' => null,
             ];
 
+            // Deskripsi kartu mengikuti isian Profil Jenjang (tagline atau
+            // paragraf pertama deskripsi) bila sudah diubah admin.
+            $ringkasan = KontenJenjang::ringkasanBeranda((string) $jenjang['slug']);
+
             $jenjangBeranda[] = [
                 'slug' => (string) $jenjang['slug'],
                 'kode' => (string) ($p['kode'] ?? $jenjang['kode']),
                 'nama' => (string) ($p['nama'] ?? $jenjang['nama']),
                 'kategori' => $kartu['kategori'],
-                'deskripsi' => (string) (($jenjang['deskripsi'] ?? '') ?: ($p['tagline'] ?? '')),
+                'deskripsi' => (string) ($ringkasan ?? (($jenjang['deskripsi'] ?? '') ?: ($p['tagline'] ?? ''))),
                 'durasi' => $kartu['durasi'],
-                'logo_url' => GambarPublik::dariStorage($jenjang['logo'] ?? null),
+                'logo_url' => $p['logo_url'] ?? GambarPublik::dariStorage($jenjang['logo'] ?? null),
             ];
         }
 

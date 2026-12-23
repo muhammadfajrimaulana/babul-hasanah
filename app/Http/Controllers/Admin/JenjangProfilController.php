@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  */
 class JenjangProfilController extends Controller
 {
-    private const GAMBAR = ['banner' => 'Banner', 'ketua_foto' => 'Foto ketua'];
+    private const GAMBAR = ['logo' => 'Logo', 'banner' => 'Banner', 'ketua_foto' => 'Foto ketua'];
 
     public function index()
     {
@@ -37,6 +37,7 @@ class JenjangProfilController extends Controller
                 'kode' => $p['kode'],
                 'ikon' => $p['ikon'],
                 'tagline' => $p['tagline'],
+                'logo_url' => $p['logo_url'],
                 'banner_url' => $p['banner_url'],
                 'diubah' => KontenJenjang::jumlahDiubah($slug),
                 'disembunyikan' => count(array_filter($p['tampil'], fn ($tampil) => ! $tampil)),
@@ -54,7 +55,35 @@ class JenjangProfilController extends Controller
         $sections = KontenJenjang::SECTIONS;
         $tampil = $p['tampil'];
 
-        return view('dashboard.jenjang-profil.edit', compact('p', 'mentah', 'bidang', 'slug', 'sections', 'tampil'));
+        // Panel unggah gambar utama: logo, banner, dan foto ketua.
+        $gambar = [
+            'logo' => [
+                'label' => 'Logo jenjang',
+                'hint' => 'Tampil di kartu beranda dan hero halaman jenjang.',
+                'url' => $p['logo_url'],
+                'kotak' => 'aspect-square',
+                'gambar' => 'object-contain p-3',
+                'tersimpan' => trim((string) ($mentah['logo'] ?? '')) !== '',
+            ],
+            'banner' => [
+                'label' => 'Foto banner',
+                'hint' => 'Tampil di bagian atas halaman jenjang dan daftar jenjang.',
+                'url' => $p['banner_url'],
+                'kotak' => 'aspect-video',
+                'gambar' => 'object-cover',
+                'tersimpan' => trim((string) ($mentah['banner'] ?? '')) !== '',
+            ],
+            'ketua_foto' => [
+                'label' => 'Foto ketua jenjang',
+                'hint' => 'Tampil di kartu sambutan dan struktur organisasi.',
+                'url' => $p['ketua']['foto_url'],
+                'kotak' => 'aspect-square',
+                'gambar' => 'object-cover object-top',
+                'tersimpan' => trim((string) ($mentah['ketua_foto'] ?? '')) !== '',
+            ],
+        ];
+
+        return view('dashboard.jenjang-profil.edit', compact('p', 'mentah', 'bidang', 'slug', 'sections', 'tampil', 'gambar'));
     }
 
     public function update(Request $request, string $slug)
@@ -69,6 +98,17 @@ class JenjangProfilController extends Controller
             'reset_group' => ['nullable', 'string', 'in:'.implode(',', array_keys(KontenJenjang::GRUP_FIELDS))],
             'banner_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
             'ketua_foto_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'logo_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ], [
+            'logo_file.image' => 'Logo harus berupa gambar.',
+            'logo_file.mimes' => 'Logo harus berformat JPG, PNG, atau WebP.',
+            'logo_file.max' => 'Ukuran logo maksimal 3 MB.',
+            'banner_file.image' => 'Banner harus berupa gambar.',
+            'banner_file.mimes' => 'Banner harus berformat JPG, PNG, atau WebP.',
+            'banner_file.max' => 'Ukuran banner maksimal 3 MB.',
+            'ketua_foto_file.image' => 'Foto ketua harus berupa gambar.',
+            'ketua_foto_file.mimes' => 'Foto ketua harus berformat JPG, PNG, atau WebP.',
+            'ketua_foto_file.max' => 'Ukuran foto ketua maksimal 3 MB.',
         ]);
 
         // Tombol "Reset isi section": kembalikan satu kelompok field ke bawaan.

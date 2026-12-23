@@ -27,7 +27,7 @@ class JenjangController extends Controller
                 'tagline' => ($jenjang['deskripsi'] ?? '') ?: ($p['tagline'] ?? ''),
                 'ikon' => $p['ikon'] ?? ($jenjang['ikon'] ?: 'fa-graduation-cap'),
                 'warna' => $jenjang['warna'] ?? '#047857',
-                'logo_url' => GambarPublik::dariStorage($jenjang['logo'] ?? null),
+                'logo_url' => $p['logo_url'] ?? GambarPublik::dariStorage($jenjang['logo'] ?? null),
                 'banner_url' => $p['banner_url'] ?? asset('assets/img/banner/banner.png'),
             ];
         }
@@ -54,11 +54,8 @@ class JenjangController extends Controller
 
         abort_unless($p, 404);
 
-        // Logo jenjang hasil upload dashboard (null bila belum di-upload).
-        $jenjang = Jenjang::cari($slug);
-        $p['logo_url'] = GambarPublik::dariStorage($jenjang['logo'] ?? null);
-
-        // Hanya tujuh jenjang bawaan yang punya file Blade sendiri.
+        // Logo sudah dihitung di KontenJenjang (unggahan Profil Jenjang →
+        // logo Dashboard Jenjang → null bila belum ada).
         $khusus = 'pages.jenjang.'.$slug;
         $pakaiKhusus = in_array($slug, KontenJenjang::SLUGS, true) && view()->exists($khusus);
 

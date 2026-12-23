@@ -46,6 +46,12 @@ class User extends Authenticatable
         return $this->hasMany(Santri::class, 'user_id');
     }
 
+    /** Data guru yang tertaut ke akun ini (role guru). */
+    public function guru()
+    {
+        return $this->hasOne(Guru::class, 'user_id');
+    }
+
     /** Semua santri yang tertaut lewat pivot (mendukung ayah & ibu terpisah). */
     public function anak()
     {
@@ -129,6 +135,11 @@ class User extends Authenticatable
     public function isAdminJenjang(): bool
     {
         return Akses::normalisasi($this->role) === 'admin';
+    }
+
+    public function isGuru(): bool
+    {
+        return Akses::normalisasi($this->role) === 'guru';
     }
 
     public function isAlumni(): bool

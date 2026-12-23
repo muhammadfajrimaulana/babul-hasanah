@@ -38,4 +38,16 @@ class Guru extends Model
     {
         return $this->hasMany(MataPelajaran::class, 'guru_id');
     }
+
+    /** Jadwal mengajar yang diampu guru ini. */
+    public function jadwalPelajaran()
+    {
+        return $this->hasMany(JadwalPelajaran::class, 'guru_id');
+    }
+
+    /** Rekap absensi mengajar guru ini. */
+    public function absensiMengajar()
+    {
+        return $this->hasMany(AbsensiMengajarGuru::class, 'guru_id');
+    }
 }

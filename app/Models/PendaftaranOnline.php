@@ -15,6 +15,7 @@ class PendaftaranOnline extends Model
     /** Kolom yang wajib ada agar form PPDB bisa menyimpan data. */
     public const KOLOM_FORM = [
         'nama_lengkap',
+        'jenis_kelamin',
         'tempat_tanggal_lahir',
         'no_hp_aktif',
         'alamat_domisili',

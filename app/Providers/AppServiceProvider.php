@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Absensi;
 use App\Models\AbsensiGuruKegiatan;
+use App\Models\AbsensiMengajarGuru;
 use App\Models\Hafalan;
 use App\Models\Izin;
 use App\Models\JadwalKelas;
@@ -12,6 +13,7 @@ use App\Models\Legalisir;
 use App\Models\NilaiSantri;
 use App\Models\Pelanggaran;
 use App\Models\Santri;
+use App\Policies\AbsensiMengajarGuruPolicy;
 use App\Policies\IzinPolicy;
 use App\Policies\JadwalKelasPolicy;
 use App\Policies\KegiatanKelasPolicy;
@@ -51,6 +53,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Legalisir::class, LegalisirPolicy::class);
         Gate::policy(KegiatanKelas::class, KegiatanKelasPolicy::class);
         Gate::policy(AbsensiGuruKegiatan::class, KegiatanKelasPolicy::class);
+        Gate::policy(AbsensiMengajarGuru::class, AbsensiMengajarGuruPolicy::class);
         Gate::policy(JadwalKelas::class, JadwalKelasPolicy::class);
 
         // Portal wali/alumni: ability tidak terikat satu model policy.

@@ -15,8 +15,8 @@ use Illuminate\Validation\Rule;
  *
  * - Superadmin, Pengurus & Pembina boleh membuat untuk semua jenjang.
  * - Admin Jenjang hanya untuk jenjangnya sendiri (dipaksa sistem).
- * - Penerima dapat dicentang lebih dari satu: Wali Santri, Alumni, Admin Jenjang.
- * - Wali Santri & Alumni hanya membaca dari portalnya sesuai penerima.
+ * - Penerima dapat dicentang lebih dari satu: Wali Santri, Alumni, Admin Jenjang, Guru.
+ * - Wali Santri & Alumni membaca dari portalnya; Guru membaca dari dashboard guru sesuai penerima.
  */
 class PengumumanController extends Controller
 {

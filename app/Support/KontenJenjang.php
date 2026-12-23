@@ -102,7 +102,7 @@ class KontenJenjang
 
     /** Pemetaan kelompok form admin ke field yang direset bersamanya. */
     public const GRUP_FIELDS = [
-        'identitas' => ['nama', 'kode', 'ikon', 'tagline', 'banner', 'deskripsi'],
+        'identitas' => ['nama', 'kode', 'ikon', 'tagline', 'logo', 'banner', 'deskripsi'],
         'visi' => ['visi', 'misi', 'tujuan', 'strategi'],
         'fakta' => ['fakta', 'keunggulan'],
         'kurikulum' => ['kurikulum_intro', 'kurikulum', 'capaian', 'kegiatan'],
@@ -112,7 +112,7 @@ class KontenJenjang
 
     /** Field teks tunggal yang disimpan apa adanya. */
     private const TEKS = [
-        'nama', 'kode', 'ikon', 'tagline', 'banner', 'kurikulum_intro',
+        'nama', 'kode', 'ikon', 'tagline', 'logo', 'banner', 'kurikulum_intro',
         'visi', 'cta_note', 'ketua_nama', 'ketua_jabatan', 'ketua_foto', 'ketua_sambutan',
     ];
 
@@ -124,7 +124,7 @@ class KontenJenjang
 
     /** Semua field yang bisa diedit, untuk validasi & reset. */
     public const FIELDS = [
-        'nama', 'kode', 'ikon', 'tagline', 'banner', 'deskripsi',
+        'nama', 'kode', 'ikon', 'tagline', 'logo', 'banner', 'deskripsi',
         'visi', 'misi', 'tujuan', 'strategi',
         'fakta', 'keunggulan',
         'kurikulum_intro', 'kurikulum', 'capaian', 'kegiatan',
@@ -199,6 +199,8 @@ class KontenJenjang
             'kode' => $mentah['kode'],
             'nama' => $mentah['nama'],
             'ikon' => $mentah['ikon'] ?: 'fa-graduation-cap',
+            'logo' => $mentah['logo'],
+            'logo_url' => self::gambarLogo($mentah['logo'], $slug),
             'banner' => $mentah['banner'],
             'banner_url' => self::gambarBanner($mentah['banner']),
             'tagline' => $mentah['tagline'],
@@ -301,11 +303,12 @@ class KontenJenjang
                 'desc' => 'Nama, kode, ikon, tagline, foto banner, dan paragraf pengantar.',
                 'fields' => [
                     ['key' => 'nama', 'label' => 'Nama jenjang', 'tipe' => 'text', 'hint' => 'Contoh: Madrasah Diniyah Takmiliyah'],
-                    ['key' => 'kode', 'label' => 'Kode singkat', 'tipe' => 'text', 'hint' => 'Contoh: MDTA'],
-                    ['key' => 'ikon', 'label' => 'Ikon Font Awesome', 'tipe' => 'text', 'hint' => 'Contoh: fa-book-quran'],
-                    ['key' => 'tagline', 'label' => 'Tagline / ringkasan', 'tipe' => 'textarea', 'hint' => 'Satu kalimat yang tampil di bawah judul.'],
+                    ['key' => 'kode', 'label' => 'Kode singkat', 'tipe' => 'text', 'hint' => 'Singkatan yang tampil di kartu, misalnya MDTA.'],
+                    ['key' => 'ikon', 'label' => 'Ikon jenjang', 'tipe' => 'text', 'hint' => 'Pilih ikon yang mewakili jenjang ini.'],
+                    ['key' => 'tagline', 'label' => 'Tagline / ringkasan', 'tipe' => 'textarea', 'hint' => 'Satu kalimat yang tampil di bawah judul dan di kartu beranda.'],
+                    ['key' => 'logo', 'label' => 'Logo jenjang', 'tipe' => 'image', 'hint' => 'Tampil di kartu beranda dan hero halaman jenjang. Kosongkan untuk memakai logo Dashboard Jenjang.'],
                     ['key' => 'banner', 'label' => 'Foto banner', 'tipe' => 'image', 'hint' => 'Foto mendatar. Kosongkan untuk memakai gambar bawaan.'],
-                    ['key' => 'deskripsi', 'label' => 'Deskripsi program', 'tipe' => 'lines', 'hint' => 'Satu baris = satu paragraf. Paragraf kedua dan seterusnya bisa dibuka lewat "Baca Selengkapnya".'],
+                    ['key' => 'deskripsi', 'label' => 'Deskripsi program', 'tipe' => 'lines', 'hint' => 'Tulis satu paragraf per kotak. Paragraf kedua dan seterusnya bisa dibuka lewat "Baca Selengkapnya".'],
                 ],
             ],
             [
@@ -327,9 +330,9 @@ class KontenJenjang
                 'desc' => 'Isi tab arah dan tujuan program.',
                 'fields' => [
                     ['key' => 'visi', 'label' => 'Visi', 'tipe' => 'textarea', 'hint' => 'Satu paragraf pernyataan visi.'],
-                    ['key' => 'misi', 'label' => 'Misi', 'tipe' => 'lines', 'hint' => 'Satu baris = satu butir misi.'],
-                    ['key' => 'tujuan', 'label' => 'Tujuan', 'tipe' => 'lines', 'hint' => 'Satu baris = satu butir tujuan.'],
-                    ['key' => 'strategi', 'label' => 'Strategi', 'tipe' => 'lines', 'hint' => 'Satu baris = satu butir strategi.'],
+                    ['key' => 'misi', 'label' => 'Misi', 'tipe' => 'lines', 'hint' => 'Tambahkan butir misi satu per satu.'],
+                    ['key' => 'tujuan', 'label' => 'Tujuan', 'tipe' => 'lines', 'hint' => 'Tambahkan butir tujuan satu per satu.'],
+                    ['key' => 'strategi', 'label' => 'Strategi', 'tipe' => 'lines', 'hint' => 'Tambahkan butir strategi satu per satu.'],
                 ],
             ],
             [
@@ -338,8 +341,8 @@ class KontenJenjang
                 'ikon' => 'fa-star',
                 'desc' => 'Kartu informasi singkat dan alasan memilih jenjang.',
                 'fields' => [
-                    ['key' => 'fakta', 'label' => 'Fakta singkat', 'tipe' => 'rows3', 'hint' => 'Format: ikon|label|nilai. Contoh: fa-user-graduate|Sasaran|Santri tingkat dasar'],
-                    ['key' => 'keunggulan', 'label' => 'Kenapa memilih', 'tipe' => 'rows3', 'hint' => 'Format: ikon|judul|deskripsi. Satu baris = satu kartu.'],
+                    ['key' => 'fakta', 'label' => 'Fakta singkat', 'tipe' => 'rows3', 'hint' => 'Kartu informasi singkat: pilih ikon, tulis judul, lalu isi nilainya.'],
+                    ['key' => 'keunggulan', 'label' => 'Kenapa memilih', 'tipe' => 'rows3', 'hint' => 'Kartu alasan memilih jenjang: pilih ikon, tulis judul dan penjelasannya.'],
                 ],
             ],
             [
@@ -349,9 +352,9 @@ class KontenJenjang
                 'desc' => 'Fokus kurikulum, capaian lulusan, dan kegiatan khas.',
                 'fields' => [
                     ['key' => 'kurikulum_intro', 'label' => 'Pengantar kurikulum', 'tipe' => 'textarea', 'hint' => 'Kalimat pembuka di bagian Fokus Kurikulum.'],
-                    ['key' => 'kurikulum', 'label' => 'Kelompok kurikulum', 'tipe' => 'rows3', 'hint' => 'Format: ikon|judul|item1, item2, item3. Satu baris = satu kartu.'],
-                    ['key' => 'capaian', 'label' => 'Capaian lulusan', 'tipe' => 'lines', 'hint' => 'Satu baris = satu butir capaian.'],
-                    ['key' => 'kegiatan', 'label' => 'Kegiatan khas', 'tipe' => 'lines', 'hint' => 'Satu baris = satu kegiatan.'],
+                    ['key' => 'kurikulum', 'label' => 'Kelompok kurikulum', 'tipe' => 'rows3', 'hint' => 'Kartu mata pelajaran: pilih ikon, tulis judul, lalu tambahkan materi yang dipelajari.'],
+                    ['key' => 'capaian', 'label' => 'Capaian lulusan', 'tipe' => 'lines', 'hint' => 'Tambahkan capaian lulusan satu per satu.'],
+                    ['key' => 'kegiatan', 'label' => 'Kegiatan khas', 'tipe' => 'lines', 'hint' => 'Tambahkan kegiatan khas satu per satu.'],
                 ],
             ],
             [
@@ -360,7 +363,7 @@ class KontenJenjang
                 'ikon' => 'fa-briefcase',
                 'desc' => 'Prospek lulusan dan catatan pendaftaran pada kotak ajakan.',
                 'fields' => [
-                    ['key' => 'prospek', 'label' => 'Prospek karir lulusan', 'tipe' => 'rows3', 'hint' => 'Format: ikon|judul|deskripsi. Satu baris = satu kartu.'],
+                    ['key' => 'prospek', 'label' => 'Prospek karir lulusan', 'tipe' => 'rows3', 'hint' => 'Kartu prospek karier: pilih ikon, tulis judul dan penjelasannya.'],
                     ['key' => 'cta_note', 'label' => 'Catatan pendaftaran', 'tipe' => 'textarea', 'hint' => 'Tampil di kotak ajakan, di bawah judul.'],
                 ],
             ],
@@ -386,6 +389,7 @@ class KontenJenjang
             'kode' => $d['kode'],
             'ikon' => $d['ikon'],
             'tagline' => $d['tagline'],
+            'logo' => '',
             'banner' => $d['banner'],
             'deskripsi' => implode("\n", $d['deskripsi']),
             'fakta' => self::rangkaiTabel($d['fakta']),
@@ -546,6 +550,24 @@ class KontenJenjang
     // Pengurai nilai
     // ------------------------------------------------------------------
 
+    /** Pecah isian teks per baris untuk ditampilkan di form admin. */
+    public static function uraiBaris(string $raw): array
+    {
+        return self::keBaris($raw);
+    }
+
+    /** Pecah isian tiga bagian (ikon, judul, isi) untuk form admin. */
+    public static function uraiKartu(string $raw): array
+    {
+        return self::keTabel($raw, 3);
+    }
+
+    /** Pecah isian kelompok kurikulum untuk form admin. */
+    public static function uraiKurikulum(string $raw): array
+    {
+        return self::keKurikulum($raw);
+    }
+
     private static function judulHalaman(string $nama, string $kode): string
     {
         $nama = trim($nama);
@@ -625,9 +647,47 @@ class KontenJenjang
     // Gambar
     // ------------------------------------------------------------------
 
+    /**
+     * Ringkasan kartu beranda: utamakan isian admin (tagline, lalu paragraf
+     * pertama deskripsi). Null bila belum ada perubahan, agar beranda memakai
+     * deskripsi bawaan yang sudah tampil sebelumnya.
+     */
+    public static function ringkasanBeranda(string $slug): ?string
+    {
+        $tagline = trim((string) Konten::getVal(self::key($slug, 'tagline')));
+
+        if ($tagline !== '') {
+            return $tagline;
+        }
+
+        $deskripsi = trim((string) Konten::getVal(self::key($slug, 'deskripsi')));
+
+        if ($deskripsi === '') {
+            return null;
+        }
+
+        $paragraf = self::keBaris($deskripsi);
+
+        return $paragraf[0] ?? null;
+    }
+
     public static function gambarBanner(?string $value): string
     {
         return GambarPublik::dariStorage($value) ?? GambarPublik::banner($value);
+    }
+
+    /** Logo halaman/card jenjang: unggahan Profil Jenjang, lalu logo Dashboard Jenjang. */
+    public static function gambarLogo(?string $value, string $slug): ?string
+    {
+        $unggah = GambarPublik::dariStorage($value);
+
+        if ($unggah !== null) {
+            return $unggah;
+        }
+
+        $jenjang = Jenjang::cari($slug);
+
+        return GambarPublik::dariStorage($jenjang['logo'] ?? null);
     }
 
     public static function gambarKetua(?string $value): string

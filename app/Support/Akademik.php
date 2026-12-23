@@ -344,6 +344,11 @@ class Akademik
 
         if ($user && Akses::dibatasiJenjang($user)) {
             $slug = Akses::jenjangSlug($user);
+
+            // Guru/admin tanpa jenjang tidak boleh melihat mapel apa pun.
+            if (! $slug) {
+                return $query->whereRaw('1 = 0');
+            }
         } else {
             $slug = Jenjang::normalisasi($jenjang);
         }

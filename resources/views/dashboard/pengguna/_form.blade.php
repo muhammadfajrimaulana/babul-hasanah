@@ -14,6 +14,7 @@
     $santriAwal = array_map('strval', (array) old('santri_ids', $santriTertaut ?? []));
     $sudahTertaut = ! empty($santriTertaut);
     $wajibSantri = ($wajibSantri ?? false) && ! $sudahTertaut;
+    $guruAwal = (string) old('guru_id', $guruTertaut ?? '');
 @endphp
 
 @if ($errors->any())
@@ -80,16 +81,40 @@
         @enderror
     </div>
 
-    <div x-show="role === 'admin'" x-cloak>
-        <label for="jenjang" class="{{ $lb }}">Jenjang yang ditangani *</label>
+    <div x-show="role === 'admin' || role === 'guru'" x-cloak>
+        <label for="jenjang" class="{{ $lb }}" x-text="role === 'guru' ? 'Jenjang Mengajar *' : 'Jenjang yang ditangani *'">Jenjang yang ditangani *</label>
         <select id="jenjang" name="jenjang" class="{{ $errors->has('jenjang') ? $inError : $in }}">
             <option value="">- Pilih jenjang -</option>
             @foreach (($jenjangList ?? []) as $slug => $nama)
                 <option value="{{ $slug }}" @selected($v('jenjang') === $slug)>{{ $nama }}</option>
             @endforeach
         </select>
-        <p class="{{ $hint }}">Menentukan data yang tampil di dashboard Admin Jenjang.</p>
+        <p class="{{ $hint }}" x-text="role === 'guru' ? 'Menentukan data santri, nilai, dan transkrip yang dikelola guru.' : 'Menentukan data yang tampil di dashboard Admin Jenjang.'"></p>
         @error('jenjang')
+            <p class="{{ $err }}">{{ $message }}</p>
+        @enderror
+    </div>
+
+    <div x-show="role === 'guru'" x-cloak>
+        <label for="guru_id" class="{{ $lb }}">Data Guru Tertaut *</label>
+        @if (! empty($guruList))
+            <select id="guru_id" name="guru_id" :required="role === 'guru'"
+                class="{{ $errors->has('guru_id') ? $inError : $in }}">
+                <option value="">- Pilih data guru -</option>
+                @foreach ($guruList as $id => $label)
+                    <option value="{{ $id }}" @selected($guruAwal === (string) $id)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <p class="{{ $hint }}">Menghubungkan akun dengan jadwal mengajar, absensi, dan penilaian guru.</p>
+        @else
+            <div
+                class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-bold text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                Belum ada data guru yang tersedia. Tambahkan melalui menu
+                <a href="{{ route('admin.akademik.guru.index') }}" class="underline">Kelola Guru</a>.
+            </div>
+        @endif
+        @error('guru_id')
             <p class="{{ $err }}">{{ $message }}</p>
         @enderror
     </div>
@@ -228,9 +253,10 @@
                 <li><b>Pengurus</b> — manajemen &amp; operasional; hanya membaca data santri.</li>
                 <li><b>Pembina</b> — hafalan, presensi kegiatan, pelanggaran, dan izin.</li>
                 <li><b>Admin Jenjang</b> — data operasional, dibatasi ke jenjang yang dipilih.</li>
+                <li><b>Guru</b> — absensi mengajar, nilai, transkrip, pengumuman, dan data santri sesuai jenjang.</li>
                 <li><b>Wali Santri</b> — hanya portal wali, tidak bisa masuk panel admin.</li>
                 <li><b>Alumni</b> — hanya melihat data diri &amp; mengunduh dokumen.</li>
-                <li>Guru &amp; Wali Kelas <b>tidak memiliki akun login</b>; keduanya data jabatan/tenaga pendidik.</li>
+                <li><b>Guru &amp; Wali Kelas</b> memakai data guru yang ditautkan; wali kelas bukan peran login tersendiri.</li>
             </ul>
         @endif
     </div>

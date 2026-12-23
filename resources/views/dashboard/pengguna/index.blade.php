@@ -33,6 +33,7 @@
         $roleBadge = fn ($role) => match ($role) {
             'super_admin' => 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
             'admin' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+            'guru' => 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300',
             'pengurus' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
             'pembina' => 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300',
             'alumni' => 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
@@ -104,12 +105,13 @@
 
         {{-- TAB KATEGORI --}}
         @if (count($tabs) > 1)
-            <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($tabs as $key => $tab)
                     @php
                         $ikonKelas = match ($tab['warna']) {
                             'red' => 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400',
                             'emerald' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
+                            'teal' => 'bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400',
                             'amber' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
                             'violet' => 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400',
                             'indigo' => 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400',
@@ -400,6 +402,11 @@
                                     class="rounded-lg px-2 py-1 text-[10px] font-bold {{ (int) ($p->santri_count ?? 0) > 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' }}">
                                     {{ (int) ($p->santri_count ?? 0) > 0 ? $p->santri_count.' santri' : 'Belum tertaut' }}
                                 </span>
+                            @elseif ($p->role === 'guru')
+                                <span
+                                    class="rounded-lg px-2 py-1 text-[10px] font-bold {{ $p->guru ? 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' }}">
+                                    {{ $p->guru ? $p->guru->nama : 'Guru belum tertaut' }}
+                                </span>
                             @endif
                         </div>
 
@@ -521,6 +528,19 @@
                                             <span
                                                 class="inline-block rounded-lg bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
                                                 Belum tertaut
+                                            </span>
+                                        @endif
+                                    @elseif ($p->role === 'guru')
+                                        @if ($p->guru)
+                                            <span
+                                                class="inline-block max-w-[160px] truncate rounded-lg bg-teal-100 px-2.5 py-1 text-[10px] font-bold text-teal-700 dark:bg-teal-500/20 dark:text-teal-300"
+                                                title="{{ $p->guru->nama }}">
+                                                {{ $p->guru->nama }}
+                                            </span>
+                                        @else
+                                            <span
+                                                class="inline-block rounded-lg bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                                                Guru belum tertaut
                                             </span>
                                         @endif
                                     @else

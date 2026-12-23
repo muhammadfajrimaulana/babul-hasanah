@@ -55,7 +55,7 @@
                         </div>
                         <h1 class="mt-2 text-xl font-black leading-tight tracking-tight sm:text-2xl lg:text-3xl">Pengumuman</h1>
                         <p class="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-emerald-100/80 sm:text-xs">
-                            Kelola informasi untuk wali santri, alumni, dan admin jenjang. Pengumuman langsung tampil di portal sesuai target.
+                            Kelola informasi untuk wali santri, alumni, guru, dan admin jenjang. Pengumuman langsung tampil di portal sesuai target.
                         </p>
                     </div>
                 </div>
@@ -179,12 +179,15 @@
                         <div>
                             <label class="{{ $lb }}">Sebarkan Ke <span class="text-rose-500">*</span></label>
                             @php $penerimaBaru = $buatError ? (array) old('target_penerima', ['wali', 'alumni']) : ['wali', 'alumni']; @endphp
-                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 @foreach ($daftarPenerima as $nilai => $label)
                                     @php
-                                        $ikonPenerima = $nilai === 'wali'
-                                            ? 'fa-user-group'
-                                            : ($nilai === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                        $ikonPenerima = match ($nilai) {
+                                            'wali' => 'fa-user-group',
+                                            'alumni' => 'fa-graduation-cap',
+                                            'guru' => 'fa-chalkboard-user',
+                                            default => 'fa-user-shield',
+                                        };
                                     @endphp
                                     <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10">
                                         <input type="checkbox" name="target_penerima[]" value="{{ $nilai }}"
@@ -209,7 +212,7 @@
                             </div>
                             <textarea id="isiBaru" name="isi" rows="5" required maxlength="5000"
                                 class="{{ $in }} resize-y @if ($buatError && $errors->has('isi')) border-rose-400 @endif"
-                                placeholder="Tuliskan informasi yang ingin disampaikan kepada wali/alumni...">{{ $buatError ? old('isi') : '' }}</textarea>
+                                placeholder="Tuliskan informasi yang ingin disampaikan kepada wali, alumni, guru, atau admin...">{{ $buatError ? old('isi') : '' }}</textarea>
                             @if ($buatError)
                                 @error('isi')
                                     <p class="mt-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ $message }}</p>
@@ -313,14 +316,18 @@
                                         </span>
                                         @foreach ($item->penerimaKode() as $kodePenerima)
                                             @php
-                                                $kelasPenerima = $kodePenerima === 'wali'
-                                                    ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300'
-                                                    : ($kodePenerima === 'alumni'
-                                                        ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300'
-                                                        : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300');
-                                                $ikonPenerima = $kodePenerima === 'wali'
-                                                    ? 'fa-user-group'
-                                                    : ($kodePenerima === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                                $kelasPenerima = match ($kodePenerima) {
+                                                    'wali' => 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300',
+                                                    'alumni' => 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-300',
+                                                    'guru' => 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300',
+                                                    default => 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300',
+                                                };
+                                                $ikonPenerima = match ($kodePenerima) {
+                                                    'wali' => 'fa-user-group',
+                                                    'alumni' => 'fa-graduation-cap',
+                                                    'guru' => 'fa-chalkboard-user',
+                                                    default => 'fa-user-shield',
+                                                };
                                             @endphp
                                             <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider {{ $kelasPenerima }}">
                                                 <i class="fa-solid {{ $ikonPenerima }} text-[9px]"></i>
@@ -430,12 +437,15 @@
                                     <div>
                                         <label class="{{ $lb }}">Sebarkan Ke <span class="text-rose-500">*</span></label>
                                         @php $penerimaEdit = $sedangEdit ? (array) old('target_penerima', $item->penerimaKode()) : $item->penerimaKode(); @endphp
-                                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                             @foreach ($daftarPenerima as $nilai => $label)
                                                 @php
-                                                    $ikonPenerima = $nilai === 'wali'
-                                                        ? 'fa-user-group'
-                                                        : ($nilai === 'alumni' ? 'fa-graduation-cap' : 'fa-user-shield');
+                                                    $ikonPenerima = match ($nilai) {
+                                                        'wali' => 'fa-user-group',
+                                                        'alumni' => 'fa-graduation-cap',
+                                                        'guru' => 'fa-chalkboard-user',
+                                                        default => 'fa-user-shield',
+                                                    };
                                                 @endphp
                                                 <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                                                     <input type="checkbox" name="target_penerima[]" value="{{ $nilai }}"

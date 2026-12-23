@@ -39,7 +39,8 @@
             padding-bottom: 56px;
         }
         .sj-page *, .sj-page *::before, .sj-page *::after { box-sizing: border-box; }
-        .sj-wrap { width: min(980px, 92%); margin-inline: auto; }
+        /* Samakan lebar konten dengan halaman profil lain (desktop 90%, mobile 92%). */
+        .sj-wrap { width: min(1200px, 90%); margin-inline: auto; }
 
         /* Hero */
         .sj-hero {
@@ -272,9 +273,11 @@
         .sj-cta-btn:hover i { transform: translateX(3px); }
 
         @media (max-width: 640px) {
+            .sj-wrap { width: min(1200px, 92%); }
             .sj-hero { padding: 30px 0 64px; }
             .sj-main { margin-top: -34px; }
-            .sj-card { border-radius: 20px; }
+            .sj-card { padding: 22px 18px; border-radius: 20px; }
+            .sj-cta-card { padding: 22px 18px; border-radius: 20px; }
             .sj-prose { font-size: .95rem; line-height: 1.85; }
             .sj-cta-btn { width: 100%; justify-content: center; }
         }

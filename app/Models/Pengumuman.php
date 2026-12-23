@@ -22,6 +22,7 @@ class Pengumuman extends Model
         'wali' => 'Wali Santri',
         'alumni' => 'Alumni',
         'admin' => 'Admin Jenjang',
+        'guru' => 'Guru',
     ];
 
     protected $fillable = ['judul', 'isi', 'tanggal', 'target_jenjang', 'target_penerima', 'dibuat_oleh'];
@@ -65,6 +66,7 @@ class Pengumuman extends Model
             'wali', 'wali_santri' => 'wali',
             'alumni' => 'alumni',
             'admin', 'admin_jenjang' => 'admin',
+            'guru' => 'guru',
             default => null,
         };
     }
@@ -73,8 +75,8 @@ class Pengumuman extends Model
      * Normalisasi array/string penerima menjadi daftar kode baru yang unik
      * dan terurut.
      *
-     * Nilai kosong atau `semua` dianggap Wali Santri + Alumni agar seluruh
-     * pengumuman lama tetap tampil di kedua portal.
+     * Nilai kosong atau `semua` dianggap Wali Santri + Alumni + Guru agar
+     * seluruh pengumuman lama tetap tampil di portal dan dashboard terkait.
      *
      * @return array<int, string>
      */
@@ -87,7 +89,7 @@ class Pengumuman extends Model
         );
 
         if ($bagian === [] || in_array('semua', $bagian, true)) {
-            return ['wali', 'alumni'];
+            return ['wali', 'alumni', 'guru'];
         }
 
         $hasil = [];
@@ -101,7 +103,7 @@ class Pengumuman extends Model
         }
 
         if ($hasil === []) {
-            return ['wali', 'alumni'];
+            return ['wali', 'alumni', 'guru'];
         }
 
         $urutan = array_flip(array_keys(self::PENERIMA));
@@ -151,7 +153,7 @@ class Pengumuman extends Model
         }
 
         return $query->where(function (Builder $q) use ($kode) {
-            if (in_array($kode, ['wali', 'alumni'], true)) {
+            if (in_array($kode, ['wali', 'alumni', 'guru'], true)) {
                 $q->whereNull('target_penerima')
                     ->orWhere('target_penerima', '')
                     ->orWhere('target_penerima', 'semua');
@@ -175,7 +177,7 @@ class Pengumuman extends Model
         }
 
         return $query->where(function (Builder $q) use ($kode) {
-            if (in_array($kode, ['wali', 'alumni'], true)) {
+            if (in_array($kode, ['wali', 'alumni', 'guru'], true)) {
                 $q->whereNull('target_penerima')
                     ->orWhere('target_penerima', '')
                     ->orWhere('target_penerima', 'semua');

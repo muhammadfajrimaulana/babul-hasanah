@@ -22,6 +22,7 @@ class Akses
         'pengurus' => 'Pengurus',
         'pembina' => 'Pembina',
         'admin' => 'Admin Jenjang',
+        'guru' => 'Guru',
         'wali_santri' => 'Wali Santri',
         'alumni' => 'Alumni',
     ];
@@ -31,6 +32,7 @@ class Akses
         'pengurus' => 'admin.dashboard.pengurus',
         'pembina' => 'admin.dashboard.pembina',
         'admin' => 'admin.dashboard.jenjang',
+        'guru' => 'guru.dashboard',
         'wali_santri' => 'portal.dashboard',
         'alumni' => 'alumni.dashboard',
     ];
@@ -44,7 +46,7 @@ class Akses
      */
     public const MODUL = [
         'dashboard' => ['super_admin', 'admin', 'pengurus', 'pembina'],
-        'profil' => ['super_admin', 'admin', 'pengurus', 'pembina'],
+        'profil' => ['super_admin', 'admin', 'pengurus', 'pembina', 'guru'],
 
         // Baca (monitoring).
         'pendaftaran.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
@@ -94,6 +96,18 @@ class Akses
         'pengguna' => ['super_admin'],
         'sistem' => ['super_admin'],
         'log' => ['super_admin', 'pembina'],
+
+        // Modul khusus guru.
+        'guru.dashboard' => ['guru'],
+        'guru.absensi' => ['guru'],
+        'guru.nilai' => ['guru'],
+        'guru.transkrip' => ['guru'],
+        'guru.pengumuman' => ['guru'],
+        'guru.santri' => ['guru'],
+
+        // Verifikasi absensi mengajar guru oleh panel admin.
+        'absensi-guru.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],
+        'absensi-guru.verifikasi' => ['super_admin', 'admin'],
     ];
 
     /** Normalisasi nilai role dari database/input menjadi kunci resmi. */
@@ -169,7 +183,7 @@ class Akses
     /** Role yang memakai panel admin. */
     public static function rolePanel(?string $role): bool
     {
-        return in_array(self::normalisasi($role), ['super_admin', 'pengurus', 'pembina', 'admin'], true);
+        return in_array(self::normalisasi($role), ['super_admin', 'pengurus', 'pembina', 'admin', 'guru'], true);
     }
 
     /** Role yang memakai portal (wali/alumni). */
@@ -179,19 +193,45 @@ class Akses
     }
 
     /**
-     * Slug jenjang yang menjadi tanggung jawab user.
+     * Data guru yang tertaut ke akun user (role guru).
      *
-     * Hanya role `admin` yang dibatasi per jenjang. Sumber satu-satunya adalah
-     * kolom users.jenjang; fallback email sengaja dihapus agar perubahan email
-     * tidak bisa mengubah cakupan data.
+     * Relasi opsional: akun guru lama bisa belum tertaut ke baris `guru`.
      */
-    public static function jenjangSlug(?User $user): ?string
+    public static function guruTerhubung(?User $user): ?\App\Models\Guru
     {
-        if (self::normalisasi($user?->role) !== 'admin') {
+        if (! $user) {
             return null;
         }
 
-        return Jenjang::normalisasi($user?->jenjang ?? null);
+        try {
+            return $user->guru()->first();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Slug jenjang yang menjadi tanggung jawab user.
+     *
+     * Role `admin` memakai users.jenjang; role `guru` memakai jenjang data guru
+     * yang tertaut (fallback ke users.jenjang). Fail-closed bila belum diatur.
+     */
+    public static function jenjangSlug(?User $user): ?string
+    {
+        $role = self::normalisasi($user?->role);
+
+        if ($role === 'admin') {
+            return Jenjang::normalisasi($user?->jenjang ?? null);
+        }
+
+        if ($role === 'guru') {
+            $jenjangGuru = self::guruTerhubung($user)?->jenjang;
+
+            return Jenjang::normalisasi($jenjangGuru)
+                ?: Jenjang::normalisasi($user?->jenjang ?? null);
+        }
+
+        return null;
     }
 
     /** Data jenjang lengkap (slug, kode, nama, warna, ikon) milik user. */
@@ -205,7 +245,7 @@ class Akses
     /** Nama jenjang untuk header; "Pusat / Umum" bila tidak dibatasi. */
     public static function namaJenjang(?User $user): string
     {
-        if (self::normalisasi($user?->role) === 'admin' && self::jenjangSlug($user) === null) {
+        if (self::dibatasiJenjang($user) && self::jenjangSlug($user) === null) {
             return 'Jenjang Belum Diatur';
         }
 
@@ -221,12 +261,12 @@ class Akses
     /**
      * Apakah data user dibatasi ke satu jenjang.
      *
-     * Admin selalu dianggap dibatasi, termasuk saat jenjangnya belum diatur.
-     * Kondisi belum diatur harus fail-closed, bukan menjadi akses global.
+     * Admin Jenjang & Guru selalu dianggap dibatasi, termasuk saat jenjangnya
+     * belum diatur. Kondisi belum diatur harus fail-closed, bukan global.
      */
     public static function dibatasiJenjang(?User $user): bool
     {
-        return self::normalisasi($user?->role) === 'admin';
+        return in_array(self::normalisasi($user?->role), ['admin', 'guru'], true);
     }
 
     /**
@@ -262,7 +302,7 @@ class Akses
      */
     public static function cocokJenjang(?User $user, ?string $nilai): bool
     {
-        if (self::normalisasi($user?->role) !== 'admin') {
+        if (! self::dibatasiJenjang($user)) {
             return true; // role global
         }
 

@@ -3,135 +3,376 @@
 @section('title', 'Visi & Misi - Pondok Pesantren Babul Hasanah')
 
 @section('content')
+    @php
+        // $konten disiapkan di Public\ProfilController@visiMisi.
+        $kv = fn (string $key, string $default = '') => $konten[$key] ?? $default;
 
-@include('pages.partials.profil-dokumen-style')
+        $baris = function (string $key, string $default = '') use ($kv): array {
+            $raw = (string) $kv($key, $default);
+            $hasil = [];
 
-<style>
-    /* ====== Selaras dengan halaman Sejarah: container, font, dan judul ====== */
-    .pd-wide { font-family: 'Poppins', system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
-    .pd-wide .pd-wrap { width: min(1200px, 90%); margin-inline: auto; padding-inline: 0; }
-    .pd-wide .pd-hero-inner { max-width: 680px; margin-left: 0; margin-right: auto; text-align: left; }
-    .pd-wide .pd-crumb { justify-content: flex-start; }
-    .pd-wide .pd-hero h1 { margin-left: 0; margin-right: auto; }
-    .pd-wide .pd-hero p { margin-left: 0; margin-right: auto; }
-    .pd-wide .pd-nav { justify-content: flex-start; }
-    .pd-wide section[id] { scroll-margin-top: 90px; }
+            foreach (preg_split('/\R+/', $raw) ?: [] as $line) {
+                $line = trim($line);
+                if ($line === '') {
+                    continue;
+                }
 
-    /* Ritme dan jarak kartu seragam dengan halaman lain */
-    .pd-section-wrap { padding: 64px 0; }
-    .pd-head { max-width: 680px; }
-    .pd-visi-wrap { gap: 22px; }
-    .pd-numbered { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; }
-    .pd-feature-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 22px; }
-    .pd-doc-area { background: linear-gradient(180deg, var(--cream) 0%, var(--paper) 40%, var(--cream) 100%); }
-
-    /* Bagian penutup memakai latar dokumen seperti halaman Sejarah (lihat partial bersama). */
-
-    /* Motto dibungkus kartu tersendiri supaya tidak menyatu dengan footer hijau. */
-    /* Jarak atas/bawah sama dengan bagian Harapan & Keberlanjutan (.pd-doc-area). */
-    .pd-motto {
-        padding: 64px 0;
-        background: var(--cream);
-        text-align: center;
-    }
-    .pd-motto .pd-wrap { width: min(1200px, 90%); margin-inline: auto; padding-inline: 0; }
-    /* Lebar, padding, dan tepian kartu disamakan dengan CTA halaman lain. */
-    .pd-motto-card {
-        position: relative; overflow: hidden; width: 100%; max-width: none;
-        padding: 50px;
-        border-radius: 32px;
-        background: linear-gradient(135deg, var(--green) 0%, var(--green-2) 100%);
-        box-shadow: var(--shadow-lg);
-    }
-    .pd-motto-card::after {
-        content: ""; position: absolute; right: -64px; bottom: -104px;
-        width: 240px; height: 240px; border-radius: 50%;
-        border: 36px solid rgba(255, 255, 255, .05); pointer-events: none;
-    }
-    .pd-motto-card > * { position: relative; z-index: 1; }
-    .pd-motto-card h2 {
-        margin: 14px 0 0; font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.4;
-    }
-
-    @media (max-width: 860px) {
-        .pd-hero { padding: 32px 0 48px; }
-        .pd-section-wrap, .pd-doc-area { padding: 48px 0; }
-        .pd-motto { padding: 48px 0; }
-        .pd-motto-card { padding: 30px 22px; border-radius: 22px; }
-        .pd-doc-area .pd-doc { border-radius: 18px; }
-    }
-    @media (max-width: 560px) {
-        .pd-nav a { padding: 7px 12px; font-size: .8rem; }
-        .pd-wide .pd-visi-card { padding: 24px 20px; }
-        .pd-visi-card p, .pd-prose, .pd-numbered-item h3, .pd-numbered-item p,
-        .pd-feature h3, .pd-feature p { overflow-wrap: anywhere; }
-        .pd-motto-card h2 { font-size: 1.35rem; line-height: 1.35; }
-    }
-</style>
-
-@php
-    // $konten dan $layout disiapkan di Public\ProfilController@visiMisi.
-    $kv = fn (string $key, string $default = '') => $konten[$key] ?? $default;
-
-    $baris = function (string $key, string $default = '') use ($kv): array {
-        $raw = (string) $kv($key, $default);
-        $hasil = [];
-        foreach (preg_split('/\r\n|\r|\n/', $raw) as $line) {
-            $line = trim($line);
-            if ($line === '') {
-                continue;
+                $bagian = array_map('trim', explode('|', $line, 2));
+                $hasil[] = [$bagian[0], $bagian[1] ?? ''];
             }
-            $bagian = array_map('trim', explode('|', $line, 2));
-            $hasil[] = [$bagian[0], $bagian[1] ?? ''];
+
+            return $hasil;
+        };
+
+        $heroEyebrow = $kv('visi_page_hero_eyebrow', 'Pondok Pesantren Babul Hasanah');
+        $heroTitle = $kv('visi_page_hero_title', 'Cita-cita yang jelas,');
+        $heroAccent = $kv('visi_page_hero_title_accent', 'langkah yang nyata.');
+        $heroDesc = $kv('visi_page_hero_desc', 'Landasan kami dalam membangun generasi unggul, berilmu, dan berakhlak mulia: dari visi, misi, hingga nilai yang kami tanamkan setiap hari.');
+
+        $visiHeading = $kv('visi_page_visi_heading', 'Arah yang kami tuju bersama');
+        $visiDesc = $kv('visi_page_visi_desc', 'Visi menjadi kompas seluruh kegiatan pendidikan, pembinaan, dan pengabdian di Babul Hasanah.');
+        $visi = $kv('visi_page_visi', 'Membangun Generasi Unggul dalam Penguasaan Kitab Kuning, Berakhlak Mulia, dan Berwawasan Luas.');
+
+        $misiHeading = $kv('visi_page_misi_heading', 'Misi pondok pesantren');
+        $misiDesc = $kv('visi_page_misi_desc', 'Untuk mewujudkan visi tersebut, kami menjalankan misi berikut dengan penuh komitmen.');
+        $misi = $baris('visi_page_misi');
+
+        $nilaiHeading = $kv('visi_page_nilai_heading', 'Nilai-nilai utama');
+        $nilaiDesc = $kv('visi_page_nilai_desc', 'Pegangan yang kami tanamkan dalam keseharian santri.');
+        $nilaiIkon = ['fa-book-quran', 'fa-heart', 'fa-hands-holding-circle', 'fa-people-group'];
+        $nilai = [];
+
+        foreach ($baris('visi_page_nilai') as $i => $row) {
+            $nilai[] = [$nilaiIkon[$i] ?? 'fa-circle-dot', $row[0], $row[1]];
         }
 
-        return $hasil;
-    };
+        $bab5Body = $kv('visi_page_bab5_body');
+        $bab5Paras = array_values(array_filter(array_map('trim', preg_split('/\R+/', $bab5Body) ?: [])));
 
-    $visible = [];
-    foreach ($layout as $section) {
-        $visible[$section['id']] = $section['visible'];
-    }
+        $mottoLabel = $kv('visi_page_motto_label', 'Motto Pesantren');
+        $motto = $kv('visi_page_motto', '“Berilmu, Beramal,');
+        $mottoAccent = $kv('visi_page_motto_accent', 'Berakhlak Mulia”');
+    @endphp
 
-    $heroEyebrow = $kv('visi_page_hero_eyebrow', 'Pondok Pesantren Babul Hasanah');
-    $heroTitle = $kv('visi_page_hero_title', 'Cita-cita yang jelas,');
-    $heroAccent = $kv('visi_page_hero_title_accent', 'langkah yang nyata.');
-    $heroDesc = $kv('visi_page_hero_desc', 'Landasan kami dalam membangun generasi unggul, berilmu, dan berakhlak mulia: dari visi, misi, hingga nilai yang kami tanamkan setiap hari.');
+    <style>
+        .vm-page {
+            --vm-green: #17402f;
+            --vm-green-2: #1d4d3a;
+            --vm-green-3: #25684d;
+            --vm-gold: #b7791f;
+            --vm-gold-light: #f3d9a0;
+            --vm-cream: #f3f1ea;
+            --vm-paper: #fbfaf6;
+            --vm-ink: #1f2a24;
+            --vm-muted: #66716b;
+            --vm-line: #e4e0d4;
+            color: var(--vm-ink);
+            font-family: 'Poppins', system-ui, sans-serif;
+            background: linear-gradient(180deg, var(--vm-cream) 0%, var(--vm-paper) 42%, var(--vm-cream) 100%);
+            padding-bottom: 56px;
+        }
+        .vm-page *, .vm-page *::before, .vm-page *::after { box-sizing: border-box; }
+        /* Lebar konten mengikuti halaman Sejarah: desktop 90%, mobile 92%. */
+        .vm-wrap { width: min(1200px, 90%); margin-inline: auto; }
 
-    $visiHeading = $kv('visi_page_visi_heading', 'Arah yang kami tuju bersama');
-    $visiDesc = $kv('visi_page_visi_desc', 'Visi menjadi kompas seluruh kegiatan pendidikan, pembinaan, dan pengabdian di Babul Hasanah.');
-    $visi = $kv('visi_page_visi', 'Membangun Generasi Unggul dalam Penguasaan Kitab Kuning, Berakhlak Mulia, dan Berwawasan Luas.');
+        /* ====== Hero ====== */
+        .vm-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 40px 0 78px;
+            color: #fff;
+            background: linear-gradient(135deg, #143a2a 0%, var(--vm-green) 45%, var(--vm-green-3) 100%);
+        }
+        .vm-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, .12) 1px, transparent 1px);
+            background-size: 24px 24px;
+            opacity: .45;
+            -webkit-mask-image: radial-gradient(ellipse at 50% 20%, #000, transparent 78%);
+            mask-image: radial-gradient(ellipse at 50% 20%, #000, transparent 78%);
+        }
+        .vm-hero::after {
+            content: "";
+            position: absolute;
+            right: -120px;
+            top: -150px;
+            width: 420px;
+            height: 420px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(243, 217, 160, .18), transparent 70%);
+        }
+        .vm-hero .vm-wrap { position: relative; z-index: 1; }
+        .vm-crumb {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 26px;
+            font-size: 12.5px;
+            color: rgba(255, 255, 255, .7);
+        }
+        .vm-crumb a { color: #fff; text-decoration: none; }
+        .vm-crumb a:hover { color: var(--vm-gold-light); }
+        .vm-crumb i { font-size: 9px; opacity: .6; }
 
-    $misiHeading = $kv('visi_page_misi_heading', 'Misi pondok pesantren');
-    $misiDesc = $kv('visi_page_misi_desc', 'Untuk mewujudkan visi tersebut, kami menjalankan lima misi berikut dengan penuh komitmen.');
-    $misi = [];
-    foreach ($baris('visi_page_misi', "Pendalaman Ilmu Agama|Menyelenggarakan pendidikan kitab kuning secara berjenjang dan sistematis dengan sanad keilmuan yang jelas.\nPembinaan Akhlak & Karakter|Menanamkan adab, kedisiplinan, kemandirian, dan keteladanan dalam kehidupan santri sehari-hari.\nPenguatan Wawasan & Keterampilan|Membekali santri dengan wawasan keilmuan, kemampuan berbahasa, dan keterampilan hidup yang relevan dengan zaman.\nLingkungan Pesantren yang Kondusif|Menciptakan suasana belajar yang aman, nyaman, dan islami untuk mendukung tumbuh kembang santri.\nPengabdian kepada Masyarakat|Mengembangkan dakwah dan kemaslahatan umat melalui kegiatan sosial, keagamaan, dan pendidikan.") as $row) {
-        $misi[] = [$row[0], $row[1]];
-    }
+        .vm-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--vm-gold-light);
+        }
+        .vm-eyebrow::before { content: ""; width: 24px; height: 2px; background: currentColor; }
+        .vm-eyebrow.dark { color: var(--vm-green-3); }
 
-    $nilaiHeading = $kv('visi_page_nilai_heading', 'Nilai-nilai utama');
-    $nilaiDesc = $kv('visi_page_nilai_desc', 'Empat pegangan yang kami tanamkan dalam keseharian santri.');
-    $nilaiIkon = ['fa-book-quran', 'fa-heart', 'fa-hands-holding-circle', 'fa-people-group'];
-    $nilai = [];
-    foreach ($baris('visi_page_nilai', "Religius|Berpegang teguh pada Al-Qur’an, Sunnah, dan tradisi ulama salaf.\nIkhlas|Belajar dan mengabdi semata-mata mengharap ridha Allah.\nMandiri|Melatih santri hidup sederhana, disiplin, dan bertanggung jawab.\nUkhuwah|Menjalin persaudaraan yang erat antarsantri dan masyarakat.") as $i => $row) {
-        $nilai[] = [$nilaiIkon[$i] ?? 'fa-circle', $row[0], $row[1]];
-    }
+        .vm-hero h1 {
+            margin: 0 0 14px;
+            max-width: 720px;
+            font-size: clamp(1.65rem, 3.6vw, 2.55rem);
+            font-weight: 800;
+            line-height: 1.22;
+            letter-spacing: -.02em;
+            color: #fff;
+        }
+        .vm-hero h1 span { color: var(--vm-gold-light); }
+        .vm-hero p {
+            margin: 0;
+            max-width: 58ch;
+            font-size: .95rem;
+            line-height: 1.8;
+            color: rgba(255, 255, 255, .82);
+        }
 
-    $bab5Body = $kv('visi_page_bab5_body', "Pondok Pesantren Babul Hasanah diharapkan terus berkembang sebagai lembaga pendidikan Islam yang berpegang teguh pada nilai-nilai Al-Qur’an dan sunah, menghormati tradisi keilmuan ulama, serta terbuka terhadap perkembangan pendidikan yang membawa manfaat.\n\nSemangat pendirian pada tahun 1997 perlu menjadi landasan untuk melanjutkan perjuangan pendidikan bagi generasi berikutnya. Pengembangan lembaga hendaknya memperhatikan peningkatan kualitas pembelajaran, kompetensi guru, pembinaan karakter santri, penguatan kajian kitab kuning, penyediaan sarana pendidikan, serta pemanfaatan teknologi secara bertanggung jawab.\n\nPengembangan teknologi tidak harus menghilangkan tradisi pesantren. Sebaliknya, teknologi dapat dimanfaatkan untuk memperluas akses terhadap sumber belajar, mengelola administrasi, mendokumentasikan karya dan kegiatan santri, serta menjaga arsip sejarah lembaga. Pemanfaatannya tetap perlu disertai adab, etika, dan bimbingan guru.\n\nHarapan tersebut sejalan dengan cita-cita membangun generasi yang tidak hanya memiliki kecakapan intelektual, tetapi juga kematangan spiritual, kemuliaan akhlak, dan kepedulian sosial.");
-    $bab5Paras = array_values(array_filter(array_map('trim', preg_split('/\R+/', $bab5Body))));
+        /* ====== Isi utama ====== */
+        .vm-main { position: relative; margin-top: -42px; z-index: 2; }
+        .vm-stack { display: flex; flex-direction: column; gap: 34px; }
 
-    $mottoLabel = $kv('visi_page_motto_label', 'Motto Pesantren');
-    $motto = $kv('visi_page_motto', '“Berilmu, Beramal,');
-    $mottoAccent = $kv('visi_page_motto_accent', 'Berakhlak Mulia”');
-@endphp
+        .vm-card {
+            position: relative;
+            overflow: hidden;
+            padding: clamp(22px, 4vw, 46px);
+            border: 1px solid var(--vm-line);
+            border-radius: 26px;
+            background: #fff;
+            box-shadow: 0 26px 60px -38px rgba(23, 64, 47, .45);
+        }
+        .vm-card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--vm-green), var(--vm-green-3), var(--vm-gold));
+        }
 
-<div class="pd-page pd-wide">
+        .vm-head { max-width: 640px; margin-bottom: 26px; }
+        .vm-head h2 {
+            margin: 0 0 8px;
+            font-size: clamp(1.25rem, 2.4vw, 1.65rem);
+            font-weight: 800;
+            line-height: 1.35;
+            letter-spacing: -.01em;
+            color: var(--vm-ink);
+        }
+        .vm-head p {
+            margin: 0;
+            font-size: .88rem;
+            line-height: 1.8;
+            color: var(--vm-muted);
+        }
 
-    {{-- ============ HERO ============ --}}
-    @if ($visible['hero'] ?? true)
-        <header class="pd-hero">
-            <div class="pd-wrap">
-                <nav class="pd-crumb" aria-label="Breadcrumb">
+        /* Visi */
+        .vm-visi {
+            display: grid;
+            grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+            gap: clamp(22px, 4vw, 48px);
+            align-items: center;
+        }
+        .vm-visi .vm-head { margin-bottom: 0; }
+        .vm-quote {
+            position: relative;
+            padding: clamp(22px, 3vw, 34px);
+            border-radius: 22px;
+            border: 1px solid #dfe9e3;
+            background: linear-gradient(160deg, #f7fbf8, #eef6f1);
+        }
+        .vm-quote i {
+            display: block;
+            margin-bottom: 12px;
+            font-size: 1.15rem;
+            color: var(--vm-green-3);
+            opacity: .65;
+        }
+        .vm-quote p {
+            margin: 0;
+            font-size: clamp(1rem, 4.4vw, 1.2rem);
+            font-weight: 700;
+            line-height: 1.7;
+            color: var(--vm-green);
+        }
+
+        /* Misi */
+        .vm-grid {
+            display: grid;
+            gap: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        }
+        .vm-misi-item {
+            display: flex;
+            gap: 14px;
+            padding: 20px;
+            border-radius: 18px;
+            border: 1px solid var(--vm-line);
+            background: var(--vm-paper);
+            transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+        .vm-misi-item:hover {
+            transform: translateY(-3px);
+            border-color: #cfe0d6;
+            box-shadow: 0 16px 30px -24px rgba(23, 64, 47, .5);
+        }
+        .vm-num {
+            display: grid;
+            place-items: center;
+            flex: 0 0 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--vm-green), var(--vm-green-3));
+            color: var(--vm-gold-light);
+            font-size: .78rem;
+            font-weight: 800;
+            letter-spacing: .04em;
+        }
+        .vm-misi-item h3,
+        .vm-nilai-item h3 {
+            margin: 0 0 5px;
+            font-size: .92rem;
+            font-weight: 800;
+            line-height: 1.4;
+            color: var(--vm-ink);
+        }
+        .vm-misi-item p,
+        .vm-nilai-item p {
+            margin: 0;
+            font-size: .8rem;
+            line-height: 1.75;
+            color: var(--vm-muted);
+        }
+
+        /* Nilai */
+        .vm-nilai-grid {
+            display: grid;
+            gap: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        }
+        .vm-nilai-item {
+            padding: 22px 20px;
+            border-radius: 18px;
+            border: 1px solid var(--vm-line);
+            background: #fff;
+            text-align: center;
+            transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+        .vm-nilai-item:hover {
+            transform: translateY(-3px);
+            border-color: #cfe0d6;
+            box-shadow: 0 16px 30px -24px rgba(23, 64, 47, .5);
+        }
+        .vm-nilai-ico {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 14px;
+            border-radius: 14px;
+            background: #eef6f1;
+            color: var(--vm-green-3);
+            font-size: 1.05rem;
+        }
+
+        /* Harapan */
+        .vm-harapan-card { padding: clamp(22px, 4vw, 46px); }
+        .vm-prose { max-width: 880px; }
+        .vm-prose p {
+            margin: 0;
+            font-size: .93rem;
+            line-height: 1.95;
+            color: #3d4a43;
+        }
+        .vm-prose p + p { margin-top: 1.15em; }
+        .vm-prose p:first-child::first-letter {
+            float: left;
+            margin: .08em .12em 0 0;
+            font-size: 3.1em;
+            font-weight: 800;
+            line-height: .86;
+            color: var(--vm-green);
+        }
+
+        /* Motto */
+        .vm-motto {
+            position: relative;
+            overflow: hidden;
+            padding: clamp(28px, 5vw, 46px);
+            border-radius: 26px;
+            text-align: center;
+            color: #fff;
+            background: linear-gradient(135deg, var(--vm-green), var(--vm-green-2));
+            box-shadow: 0 24px 50px -30px rgba(23, 64, 47, .6);
+        }
+        .vm-motto::after {
+            content: "";
+            position: absolute;
+            right: -70px;
+            bottom: -100px;
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            border: 38px solid rgba(255, 255, 255, .05);
+        }
+        .vm-motto > * { position: relative; z-index: 1; }
+        .vm-motto .vm-eyebrow {
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        .vm-motto .vm-eyebrow::after { content: ""; width: 24px; height: 2px; background: currentColor; }
+        .vm-motto h2 {
+            margin: 0;
+            font-size: clamp(1.45rem, 4vw, 2.2rem);
+            font-weight: 800;
+            line-height: 1.4;
+            color: #fff;
+        }
+        .vm-motto h2 span { color: var(--vm-gold-light); }
+
+        @media (max-width: 860px) {
+            .vm-visi { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .vm-wrap { width: min(1200px, 92%); }
+            .vm-hero { padding: 30px 0 64px; }
+            .vm-main { margin-top: -34px; }
+            .vm-stack { gap: 24px; }
+            .vm-card { padding: 22px 18px; border-radius: 20px; }
+            .vm-harapan-card { padding: 22px 18px; }
+            .vm-motto { padding: 28px 18px; border-radius: 20px; }
+            .vm-prose p { font-size: .88rem; line-height: 1.85; }
+            .vm-prose p:first-child::first-letter { font-size: 2.6em; }
+            .vm-grid, .vm-nilai-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+
+    <div class="vm-page">
+        <header class="vm-hero">
+            <div class="vm-wrap">
+                <nav class="vm-crumb" aria-label="Breadcrumb">
                     <a href="{{ route('home') }}">Beranda</a>
                     <i class="fa-solid fa-chevron-right"></i>
                     <span>Profil</span>
@@ -139,135 +380,104 @@
                     <span>Visi &amp; Misi</span>
                 </nav>
 
-                <div class="pd-hero-inner">
-                    <div class="pd-eyebrow light">{{ $heroEyebrow }}</div>
-                    <h1>{{ $heroTitle }} <span>{{ $heroAccent }}</span></h1>
-                    <p>{{ $heroDesc }}</p>
-
-                    <nav class="pd-nav" aria-label="Isi halaman">
-                        <a href="#visi"><i class="fa-solid fa-eye"></i> Visi</a>
-                        <a href="#misi"><i class="fa-solid fa-bullseye"></i> Misi</a>
-                        <a href="#nilai"><i class="fa-solid fa-gem"></i> Nilai</a>
-                        <a href="#bab5"><i class="fa-solid fa-seedling"></i> Harapan</a>
-                        <a href="#motto"><i class="fa-solid fa-star-and-crescent"></i> Motto</a>
-                    </nav>
-                </div>
+                <div class="vm-eyebrow">{{ $heroEyebrow }}</div>
+                <h1>{{ $heroTitle }} <span>{{ $heroAccent }}</span></h1>
+                <p>{{ $heroDesc }}</p>
             </div>
         </header>
-    @endif
 
-    {{-- ============ VISI ============ --}}
-    @if ($visible['visi'] ?? true)
-        <section class="pd-section-wrap pd-alt" id="visi">
-            <div class="pd-wrap">
-                <div class="pd-visi-wrap">
-                    <div class="pd-visi-copy">
-                        <div class="pd-eyebrow">Visi Pesantren</div>
-                        <h2>{{ $visiHeading }}</h2>
-                        <p>{{ $visiDesc }}</p>
-                    </div>
+        <main class="vm-main">
+            <div class="vm-wrap">
+                <div class="vm-stack">
 
-                    <div class="pd-visi-card pd-rv">
-                        <i class="fa-solid fa-quote-left"></i>
-                        <p>{{ $visi }}</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-    @endif
-
-    {{-- ============ MISI ============ --}}
-    @if ($visible['misi'] ?? true)
-        <section class="pd-section-wrap" id="misi">
-            <div class="pd-wrap">
-                <div class="pd-head">
-                    <div class="pd-eyebrow">Misi Pesantren</div>
-                    <h2>{{ $misiHeading }}</h2>
-                    <p>{{ $misiDesc }}</p>
-                </div>
-
-                <div class="pd-numbered">
-                    @foreach ($misi as $m)
-                        <article class="pd-numbered-item pd-rv">
-                            <span class="num">{{ sprintf('%02d', $loop->iteration) }}</span>
-                            <div>
-                                <h3>{{ $m[0] }}</h3>
-                                <p>{{ $m[1] }}</p>
+                    {{-- ============ VISI ============ --}}
+                    <section class="vm-card" id="visi" aria-labelledby="visi-title">
+                        <div class="vm-visi">
+                            <div class="vm-head">
+                                <div class="vm-eyebrow dark">Visi Pesantren</div>
+                                <h2 id="visi-title">{{ $visiHeading }}</h2>
+                                <p>{{ $visiDesc }}</p>
                             </div>
-                        </article>
-                    @endforeach
-                </div>
-            </div>
-        </section>
-    @endif
 
-    {{-- ============ NILAI ============ --}}
-    @if ($visible['nilai'] ?? true)
-        <section class="pd-section-wrap pd-alt" id="nilai">
-            <div class="pd-wrap">
-                <div class="pd-head">
-                    <div class="pd-eyebrow">Nilai Utama</div>
-                    <h2>{{ $nilaiHeading }}</h2>
-                    <p>{{ $nilaiDesc }}</p>
-                </div>
-
-                <div class="pd-feature-grid">
-                    @foreach ($nilai as $n)
-                        <div class="pd-feature pd-rv">
-                            <div class="ico"><i class="fa-solid {{ $n[0] }}"></i></div>
-                            <h3>{{ $n[1] }}</h3>
-                            <p>{{ $n[2] }}</p>
+                            <div class="vm-quote">
+                                <i class="fa-solid fa-quote-left"></i>
+                                <p>{{ $visi }}</p>
+                            </div>
                         </div>
-                    @endforeach
+                    </section>
+
+                    {{-- ============ MISI ============ --}}
+                    @if (count($misi) > 0)
+                        <section class="vm-card" id="misi" aria-labelledby="misi-title">
+                            <div class="vm-head">
+                                <div class="vm-eyebrow dark">Misi Pesantren</div>
+                                <h2 id="misi-title">{{ $misiHeading }}</h2>
+                                <p>{{ $misiDesc }}</p>
+                            </div>
+
+                            <div class="vm-grid">
+                                @foreach ($misi as $m)
+                                    <article class="vm-misi-item">
+                                        <span class="vm-num">{{ sprintf('%02d', $loop->iteration) }}</span>
+                                        <div class="min-w-0">
+                                            <h3>{{ $m[0] }}</h3>
+                                            @if ($m[1] !== '')
+                                                <p>{{ $m[1] }}</p>
+                                            @endif
+                                        </div>
+                                    </article>
+                                @endforeach
+                            </div>
+                        </section>
+                    @endif
+
+                    {{-- ============ NILAI ============ --}}
+                    @if (count($nilai) > 0)
+                        <section class="vm-card" id="nilai" aria-labelledby="nilai-title">
+                            <div class="vm-head">
+                                <div class="vm-eyebrow dark">Nilai Utama</div>
+                                <h2 id="nilai-title">{{ $nilaiHeading }}</h2>
+                                <p>{{ $nilaiDesc }}</p>
+                            </div>
+
+                            <div class="vm-nilai-grid">
+                                @foreach ($nilai as $n)
+                                    <article class="vm-nilai-item">
+                                        <span class="vm-nilai-ico"><i class="fa-solid {{ $n[0] }}"></i></span>
+                                        <h3>{{ $n[1] }}</h3>
+                                        @if ($n[2] !== '')
+                                            <p>{{ $n[2] }}</p>
+                                        @endif
+                                    </article>
+                                @endforeach
+                            </div>
+                        </section>
+                    @endif
+
+                    {{-- ============ HARAPAN & KEBERLANJUTAN ============ --}}
+                    @if (count($bab5Paras) > 0)
+                        <section class="vm-card vm-harapan-card" id="harapan" aria-labelledby="harapan-title">
+                            <div class="vm-head">
+                                <div class="vm-eyebrow dark">Harapan &amp; Keberlanjutan</div>
+                                <h2 id="harapan-title">Melanjutkan cita-cita, menjaga keberlanjutan</h2>
+                            </div>
+
+                            <div class="vm-prose">
+                                @foreach ($bab5Paras as $paragraf)
+                                    <p>{{ $paragraf }}</p>
+                                @endforeach
+                            </div>
+                        </section>
+                    @endif
+
+                    {{-- ============ MOTTO ============ --}}
+                    <section class="vm-motto" id="motto" aria-label="Motto Pesantren">
+                        <div class="vm-eyebrow light">{{ $mottoLabel }}</div>
+                        <h2>{{ $motto }} <span>{{ $mottoAccent }}</span></h2>
+                    </section>
+
                 </div>
             </div>
-        </section>
-    @endif
-
-    {{-- ============ HARAPAN & KEBERLANJUTAN ============ --}}
-    @if ($visible['bab5'] ?? true)
-        <section class="pd-doc-area" id="bab5">
-            <div class="pd-wrap">
-                <article class="pd-doc pd-rv">
-                    <div class="pd-chapter">
-                        <div class="pd-eyebrow">Harapan &amp; Keberlanjutan</div>
-                        <div class="pd-prose">
-                            @foreach ($bab5Paras as $paragraf)
-                                <p>{{ $paragraf }}</p>
-                            @endforeach
-                        </div>
-                    </div>
-                </article>
-            </div>
-        </section>
-    @endif
-
-    {{-- ============ MOTTO ============ --}}
-    @if ($visible['motto'] ?? true)
-        <section class="pd-motto" id="motto">
-            <div class="pd-wrap">
-                <div class="pd-motto-card">
-                    <div class="pd-eyebrow light">{{ $mottoLabel }}</div>
-                    <h2 class="pd-rv">{{ $motto }} <span>{{ $mottoAccent }}</span></h2>
-                </div>
-            </div>
-        </section>
-    @endif
-</div>
-
-<script>
-    (function () {
-        var els = document.querySelectorAll('.pd-rv');
-        if (!('IntersectionObserver' in window)) {
-            els.forEach(function (el) { el.classList.add('in'); });
-            return;
-        }
-        var obs = new IntersectionObserver(function (entries) {
-            entries.forEach(function (en) {
-                if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); }
-            });
-        }, { threshold: 0.1 });
-        els.forEach(function (el) { obs.observe(el); });
-    })();
-</script>
+        </main>
+    </div>
 @endsection

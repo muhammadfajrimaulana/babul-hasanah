@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guru;
 use App\Models\Santri;
 use App\Models\User;
 use App\Support\Akses;
@@ -16,15 +17,16 @@ use Illuminate\Validation\Rule;
  * Kelola akun dashboard.
  *
  * Pembagian hak:
- * - Super Admin  : semua akun (Super Admin, Admin Jenjang, Pengasuh, Pembina, Wali Santri).
+ * - Super Admin  : semua akun (Super Admin, Admin Jenjang, Guru, Pengurus, Pembina, Wali Santri, Alumni).
  * - Admin Jenjang: hanya akun Wali Santri yang terhubung ke santri di jenjangnya.
  * - Pengasuh & Pembina: hanya akun Wali Santri (seluruh pesantren).
  *
  * Pengaman tambahan:
  * - Super Admin terakhir tidak boleh diturunkan/dihapus.
  * - Akun sendiri tidak boleh dihapus atau diturunkan perannya.
- * - Jenjang wajib diisi untuk role "admin" agar dashboard-nya terarah.
+ * - Jenjang wajib diisi untuk role "admin" dan "guru" agar dashboard-nya terarah.
  * - Akun wali bisa ditautkan ke satu santri sekaligus (santri.user_id).
+ * - Akun guru ditautkan ke satu data guru (guru.user_id) yang belum dipakai akun lain.
  */
 class PenggunaController extends Controller
 {
@@ -49,6 +51,13 @@ class PenggunaController extends Controller
             'ikon' => 'fa-layer-group',
             'warna' => 'emerald',
             'deskripsi' => 'Mengelola data operasional pada jenjang masing-masing.',
+        ],
+        'guru' => [
+            'label' => 'Guru',
+            'roles' => ['guru'],
+            'ikon' => 'fa-chalkboard-user',
+            'warna' => 'teal',
+            'deskripsi' => 'Absensi mengajar, nilai, transkrip, pengumuman, dan data santri jenjangnya.',
         ],
         'pengurus' => [
             'label' => 'Pengurus',
@@ -143,6 +152,7 @@ class PenggunaController extends Controller
         $penggunas = (clone $dasar)
             ->when($kategoriAktif !== 'semua', fn ($q) => $q->whereIn('role', $tabs[$kategoriAktif]['roles']))
             ->when($filter['role'] !== '', fn ($q) => $q->where('role', $filter['role']))
+            ->with('guru')
             ->withCount('anak as santri_count')
             ->orderBy($kolomUrut, $arahUrut)
             ->orderBy('id')
@@ -237,13 +247,20 @@ class PenggunaController extends Controller
         $santriIds = array_values(array_filter((array) ($data['santri_ids'] ?? [])));
         unset($data['santri_ids']);
 
+        $guruId = filled($data['guru_id'] ?? null) ? (int) $data['guru_id'] : null;
+        unset($data['guru_id']);
+
         $data['password'] = Hash::make($data['password']);
-        $data['jenjang'] = $data['role'] === 'admin' ? $data['jenjang'] : null;
+        $data['jenjang'] = in_array($data['role'], ['admin', 'guru'], true) ? ($data['jenjang'] ?? null) : null;
 
         $pengguna = User::create($data);
 
         if ($santriIds) {
             $this->tautkanSantri($pengguna, $santriIds);
+        }
+
+        if ($pengguna->role === 'guru') {
+            $this->tautkanGuru($pengguna, $guruId, $pengguna->jenjang);
         }
 
         CatatanAktivitas::catat('buat_pengguna', $pengguna, [
@@ -297,13 +314,16 @@ class PenggunaController extends Controller
             : null;
         unset($data['santri_ids']);
 
+        $guruId = filled($data['guru_id'] ?? null) ? (int) $data['guru_id'] : null;
+        unset($data['guru_id']);
+
         if (! empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         } else {
             unset($data['password']);
         }
 
-        $data['jenjang'] = $data['role'] === 'admin' ? ($data['jenjang'] ?? null) : null;
+        $data['jenjang'] = in_array($data['role'], ['admin', 'guru'], true) ? ($data['jenjang'] ?? null) : null;
 
         // Jika peran berubah dari wali santri, lepaskan semua tautan santri.
         if ($pengguna->role === 'wali_santri' && $data['role'] !== 'wali_santri') {
@@ -316,6 +336,13 @@ class PenggunaController extends Controller
         }
 
         $pengguna->update($data);
+
+        // Sinkronkan tautan data guru sesuai peran terbaru.
+        if ($pengguna->role === 'guru') {
+            $this->tautkanGuru($pengguna, $guruId, $pengguna->jenjang);
+        } else {
+            Guru::query()->where('user_id', $pengguna->id)->update(['user_id' => null]);
+        }
 
         // Sinkronkan tautan banyak anak (ayah/ibu bisa punya akun berbeda).
         if ($santriIds !== null) {
@@ -356,6 +383,9 @@ class PenggunaController extends Controller
             }
         }
         $pengguna->anak()->detach();
+
+        // Lepaskan tautan data guru agar tidak menunjuk akun yang dihapus.
+        Guru::query()->where('user_id', $pengguna->id)->update(['user_id' => null]);
 
         $role = $pengguna->role;
         $nama = $pengguna->name;
@@ -404,9 +434,37 @@ class PenggunaController extends Controller
             ? self::ROLES
             : ['wali_santri' => self::ROLES['wali_santri']];
 
+        $guruTertaut = null;
+        if ($pengguna) {
+            $guruTertaut = Guru::query()->where('user_id', $pengguna->id)->first();
+        }
+
+        $guruList = Guru::query()
+            ->where(function ($q) use ($pengguna) {
+                $q->whereNull('user_id');
+
+                if ($pengguna) {
+                    $q->orWhere('user_id', $pengguna->id);
+                }
+            })
+            ->orderBy('nama')
+            ->get()
+            ->mapWithKeys(function (Guru $guru) {
+                $ket = array_filter([
+                    filled($guru->nip) ? 'NIP '.$guru->nip : null,
+                    Guru::siapJenjang() && filled($guru->jenjang) ? Jenjang::label($guru->jenjang) : null,
+                    $guru->aktif ? null : 'Nonaktif',
+                ]);
+
+                return [$guru->id => $guru->nama.($ket ? ' — '.implode(' · ', $ket) : '')];
+            })
+            ->all();
+
         return [
             'roles' => $roles,
             'jenjangList' => self::jenjangOptions(),
+            'guruList' => $guruList,
+            'guruTertaut' => $guruTertaut?->id,
             'santriList' => $this->santriOptions($pengguna),
             'santriTertaut' => $pengguna ? $pengguna->anak()->pluck('santri.id')->all() : [],
             'wajibSantri' => ! $bolehSemua && ! $sudahTertaut,
@@ -485,6 +543,36 @@ class PenggunaController extends Controller
         }
     }
 
+    /**
+     * Tautkan akun ke satu data guru (guru.user_id) dan lepaskan tautan
+     * data guru lain yang sebelumnya menunjuk akun ini.
+     */
+    private function tautkanGuru(User $pengguna, ?int $guruId, ?string $jenjang = null): void
+    {
+        Guru::query()
+            ->where('user_id', $pengguna->id)
+            ->when($guruId, fn ($q) => $q->where('id', '!=', $guruId))
+            ->update(['user_id' => null]);
+
+        if (! $guruId) {
+            return;
+        }
+
+        $guru = Guru::find($guruId);
+
+        if (! $guru) {
+            return;
+        }
+
+        $payload = ['user_id' => $pengguna->id];
+
+        if (Guru::siapJenjang() && filled($jenjang)) {
+            $payload['jenjang'] = $jenjang;
+        }
+
+        $guru->update($payload);
+    }
+
     /** Tautkan satu atau beberapa santri ke akun wali (pivot + user_id utama). */
     private function tautkanSantri(User $pengguna, array $santriIds): void
     {
@@ -544,8 +632,25 @@ class PenggunaController extends Controller
             'role' => ['required', Rule::in($rolesDiizinkan)],
             'jenjang' => [
                 'nullable',
-                'required_if:role,admin',
+                'required_if:role,admin,guru',
                 Rule::in(array_keys(self::jenjangOptions())),
+            ],
+            'guru_id' => [
+                'nullable',
+                'required_if:role,guru',
+                'integer',
+                Rule::exists('guru', 'id'),
+                function ($attribute, $value, $fail) use ($pengguna) {
+                    $guru = $value ? Guru::find($value) : null;
+
+                    if (! $guru) {
+                        return;
+                    }
+
+                    if ($guru->user_id !== null && (int) $guru->user_id !== (int) ($pengguna?->id ?? 0)) {
+                        $fail('Data guru ini sudah ditautkan ke akun lain.');
+                    }
+                },
             ],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => [$pengguna ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
@@ -578,8 +683,10 @@ class PenggunaController extends Controller
         }
 
         return $request->validate($aturan, [
-            'jenjang.required_if' => 'Pilih jenjang untuk akun Admin Jenjang.',
+            'jenjang.required_if' => 'Pilih jenjang untuk akun Admin Jenjang atau Guru.',
             'jenjang.in' => 'Jenjang yang dipilih tidak dikenali.',
+            'guru_id.required_if' => 'Pilih data guru yang akan ditautkan ke akun ini.',
+            'guru_id.exists' => 'Data guru yang dipilih tidak ditemukan.',
             'santri_ids.required' => 'Pilih minimal satu santri yang akan ditautkan ke akun wali.',
         ]);
     }
