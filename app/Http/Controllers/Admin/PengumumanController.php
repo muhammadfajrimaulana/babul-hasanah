@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\InfoHarian;
 use App\Models\Pengumuman;
 use App\Support\Akses;
 use App\Support\CatatanAktivitas;
 use App\Support\Jenjang;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -59,10 +62,14 @@ class PengumumanController extends Controller
             });
         }
 
+        // Susun kalender sebelum pagination agar event tidak terpengaruh
+        // offset/limit halaman daftar pengumuman.
+        $kalenderEvents = $this->kalenderEvents($query);
         $pengumuman = $query->orderByDesc('tanggal')->orderByDesc('id')->paginate(8)->withQueryString();
 
         return view('dashboard.pengumuman.index', [
             'pengumuman' => $pengumuman,
+            'kalenderEvents' => $kalenderEvents,
             'bolehUbah' => $bolehUbah,
             'jenjangAdmin' => $jenjangAdmin,
             'daftarJenjang' => Jenjang::semua(),
@@ -71,6 +78,81 @@ class PengumumanController extends Controller
             'penerimaTerpilih' => $penerimaTerpilih,
             'cari' => $cari,
         ]);
+    }
+
+    /**
+     * Event kalender gabungan: pengumuman (sesuai filter aktif) dan jadwal
+     * dari Info Harian. Aman bila tabel belum tersedia.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function kalenderEvents($query): array
+    {
+        $warna = [
+            'Pengumuman' => '#2563eb',
+            'Jadwal' => '#12a67a',
+            'Agenda' => '#c08a1c',
+            'Libur' => '#d6525a',
+        ];
+
+        $events = [];
+
+        try {
+            $pengumumanKalender = (clone $query)
+                ->reorder()
+                ->orderBy('tanggal')
+                ->orderBy('id')
+                ->take(120)
+                ->get();
+
+            foreach ($pengumumanKalender as $p) {
+                if (! $p->tanggal) {
+                    continue;
+                }
+
+                $events[] = [
+                    'title' => $p->judul,
+                    'date' => $p->tanggal->format('Y-m-d'),
+                    'time' => '-',
+                    'category' => 'Pengumuman',
+                    'desc' => Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $p->isi))), 140),
+                    'color' => $warna['Pengumuman'],
+                    'sumber' => $p->labelTarget(),
+                ];
+            }
+        } catch (\Throwable $e) {
+            // Biarkan daftar jadwal tetap tampil bila pengumuman gagal dimuat.
+        }
+
+        try {
+            if (class_exists(InfoHarian::class) && Schema::hasTable((new InfoHarian)->getTable())) {
+                $jadwal = InfoHarian::jenis('jadwal')->aktif()->berlaku()->sudahTerbit()
+                    ->orderBy('tanggal')->orderBy('jam')
+                    ->take(120)->get();
+
+                foreach ($jadwal as $j) {
+                    if (! $j->tanggal) {
+                        continue;
+                    }
+
+                    $kategori = $j->kategori ?? 'Jadwal';
+
+                    $events[] = [
+                        'title' => $j->judul,
+                        'date' => $j->tanggal->format('Y-m-d'),
+                        'time' => $j->jam ?? '-',
+                        'category' => $kategori,
+                        'desc' => $j->isi ?? '',
+                        'color' => $warna[$kategori] ?? '#8b5cc6',
+                        'sumber' => 'Info Harian',
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Jadwal Info Harian belum tersedia; kalender tetap berisi pengumuman.
+        }
+
+        return $events;
     }
 
     public function store(Request $request)

@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AbsensiMengajarGuru;
 use App\Models\Album;
 use App\Models\Alumni;
 use App\Models\Berita;
+use App\Models\Guru;
 use App\Models\InfoHarian;
+use App\Models\Izin;
+use App\Models\Legalisir;
+use App\Models\LogAktivitas;
 use App\Models\PendaftaranOnline;
+use App\Models\PengajuanPerubahan;
 use App\Models\Pengumuman;
 use App\Models\PrestasiSantri;
 use App\Models\Program;
@@ -55,6 +61,48 @@ class DashboardController extends Controller
         $totalPengguna = $this->hitung(User::class);
         $isSuperAdmin = in_array(strtolower((string) (auth()->user()->role ?? '')), ['super_admin', 'superadmin', 'super admin', 'super'], true);
         $jmlPrestasi = $this->hitung(PrestasiSantri::class);
+
+        // ---- Data guru & antrean persetujuan (aman bila tabel belum tersedia) ----
+        $totalGuru = $this->hitung(Guru::class);
+        $guruAktif = $this->hitung(Guru::class, fn ($q) => $q->where('aktif', true));
+
+        $izinMenunggu = $this->hitung(Izin::class, fn ($q) => $q->where('status', Izin::MENUNGGU));
+        $legalisirMenunggu = $this->hitung(Legalisir::class, fn ($q) => $q->where('status', 'menunggu'));
+        $pengajuanMenunggu = $this->hitung(PengajuanPerubahan::class, fn ($q) => $q->where('status', 'menunggu'));
+
+        $absensiGuruMenunggu = 0;
+        try {
+            if (AbsensiMengajarGuru::siap()) {
+                $absensiGuruMenunggu = AbsensiMengajarGuru::query()
+                    ->where('status_verifikasi', 'menunggu')
+                    ->count();
+            }
+        } catch (\Throwable $e) {
+            $absensiGuruMenunggu = 0;
+        }
+
+        $totalAntrean = $pendaftarMenunggu + $izinMenunggu + $legalisirMenunggu
+            + $pengajuanMenunggu + $absensiGuruMenunggu;
+
+        // ---- Berita terbaru yang sudah tayang ----
+        $beritaTerbaru = collect();
+        try {
+            if (Schema::hasTable((new Berita)->getTable())) {
+                $beritaTerbaru = Berita::published()->terbaru()->take(4)->get();
+            }
+        } catch (\Throwable $e) {
+            $beritaTerbaru = collect();
+        }
+
+        // ---- Log aktivitas terbaru ----
+        $logTerbaru = collect();
+        try {
+            if (class_exists(LogAktivitas::class) && Schema::hasTable((new LogAktivitas)->getTable())) {
+                $logTerbaru = LogAktivitas::with('user')->latest()->take(6)->get();
+            }
+        } catch (\Throwable $e) {
+            $logTerbaru = collect();
+        }
         // ---- Ambil nama jenjang berdasarkan relasi program atau kolom user ----
         $user = auth()->user()->load('program');
 
@@ -125,6 +173,40 @@ class DashboardController extends Controller
             $kalenderEvents = [];
         }
 
+        // ---- Kalender: tambahkan pengumuman agar menyatu dengan fitur Pengumuman ----
+        try {
+            if (class_exists(Pengumuman::class) && Schema::hasTable((new Pengumuman)->getTable())) {
+                $pengumumanKalender = Pengumuman::query()
+                    ->whereNotNull('tanggal')
+                    ->orderByDesc('tanggal')
+                    ->orderByDesc('id')
+                    ->take(60)
+                    ->get();
+
+                foreach ($pengumumanKalender as $p) {
+                    if (! $p->tanggal) {
+                        continue;
+                    }
+
+                    $kalenderEvents[] = [
+                        'title' => $p->judul,
+                        'date' => $p->tanggal->format('Y-m-d'),
+                        'time' => '-',
+                        'category' => 'Pengumuman',
+                        'desc' => \Illuminate\Support\Str::limit(
+                            trim(preg_replace('/\s+/', ' ', strip_tags((string) $p->isi))),
+                            140
+                        ),
+                        'color' => '#2563eb',
+                        'sumber' => 'Pengumuman',
+                        'url' => route('admin.pengumuman.index'),
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Kalender tetap menampilkan jadwal Info Harian bila pengumuman gagal dimuat.
+        }
+
         // ---- Agenda terdekat ----
         $agenda = $this->agendaTerdekat();
 
@@ -172,6 +254,15 @@ class DashboardController extends Controller
             'totalPengguna' => $totalPengguna,
             'isSuperAdmin' => $isSuperAdmin,
             'jmlPrestasi' => $jmlPrestasi,
+            'totalGuru' => $totalGuru,
+            'guruAktif' => $guruAktif,
+            'izinMenunggu' => $izinMenunggu,
+            'legalisirMenunggu' => $legalisirMenunggu,
+            'pengajuanMenunggu' => $pengajuanMenunggu,
+            'absensiGuruMenunggu' => $absensiGuruMenunggu,
+            'totalAntrean' => $totalAntrean,
+            'beritaTerbaru' => $beritaTerbaru,
+            'logTerbaru' => $logTerbaru,
             'tahunAjaran' => $tahunAjaran,
             'tren' => $tren,
             'komposisi' => $santriPerJenjang,

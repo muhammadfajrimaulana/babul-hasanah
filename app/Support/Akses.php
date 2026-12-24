@@ -104,6 +104,11 @@ class Akses
         'guru.transkrip' => ['guru'],
         'guru.pengumuman' => ['guru'],
         'guru.santri' => ['guru'],
+        'guru.catatan' => ['guru'],
+        'guru.jadwal' => ['guru'],
+        'guru.kelas' => ['guru'],
+        'guru.prestasi' => ['guru'],
+        'guru.alumni' => ['guru'],
 
         // Verifikasi absensi mengajar guru oleh panel admin.
         'absensi-guru.lihat' => ['super_admin', 'admin', 'pengurus', 'pembina'],

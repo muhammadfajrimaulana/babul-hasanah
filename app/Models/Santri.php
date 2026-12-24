@@ -129,10 +129,16 @@ class Santri extends Model
         return $this->belongsTo(Kelas::class, 'kelas_id');
     }
 
-    // Relasi ke tabel absensi
+    /** Riwayat kehadiran harian santri. */
     public function absensi()
     {
         return $this->hasMany(Absensi::class, 'santri_id');
+    }
+
+    /** Catatan guru untuk orang tua/wali santri. */
+    public function catatanGuru()
+    {
+        return $this->hasMany(CatatanGuru::class, 'santri_id');
     }
 
     /** Nilai akademik santri (semua kategori & semester). */

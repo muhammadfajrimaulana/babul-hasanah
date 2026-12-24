@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\CatatanGuru;
 use App\Models\DokumenNilai;
 use App\Models\Santri;
 use Illuminate\Http\Request;
@@ -50,6 +51,20 @@ class PortalSantriController extends Controller
                 ->orderByDesc('semester');
         } else {
             $santri->setRelation('dokumenNilai', collect());
+        }
+
+        // Catatan guru untuk wali: tandai sudah dibaca saat detail anak dibuka.
+        if (CatatanGuru::siap()) {
+            CatatanGuru::query()
+                ->where('santri_id', $santri->id)
+                ->whereNull('dibaca_pada')
+                ->update(['dibaca_pada' => now()]);
+
+            $relasi['catatanGuru'] = fn ($q) => $q->with('guru')
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id');
+        } else {
+            $santri->setRelation('catatanGuru', collect());
         }
 
         $santri->load($relasi);

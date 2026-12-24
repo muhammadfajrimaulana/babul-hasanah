@@ -7,7 +7,9 @@
     $dashboardAktif =
         request()->routeIs('admin.dashboard') ||
         request()->routeIs('admin.dashboard.pengurus') ||
-        request()->routeIs('admin.dashboard.pembina');
+        request()->routeIs('admin.dashboard.pembina') ||
+        request()->routeIs('admin.dashboard.jenjang') ||
+        request()->routeIs('guru.dashboard');
 
     $nilaiTugasAktif = request()->routeIs('admin.akademik.nilai-tugas.*')
         || request()->routeIs('admin.akademik.nilai-santri.*')
@@ -19,6 +21,8 @@
         request()->routeIs('admin.jenjang.*') ||
         request()->routeIs('admin.akademik.jenjang.*');
     $guruMenuAktif = request()->routeIs('admin.akademik.guru.*');
+    $absensiGuruAktif = request()->routeIs('admin.absensi-guru.*');
+    $prestasiAktif = request()->routeIs('admin.prestasi.*');
     $jadwalKelasAktif = request()->routeIs('admin.akademik.jadwal-kelas.*');
     $dataSantriAktif = request()->routeIs('admin.santri.*') && ! request()->routeIs('admin.santri.naik-kelas*');
     $naikKelasAktif = request()->routeIs('admin.santri.naik-kelas*');
@@ -26,16 +30,34 @@
     $itemClass = fn(bool $active) => 'sb-item' . ($active ? ' sb-on' : '');
     $subClass = fn(bool $active) => 'sb-sub' . ($active ? ' sb-on' : '');
 
-    $grupData = $u?->bisa('pendaftaran.lihat') || $u?->bisa('alumni.lihat');
-    $grupAkademik = $u?->bisa('akademik.lihat') || $u?->bisa('prestasi.lihat');
+    $grupData =
+        $u?->bisa('pendaftaran.lihat') ||
+        $u?->bisa('alumni.lihat') ||
+        $u?->bisa('santri.lihat') ||
+        $u?->bisa('prestasi.lihat');
+    $grupAkademik =
+        $u?->bisa('akademik.lihat') ||
+        $u?->bisa('kelas.lihat') ||
+        $u?->bisa('absensi-guru.lihat');
+    $grupGuru =
+        $u?->bisa('guru.absensi') ||
+        $u?->bisa('guru.nilai') ||
+        $u?->bisa('guru.transkrip') ||
+        $u?->bisa('guru.pengumuman') ||
+        $u?->bisa('guru.santri');
     $grupKonten =
         $u?->bisa('berita') ||
         $u?->bisa('galeri') ||
         $u?->bisa('info') ||
         $u?->bisa('struktur') ||
         $u?->bisa('konten');
-    $grupSistem = $u?->bisa('konten') || $u?->bisa('pengguna.lihat');
-    $grupLayanan = $u?->bisa('pembinaan.lihat') || $u?->bisa('izin.lihat');
+    $grupSistem = $u?->bisa('pengguna.lihat') || $u?->bisa('log');
+    $grupLayanan =
+        $u?->bisa('pengumuman.lihat') ||
+        $u?->bisa('pembinaan.lihat') ||
+        $u?->bisa('izin.lihat') ||
+        $u?->bisa('santri.lihat') ||
+        $u?->bisa('alumni.lihat');
 @endphp
 
 <style>
@@ -284,6 +306,71 @@
             <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
         </a>
 
+        {{-- ============ MENU GURU ============ --}}
+        @if ($grupGuru)
+            <div class="mb-1 mt-4" x-show="!sidebarMinimize">
+                <p class="sb-label">Menu Guru</p>
+            </div>
+            <div class="mb-2" x-show="sidebarMinimize">
+                <div class="sb-hr"></div>
+            </div>
+
+            @if ($u?->bisa('guru.absensi'))
+                <a href="{{ route('guru.absensi.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('guru.absensi.*')) }}"
+                    @if (request()->routeIs('guru.absensi.*')) aria-current="page" @endif
+                    title="Absensi Mengajar">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Absensi Mengajar</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+
+            @if ($u?->bisa('guru.nilai'))
+                <a href="{{ route('guru.nilai.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('guru.nilai.*')) }}"
+                    @if (request()->routeIs('guru.nilai.*')) aria-current="page" @endif
+                    title="Nilai Santri">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Nilai Santri</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+
+            @if ($u?->bisa('guru.transkrip'))
+                <a href="{{ route('guru.transkrip.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('guru.transkrip.*')) }}"
+                    @if (request()->routeIs('guru.transkrip.*')) aria-current="page" @endif
+                    title="Transkrip Nilai">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Transkrip Nilai</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+
+            @if ($u?->bisa('guru.pengumuman'))
+                <a href="{{ route('guru.pengumuman.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('guru.pengumuman.*')) }}"
+                    @if (request()->routeIs('guru.pengumuman.*')) aria-current="page" @endif
+                    title="Pengumuman">
+                    <i class="fa-solid fa-bullhorn"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Pengumuman</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+
+            @if ($u?->bisa('guru.santri'))
+                <a href="{{ route('guru.santri.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('guru.santri.*')) }}"
+                    @if (request()->routeIs('guru.santri.*')) aria-current="page" @endif
+                    title="Data Santri">
+                    <i class="fa-solid fa-users"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Data Santri</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+        @endif
+
         {{-- ============ PENDAFTARAN & DATA ============ --}}
         @if ($grupData)
             <div class="mb-1 mt-4" x-show="!sidebarMinimize">
@@ -311,21 +398,43 @@
                     <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Data Alumni</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
+            @endif
 
-                <a href="{{ route('admin.legalisir.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass(request()->routeIs('admin.legalisir.*')) }}"
-                    @if (request()->routeIs('admin.legalisir.*')) aria-current="page" @endif title="Pengajuan Legalisir">
-                    <i class="fa-solid fa-stamp"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Pengajuan Legalisir</span>
+            @if ($u?->bisa('santri.lihat'))
+                <a href="{{ route('admin.santri.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($dataSantriAktif) }}" @if ($dataSantriAktif) aria-current="page" @endif
+                    title="Data Santri">
+                    <i class="fa-solid fa-people-group"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Data Santri</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+
+            @if ($u?->bisa('prestasi.lihat'))
+                <a href="{{ route('admin.prestasi.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($prestasiAktif) }}" @if ($prestasiAktif) aria-current="page" @endif
+                    title="Prestasi Santri">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Prestasi Santri</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+
+            @if ($u?->bisa('santri.ubah'))
+                <a href="{{ route('admin.santri.naik-kelas') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($naikKelasAktif) }}" @if ($naikKelasAktif) aria-current="page" @endif
+                    title="Kenaikan Kelas">
+                    <i class="fa-solid fa-angles-up"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Kenaikan Kelas</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
         @endif
 
-        {{-- ============ AKADEMIK & PRESTASI ============ --}}
+        {{-- ============ AKADEMIK ============ --}}
         @if ($grupAkademik)
             <div class="mb-1 mt-4" x-show="!sidebarMinimize">
-                <p class="sb-label">Akademik &amp; Prestasi</p>
+                <p class="sb-label">Akademik</p>
             </div>
             <div class="mb-2" x-show="sidebarMinimize">
                 <div class="sb-hr"></div>
@@ -337,6 +446,16 @@
                     title="Kelola Jenjang">
                     <i class="fa-solid fa-layer-group"></i>
                     <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Kelola Jenjang</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
+
+            @if ($u?->bisa('akademik.lihat'))
+                <a href="{{ route('admin.akademik.guru.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($guruMenuAktif) }}" @if ($guruMenuAktif) aria-current="page" @endif
+                    title="Kelola Guru">
+                    <i class="fa-solid fa-user-tie"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Kelola Guru</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
@@ -359,25 +478,17 @@
                 </a>
             @endif
 
-            @if ($u?->bisa('santri.lihat'))
-                <a href="{{ route('admin.santri.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass($dataSantriAktif) }}" @if ($dataSantriAktif) aria-current="page" @endif
-                    title="Data Santri">
-                    <i class="fa-solid fa-people-group"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Data Santri</span>
+            @if ($u?->bisa('absensi-guru.lihat'))
+                <a href="{{ route('admin.absensi-guru.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($absensiGuruAktif) }}" @if ($absensiGuruAktif) aria-current="page" @endif
+                    title="Cek Absensi Guru">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Cek Absensi Guru</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
 
             @if ($u?->bisa('akademik.lihat'))
-                <a href="{{ route('admin.akademik.nilai-tugas.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass($nilaiTugasAktif) }}" @if ($nilaiTugasAktif) aria-current="page" @endif
-                    title="Nilai Tugas">
-                    <i class="fa-solid fa-clipboard-list"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Nilai Tugas</span>
-                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
-                </a>
-
                 <a href="{{ route('admin.akademik.transkrip.index') }}" @click="sidebarOpen = false"
                     class="{{ $itemClass($transkripAktif) }}" @if ($transkripAktif) aria-current="page" @endif
                     title="Transkrip Nilai">
@@ -385,38 +496,15 @@
                     <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Transkrip Nilai</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
-            @endif
 
-            @if ($u?->bisa('santri.ubah'))
-                <a href="{{ route('admin.santri.naik-kelas') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass($naikKelasAktif) }}" @if ($naikKelasAktif) aria-current="page" @endif
-                    title="Kenaikan Kelas">
-                    <i class="fa-solid fa-angles-up"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Kenaikan Kelas</span>
+                <a href="{{ route('admin.akademik.nilai-tugas.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass($nilaiTugasAktif) }}" @if ($nilaiTugasAktif) aria-current="page" @endif
+                    title="Nilai Tugas">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Nilai Tugas</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
-
-            @if ($u?->bisa('pengumuman.lihat'))
-                <a href="{{ route('admin.pengumuman.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass(request()->routeIs('admin.pengumuman.*')) }}"
-                    @if (request()->routeIs('admin.pengumuman.*')) aria-current="page" @endif title="Pengumuman">
-                    <i class="fa-solid fa-bullhorn"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Pengumuman</span>
-                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
-                </a>
-            @endif
-
-            @if ($u?->bisa('akademik.lihat'))
-                <a href="{{ route('admin.akademik.guru.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass($guruMenuAktif) }}" @if ($guruMenuAktif) aria-current="page" @endif
-                    title="Kelola Guru">
-                    <i class="fa-solid fa-user-tie"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Kelola Guru</span>
-                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
-                </a>
-            @endif
-
         @endif
 
         {{-- ============ PEMBINAAN & LAYANAN ============ --}}
@@ -427,6 +515,16 @@
             <div class="mb-2" x-show="sidebarMinimize">
                 <div class="sb-hr"></div>
             </div>
+
+            @if ($u?->bisa('pengumuman.lihat'))
+                <a href="{{ route('admin.pengumuman.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('admin.pengumuman.*')) }}"
+                    @if (request()->routeIs('admin.pengumuman.*')) aria-current="page" @endif title="Pengumuman">
+                    <i class="fa-solid fa-bullhorn"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Pengumuman</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
 
             @if ($u?->bisa('pembinaan.lihat'))
                 <a href="{{ route('admin.pembinaan.index') }}" @click="sidebarOpen = false"
@@ -457,6 +555,16 @@
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
+
+            @if ($u?->bisa('alumni.lihat'))
+                <a href="{{ route('admin.legalisir.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('admin.legalisir.*')) }}"
+                    @if (request()->routeIs('admin.legalisir.*')) aria-current="page" @endif title="Pengajuan Legalisir">
+                    <i class="fa-solid fa-stamp"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Pengajuan Legalisir</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
         @endif
 
         {{-- ============ KONTEN & INFORMASI ============ --}}
@@ -467,6 +575,24 @@
             <div class="mb-2" x-show="sidebarMinimize">
                 <div class="sb-hr"></div>
             </div>
+
+            @if ($u?->bisa('konten'))
+                <a href="{{ route('admin.konten.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('admin.konten.*')) }}"
+                    @if (request()->routeIs('admin.konten.*')) aria-current="page" @endif title="Sejarah Pesantren">
+                    <i class="fa-solid fa-landmark"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Sejarah Pesantren</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+
+                <a href="{{ route('admin.jenjang-profil.index') }}" @click="sidebarOpen = false"
+                    class="{{ $itemClass(request()->routeIs('admin.jenjang-profil.*')) }}"
+                    @if (request()->routeIs('admin.jenjang-profil.*')) aria-current="page" @endif title="Profil Jenjang">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Profil Jenjang</span>
+                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
+                </a>
+            @endif
 
             @if ($u?->bisa('berita'))
                 <a href="{{ route('admin.berita.index') }}" @click="sidebarOpen = false"
@@ -507,16 +633,6 @@
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
-
-            @if ($u?->bisa('konten'))
-                <a href="{{ route('admin.jenjang-profil.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass(request()->routeIs('admin.jenjang-profil.*')) }}"
-                    @if (request()->routeIs('admin.jenjang-profil.*')) aria-current="page" @endif title="Profil Jenjang">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Profil Jenjang</span>
-                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
-                </a>
-            @endif
         @endif
 
         {{-- ============ SISTEM ============ --}}
@@ -528,12 +644,13 @@
                 <div class="sb-hr"></div>
             </div>
 
-            @if ($u?->bisa('konten'))
-                <a href="{{ route('admin.konten.index') }}" @click="sidebarOpen = false"
-                    class="{{ $itemClass(request()->routeIs('admin.konten.*')) }}"
-                    @if (request()->routeIs('admin.konten.*')) aria-current="page" @endif title="Profile">
-                    <i class="fa-solid fa-blog"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Profile</span>
+            @if ($u?->bisa('pengguna.lihat'))
+                <a href="{{ route('super.pengguna.index') }}"
+                    @click="sidebarOpen = false" class="{{ $itemClass(request()->routeIs('super.pengguna.*')) }}"
+                    @if (request()->routeIs('super.pengguna.*')) aria-current="page" @endif
+                    title="Pengguna">
+                    <i class="fa-solid fa-users-gear"></i>
+                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Pengguna</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif
@@ -544,17 +661,6 @@
                     @if (request()->routeIs('admin.log.*')) aria-current="page" @endif title="Log Aktivitas">
                     <i class="fa-solid fa-clock-rotate-left"></i>
                     <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Log Aktivitas</span>
-                    <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
-                </a>
-            @endif
-
-            @if ($u?->bisa('pengguna.lihat'))
-                <a href="{{ route('super.pengguna.index') }}"
-                    @click="sidebarOpen = false" class="{{ $itemClass(request()->routeIs('super.pengguna.*')) }}"
-                    @if (request()->routeIs('super.pengguna.*')) aria-current="page" @endif
-                    title="Pengguna">
-                    <i class="fa-solid fa-users-gear"></i>
-                    <span x-show="!sidebarMinimize" class="truncate whitespace-nowrap">Pengguna</span>
                     <span class="sb-dot" x-show="!sidebarMinimize" aria-hidden="true"></span>
                 </a>
             @endif

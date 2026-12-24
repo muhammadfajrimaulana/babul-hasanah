@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\CatatanGuru;
 use App\Models\DokumenNilai;
 use App\Models\NilaiSantri;
 use App\Models\PrestasiSantri;
@@ -95,6 +96,25 @@ class PortalDashboardController extends Controller
                 ->map(fn ($baris) => $baris->take(6)->values());
         }
 
+        // Catatan guru terbaru per anak untuk ditampilkan di beranda portal.
+        $catatanGuru = collect();
+        $jumlahCatatanBaru = 0;
+
+        if ($daftarAnak->isNotEmpty() && CatatanGuru::siap()) {
+            $semuaCatatan = CatatanGuru::query()
+                ->with('guru')
+                ->whereIn('santri_id', $daftarAnak->pluck('id'))
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->get();
+
+            $jumlahCatatanBaru = $semuaCatatan->whereNull('dibaca_pada')->count();
+
+            $catatanGuru = $semuaCatatan
+                ->groupBy('santri_id')
+                ->map(fn ($baris) => $baris->take(4)->values());
+        }
+
         return view('portal.dashboard', compact(
             'user',
             'daftarAnak',
@@ -103,7 +123,9 @@ class PortalDashboardController extends Controller
             'adaNilaiBaru',
             'prestasiTerbaru',
             'adaPrestasiBaru',
-            'tugasHarian'
+            'tugasHarian',
+            'catatanGuru',
+            'jumlahCatatanBaru'
         ));
     }
 

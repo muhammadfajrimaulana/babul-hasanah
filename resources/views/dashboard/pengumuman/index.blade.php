@@ -21,7 +21,15 @@
             : 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]';
     @endphp
 
-    <div class="space-y-5 pb-8" x-data="{ formBuka: @js($buatTerbuka) }">
+    <div class="space-y-5 pb-8" x-data="{ formBuka: @js($buatTerbuka) }"
+        @pengumuman-tulis.window="
+            formBuka = true;
+            $nextTick(() => {
+                const tgl = document.getElementById('tanggalBaru');
+                if (tgl && $event.detail) tgl.value = $event.detail;
+                document.getElementById('form-pengumuman')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        ">
 
         {{-- HERO --}}
         <section class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6">
@@ -104,6 +112,168 @@
                 </ul>
             </div>
         @endif
+
+        {{-- KALENDER KEGIATAN TERPADU (PENGUMUMAN + JADWAL) --}}
+        <script>
+            window.__kalenderPengumumanEvents = @json($kalenderEvents ?? []);
+        </script>
+        <section class="{{ $card }} overflow-hidden"
+            x-data="kalenderPengumuman(window.__kalenderPengumumanEvents || [])">
+            <div
+                class="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div class="flex items-start gap-3">
+                    <span
+                        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-sm text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-sm font-black text-slate-900 dark:text-white">Kalender Kegiatan</h2>
+                        <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            Pengumuman dan jadwal pesantren dalam satu tampilan.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="prevMonth()" aria-label="Bulan sebelumnya"
+                        class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-xs text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <span
+                        class="min-w-[130px] rounded-xl bg-slate-50 px-3 py-2 text-center text-[11px] font-black text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        <span x-text="namaBulan"></span>
+                        <span class="text-slate-400" x-text="tanggal.getFullYear()"></span>
+                    </span>
+                    <button type="button" @click="nextMonth()" aria-label="Bulan berikutnya"
+                        class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-xs text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                    <button type="button" @click="keHariIni()"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0F5C43] px-3 text-[11px] font-black text-white transition hover:bg-emerald-800">
+                        <i class="fa-solid fa-location-crosshairs text-[10px]"></i> Hari ini
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-[minmax(0,1fr)_330px]">
+                {{-- GRID KALENDER --}}
+                <div class="p-4 sm:p-5">
+                    <div
+                        class="grid grid-cols-7 gap-1 text-center text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        <div class="py-1 text-rose-500">Min</div>
+                        <div class="py-1">Sen</div>
+                        <div class="py-1">Sel</div>
+                        <div class="py-1">Rab</div>
+                        <div class="py-1">Kam</div>
+                        <div class="py-1">Jum</div>
+                        <div class="py-1 text-rose-500">Sab</div>
+                    </div>
+                    <div class="mt-1 grid grid-cols-7 gap-1">
+                        <template x-for="i in hariSebelum" :key="'kosong-' + i">
+                            <div class="min-h-[50px]"></div>
+                        </template>
+                        <template x-for="i in jumlahHari" :key="'hari-' + i">
+                            <button type="button" @click="pilihHari(i)" :aria-label="labelHari(i)"
+                                class="relative flex min-h-[50px] flex-col items-center justify-center rounded-xl border text-[11px] font-bold transition"
+                                :class="isSelected(i) ?
+                                    'border-emerald-600 bg-emerald-600 text-white shadow-sm' :
+                                    (isToday(i) ?
+                                        'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200' :
+                                        'border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-50 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800')">
+                                <span x-text="i"></span>
+                                <span class="mt-1 flex h-1.5 items-center justify-center gap-0.5"
+                                    x-show="jumlahEvent(i) > 0">
+                                    <template x-for="warna in warnaHari(i)" :key="warna">
+                                        <span class="h-1.5 w-1.5 rounded-full"
+                                            :style="'background:' + (isSelected(i) ? '#ffffff' : warna)"></span>
+                                    </template>
+                                </span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <div
+                        class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-[10px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                        <span class="inline-flex items-center gap-1.5"><span
+                                class="h-2 w-2 rounded-full bg-[#2563eb]"></span> Pengumuman</span>
+                        <span class="inline-flex items-center gap-1.5"><span
+                                class="h-2 w-2 rounded-full bg-[#12a67a]"></span> Jadwal</span>
+                        <span class="inline-flex items-center gap-1.5"><span
+                                class="h-2 w-2 rounded-full bg-[#c08a1c]"></span> Agenda</span>
+                        <span class="inline-flex items-center gap-1.5"><span
+                                class="h-2 w-2 rounded-full bg-[#d6525a]"></span> Libur</span>
+                    </div>
+                </div>
+
+                {{-- DETAIL TANGGAL & AGENDA --}}
+                <div
+                    class="border-t border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/30 sm:p-5 lg:border-l lg:border-t-0">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                                Detail Tanggal</p>
+                            <p class="mt-0.5 text-xs font-black text-slate-800 dark:text-slate-100" x-text="judulTanggal"></p>
+                        </div>
+                        @if ($bolehUbah)
+                            <button type="button" x-show="dipilih" x-cloak @click="tulisDiTanggal(dipilih)"
+                                class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[10px] font-black text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                <i class="fa-solid fa-plus text-[9px]"></i> Tulis
+                            </button>
+                        @endif
+                    </div>
+
+                    <template x-if="!dipilih">
+                        <p class="mt-3 rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-slate-700">
+                            Pilih tanggal pada kalender untuk melihat detail.
+                        </p>
+                    </template>
+
+                    <template x-if="dipilih && eventTanggal.length === 0">
+                        <p class="mt-3 rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-[11px] text-slate-400 dark:border-slate-700">
+                            Tidak ada kegiatan pada tanggal ini.
+                        </p>
+                    </template>
+
+                    <div class="mt-3 space-y-2" x-show="eventTanggal.length > 0">
+                        <template x-for="ev in eventTanggal" :key="ev.id">
+                            <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                                <div class="flex items-start gap-2">
+                                    <span class="mt-1 h-2 w-2 shrink-0 rounded-full" :style="'background:' + ev.color"></span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11.5px] font-black leading-snug text-slate-800 dark:text-slate-100"
+                                            x-text="ev.title"></p>
+                                        <p class="mt-1 text-[10px] font-semibold text-slate-400">
+                                            <span x-text="ev.category"></span> &middot; <span
+                                                x-text="ev.sumber || '-'"></span>
+                                        </p>
+                                        <p class="mt-1 text-[10.5px] leading-relaxed text-slate-500 dark:text-slate-400"
+                                            x-show="ev.desc" x-text="ev.desc"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
+                        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Agenda Mendatang</p>
+                        <template x-if="agendaMendatang.length === 0">
+                            <p class="mt-2 text-[11px] text-slate-400">Belum ada agenda mendatang.</p>
+                        </template>
+                        <div class="mt-2 space-y-1.5">
+                            <template x-for="ev in agendaMendatang" :key="'agenda-' + ev.id">
+                                <button type="button" @click="bukaTanggal(ev.date)"
+                                    class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-white dark:hover:bg-slate-800">
+                                    <span class="h-2 w-2 shrink-0 rounded-full" :style="'background:' + ev.color"></span>
+                                    <span class="min-w-0 flex-1 truncate text-[11px] font-bold text-slate-700 dark:text-slate-200"
+                                        x-text="ev.title"></span>
+                                    <span class="shrink-0 text-[9.5px] font-semibold text-slate-400"
+                                        x-text="formatTanggal(ev.date)"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <div class="grid gap-5 transition-all" :class="formBuka ? 'xl:grid-cols-[400px_minmax(0,1fr)]' : 'xl:grid-cols-1'">
 
@@ -514,4 +684,139 @@
             </div>
         </div>
     </div>
+
+    <script>
+        window.kalenderPengumuman = function (eventsServer) {
+            const pad = (n) => String(n).padStart(2, '0');
+            const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+            const parseYmd = (s) => {
+                const p = String(s || '').split('-').map(Number);
+                return (p.length === 3 && !isNaN(p[0]) && !isNaN(p[1]) && !isNaN(p[2]))
+                    ? new Date(p[0], p[1] - 1, p[2])
+                    : null;
+            };
+
+            const events = (eventsServer || []).map((e, i) => ({
+                id: e.id || 'ev-' + i,
+                title: e.title || 'Kegiatan',
+                date: e.date || '',
+                time: e.time || '-',
+                category: e.category || 'Jadwal',
+                desc: e.desc || '',
+                color: e.color || '#12a67a',
+                sumber: e.sumber || '',
+            })).filter((e) => e.date);
+
+            return {
+                tanggal: new Date(),
+                dipilih: null,
+                events,
+
+                get todayKey() {
+                    return ymd(new Date());
+                },
+                get namaBulan() {
+                    return this.tanggal.toLocaleDateString('id-ID', { month: 'long' });
+                },
+                get hariSebelum() {
+                    return new Date(this.tanggal.getFullYear(), this.tanggal.getMonth(), 1).getDay();
+                },
+                get jumlahHari() {
+                    return new Date(this.tanggal.getFullYear(), this.tanggal.getMonth() + 1, 0).getDate();
+                },
+                get eventTanggal() {
+                    if (!this.dipilih) return [];
+                    return this.events
+                        .filter((e) => e.date === this.dipilih)
+                        .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+                },
+                get agendaMendatang() {
+                    return this.events
+                        .filter((e) => e.date && e.date >= this.todayKey)
+                        .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))
+                        .slice(0, 5);
+                },
+                get judulTanggal() {
+                    const d = parseYmd(this.dipilih);
+                    if (!d) return 'Pilih tanggal';
+                    return d.toLocaleDateString('id-ID', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric'
+                    });
+                },
+
+                tanggalKey(d) {
+                    return ymd(new Date(this.tanggal.getFullYear(), this.tanggal.getMonth(), d));
+                },
+                eventPada(key) {
+                    return this.events.filter((e) => e.date === key);
+                },
+                jumlahEvent(d) {
+                    return this.eventPada(this.tanggalKey(d)).length;
+                },
+                warnaHari(d) {
+                    const unik = [];
+                    this.eventPada(this.tanggalKey(d)).forEach((e) => {
+                        if (e.color && !unik.includes(e.color)) unik.push(e.color);
+                    });
+                    return unik.slice(0, 4);
+                },
+                isToday(d) {
+                    return this.tanggalKey(d) === this.todayKey;
+                },
+                isSelected(d) {
+                    return this.tanggalKey(d) === this.dipilih;
+                },
+                labelHari(d) {
+                    const tgl = new Date(this.tanggal.getFullYear(), this.tanggal.getMonth(), d);
+                    const teks = tgl.toLocaleDateString('id-ID', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric'
+                    });
+                    const n = this.jumlahEvent(d);
+                    return teks + (n ? ' — ' + n + ' kegiatan' : '');
+                },
+
+                prevMonth() {
+                    this.tanggal = new Date(this.tanggal.getFullYear(), this.tanggal.getMonth() - 1, 1);
+                    this.dipilih = null;
+                },
+                nextMonth() {
+                    this.tanggal = new Date(this.tanggal.getFullYear(), this.tanggal.getMonth() + 1, 1);
+                    this.dipilih = null;
+                },
+                keHariIni() {
+                    const now = new Date();
+                    this.tanggal = new Date(now.getFullYear(), now.getMonth(), 1);
+                    this.dipilih = ymd(now);
+                },
+                pilihHari(d) {
+                    this.dipilih = this.tanggalKey(d);
+                },
+                bukaTanggal(key) {
+                    const d = parseYmd(key);
+                    if (!d) return;
+                    this.tanggal = new Date(d.getFullYear(), d.getMonth(), 1);
+                    this.dipilih = key;
+                },
+                formatTanggal(dateStr) {
+                    const d = parseYmd(dateStr);
+                    return d ? d.toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'short'
+                    }) : (dateStr || '-');
+                },
+                tulisDiTanggal(key) {
+                    if (!key) return;
+                    window.dispatchEvent(new CustomEvent('pengumuman-tulis', {
+                        detail: key
+                    }));
+                },
+            };
+        };
+    </script>
 @endsection

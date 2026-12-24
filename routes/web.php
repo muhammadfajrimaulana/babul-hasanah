@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Akademik\NilaiSantriController as AdminNilaiSantr
 use App\Http\Controllers\Admin\Akademik\NilaiTugasUploadController as AdminNilaiTugasUploadController;
 use App\Http\Controllers\Admin\Akademik\RaporController as AdminRaporController;
 use App\Http\Controllers\Admin\Akademik\TranskripController as AdminTranskripController;
+use App\Http\Controllers\Admin\AbsensiGuruController as AdminAbsensiGuruController;
 use App\Http\Controllers\Admin\AlumniController as AdminAlumniController;
 use App\Http\Controllers\Admin\BeritaController as AdminBeritaController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboard;
@@ -45,6 +46,17 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\GantiPasswordController;
 use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\Guru\AbsensiController as GuruAbsensiController;
+use App\Http\Controllers\Guru\AlumniController as GuruAlumniController;
+use App\Http\Controllers\Guru\CatatanController as GuruCatatanController;
+use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
+use App\Http\Controllers\Guru\JadwalController as GuruJadwalController;
+use App\Http\Controllers\Guru\KelasController as GuruKelasController;
+use App\Http\Controllers\Guru\NilaiController as GuruNilaiController;
+use App\Http\Controllers\Guru\PengumumanController as GuruPengumumanController;
+use App\Http\Controllers\Guru\PrestasiController as GuruPrestasiController;
+use App\Http\Controllers\Guru\SantriController as GuruSantriController;
+use App\Http\Controllers\Guru\TranskripController as GuruTranskripController;
 use App\Http\Controllers\Portal\PortalAkademikController;
 use App\Http\Controllers\Portal\PortalDashboardController as PortalDashboard;
 use App\Http\Controllers\Portal\PortalDokumenController;
@@ -703,10 +715,83 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
                 ->names('mapel');
         });
     });
+
+    // Rekap & verifikasi absensi mengajar guru.
+    Route::middleware('role:'.Akses::roles('absensi-guru.lihat'))->group(function () {
+        Route::get('/absensi-guru', [AdminAbsensiGuruController::class, 'index'])
+            ->name('absensi-guru.index');
+    });
+
+    Route::middleware('role:'.Akses::roles('absensi-guru.verifikasi'))->group(function () {
+        Route::patch('/absensi-guru/{absensi}/setujui', [AdminAbsensiGuruController::class, 'setujui'])
+            ->name('absensi-guru.setujui');
+        Route::patch('/absensi-guru/{absensi}/tolak', [AdminAbsensiGuruController::class, 'tolak'])
+            ->name('absensi-guru.tolak');
+    });
 });
 
 // ==========================================
-// 5. PORTAL WALI SANTRI
+// 5. DASHBOARD GURU
+// ==========================================
+Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(function () {
+    Route::get('/', [GuruDashboardController::class, 'index'])->name('dashboard');
+
+    // Absensi mengajar guru.
+    Route::get('/absensi', [GuruAbsensiController::class, 'index'])->name('absensi.index');
+    Route::post('/absensi/{jadwal}/masuk', [GuruAbsensiController::class, 'masuk'])->name('absensi.masuk');
+    Route::post('/absensi/{jadwal}/selesai', [GuruAbsensiController::class, 'selesai'])->name('absensi.selesai');
+    Route::post('/absensi/{jadwal}/perbarui', [GuruAbsensiController::class, 'perbarui'])->name('absensi.perbarui');
+    Route::post('/absensi/{jadwal}/izin', [GuruAbsensiController::class, 'izin'])->name('absensi.izin');
+
+    // Nilai santri (input manual & impor CSV).
+    Route::get('/nilai', [GuruNilaiController::class, 'index'])->name('nilai.index');
+    Route::post('/nilai', [GuruNilaiController::class, 'simpan'])->name('nilai.simpan');
+    Route::get('/nilai/template', [GuruNilaiController::class, 'template'])->name('nilai.template');
+    Route::post('/nilai/import', [GuruNilaiController::class, 'import'])->name('nilai.import');
+
+    // Transkrip nilai (unggah PDF & cetak).
+    Route::get('/transkrip', [GuruTranskripController::class, 'index'])->name('transkrip.index');
+    Route::post('/transkrip/unggah', [GuruTranskripController::class, 'unggah'])->name('transkrip.unggah');
+    Route::get('/transkrip/{santri}/cetak', [GuruTranskripController::class, 'cetak'])->name('transkrip.cetak');
+
+    // Pengumuman & data santri sesuai jenjang guru.
+    Route::get('/pengumuman', [GuruPengumumanController::class, 'index'])->name('pengumuman.index');
+    Route::get('/santri', [GuruSantriController::class, 'index'])->name('santri.index');
+
+    // Catatan untuk orang tua/wali santri.
+    Route::get('/catatan', [GuruCatatanController::class, 'index'])->name('catatan.index');
+    Route::post('/catatan', [GuruCatatanController::class, 'store'])->name('catatan.store');
+    Route::delete('/catatan/{catatan}', [GuruCatatanController::class, 'destroy'])->name('catatan.destroy');
+
+    // Jadwal mengajar milik guru.
+    Route::get('/jadwal', [GuruJadwalController::class, 'index'])->name('jadwal.index');
+    Route::get('/jadwal/tambah', [GuruJadwalController::class, 'create'])->name('jadwal.create');
+    Route::post('/jadwal', [GuruJadwalController::class, 'store'])->name('jadwal.store');
+    Route::get('/jadwal/{jadwal}/ubah', [GuruJadwalController::class, 'edit'])->name('jadwal.edit');
+    Route::put('/jadwal/{jadwal}', [GuruJadwalController::class, 'update'])->name('jadwal.update');
+    Route::delete('/jadwal/{jadwal}', [GuruJadwalController::class, 'destroy'])->name('jadwal.destroy');
+
+    // Kelola kelas sesuai jenjang guru.
+    Route::get('/kelas', [GuruKelasController::class, 'index'])->name('kelas.index');
+    Route::post('/kelas', [GuruKelasController::class, 'store'])->name('kelas.store');
+    Route::put('/kelas/{kelas}', [GuruKelasController::class, 'update'])->name('kelas.update');
+    Route::delete('/kelas/{kelas}', [GuruKelasController::class, 'destroy'])->name('kelas.destroy');
+
+    // Prestasi santri sesuai jenjang guru.
+    Route::get('/prestasi', [GuruPrestasiController::class, 'index'])->name('prestasi.index');
+    Route::get('/prestasi/tambah', [GuruPrestasiController::class, 'create'])->name('prestasi.create');
+    Route::post('/prestasi', [GuruPrestasiController::class, 'store'])->name('prestasi.store');
+    Route::get('/prestasi/{prestasi}/ubah', [GuruPrestasiController::class, 'edit'])->name('prestasi.edit');
+    Route::put('/prestasi/{prestasi}', [GuruPrestasiController::class, 'update'])->name('prestasi.update');
+    Route::delete('/prestasi/{prestasi}', [GuruPrestasiController::class, 'destroy'])->name('prestasi.destroy');
+
+    // Data alumni sesuai jenjang guru (baca saja).
+    Route::get('/alumni', [GuruAlumniController::class, 'index'])->name('alumni.index');
+    Route::get('/alumni/{alumni}', [GuruAlumniController::class, 'show'])->name('alumni.show');
+});
+
+// ==========================================
+// 6. PORTAL WALI SANTRI
 // ==========================================
 Route::middleware(['auth', 'role:wali_santri'])->prefix('portal')->name('portal.')->group(function () {
     Route::get('/dashboard', [PortalDashboard::class, 'index'])->name('dashboard');

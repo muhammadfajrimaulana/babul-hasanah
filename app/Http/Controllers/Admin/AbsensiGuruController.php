@@ -28,6 +28,7 @@ class AbsensiGuruController extends Controller
 
         $user = $request->user();
         $siap = AbsensiMengajarGuru::siap();
+        $siapBukti = AbsensiMengajarGuru::siapBukti();
 
         if (! $siap) {
             return view('dashboard.absensi-guru.belum-siap');
@@ -88,10 +89,14 @@ class AbsensiGuruController extends Controller
         $sampai = $this->tanggalValid($request->input('sampai'));
 
         if ($q !== '') {
-            $query->where(function ($w) use ($q) {
+            $query->where(function ($w) use ($q, $siapBukti) {
                 $w->whereHas('guru', fn ($g) => $g->where('nama', 'like', "%{$q}%"))
                     ->orWhereHas('jadwalPelajaran.mataPelajaran', fn ($m) => $m->where('nama', 'like', "%{$q}%"))
                     ->orWhere('catatan', 'like', "%{$q}%");
+
+                if ($siapBukti) {
+                    $w->orWhere('materi', 'like', "%{$q}%");
+                }
             });
         }
 
@@ -133,12 +138,26 @@ class AbsensiGuruController extends Controller
             $query->whereDate('tanggal', '<=', $sampai);
         }
 
+        $belumLengkap = 0;
+        if ($siapBukti) {
+            $belumLengkap = (clone $dasar)
+                ->whereIn('status', ['hadir', 'terlambat'])
+                ->where(function ($w) {
+                    $w->whereNull('jam_selesai')
+                        ->orWhereNull('bukti_foto')
+                        ->orWhereNull('materi')
+                        ->orWhereNull('jumlah_santri_hadir');
+                })
+                ->count();
+        }
+
         $stats = [
             'total' => (clone $dasar)->count(),
             'hari_ini' => (clone $dasar)->whereDate('tanggal', today()->toDateString())->count(),
             'menunggu' => (clone $dasar)->where('status_verifikasi', 'menunggu')->count(),
             'disetujui' => (clone $dasar)->where('status_verifikasi', 'disetujui')->count(),
             'ditolak' => (clone $dasar)->where('status_verifikasi', 'ditolak')->count(),
+            'belum_lengkap' => $belumLengkap,
         ];
 
         $absensis = $query
@@ -160,6 +179,7 @@ class AbsensiGuruController extends Controller
             ],
             'daftarJenjang' => Akses::dibatasiJenjang($user) ? [] : Jenjang::semua(),
             'bisaVerifikasi' => $user->bisa('absensi-guru.verifikasi'),
+            'siapBukti' => $siapBukti,
             'statusVerifikasiList' => AbsensiMengajarGuru::VERIFIKASI,
             'statusList' => AbsensiMengajarGuru::STATUS_LABEL,
             'jenjangAdmin' => Akses::dibatasiJenjang($user) ? Akses::jenjangSlug($user) : null,
@@ -170,9 +190,19 @@ class AbsensiGuruController extends Controller
     {
         Gate::authorize('verifikasi', $absensi);
 
+        if ($absensi->status_verifikasi !== 'menunggu') {
+            return back()->with('error', 'Absensi ini sudah diverifikasi sebelumnya.');
+        }
+
         $data = $request->validate([
             'catatan_verifikasi' => ['nullable', 'string', 'max:500'],
         ]);
+
+        // Absensi mengajar hanya boleh disetujui bila bukti sudah lengkap.
+        $kurang = $absensi->alasanBelumLengkap();
+        if ($kurang !== []) {
+            return back()->with('error', 'Absensi belum dapat disetujui: '.implode(' ', $kurang));
+        }
 
         $catatan = filled($data['catatan_verifikasi'] ?? null)
             ? trim((string) $data['catatan_verifikasi'])
@@ -199,6 +229,10 @@ class AbsensiGuruController extends Controller
     public function tolak(Request $request, AbsensiMengajarGuru $absensi)
     {
         Gate::authorize('verifikasi', $absensi);
+
+        if ($absensi->status_verifikasi !== 'menunggu') {
+            return back()->with('error', 'Absensi ini sudah diverifikasi sebelumnya.');
+        }
 
         $data = $request->validate([
             'catatan_verifikasi' => ['required', 'string', 'max:500'],

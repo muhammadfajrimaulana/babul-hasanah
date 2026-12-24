@@ -13,15 +13,15 @@
         $riwayat = $santri?->riwayatKelas()->latest()->first();
     @endphp
 
-    <div class="space-y-[22px]">
+    <div class="space-y-4 sm:space-y-[22px]">
         <div>
-            <h2 class="text-2xl font-extrabold text-[#17402f]">Profil &amp; Tracer Study</h2>
-            <p class="text-[13px] text-[#6b756f]">
+            <h2 class="text-xl font-extrabold text-[#17402f] sm:text-2xl">Profil &amp; Tracer Study</h2>
+            <p class="mt-1 max-w-2xl text-[11px] leading-relaxed text-[#6b756f] sm:text-[13px]">
                 Satu halaman untuk memperbarui data kontak, karier, tracer study, dan testimoni Anda. Riwayat akademik dan pelanggaran tetap terkunci.
             </p>
         </div>
 
-        <div class="grid grid-cols-1 gap-[22px] lg:grid-cols-5">
+        <div class="grid grid-cols-1 gap-4 sm:gap-[22px] lg:grid-cols-5">
             <div class="{{ $card }} lg:col-span-3">
                 <div class="mb-5 flex items-center gap-2">
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f1eee6] text-[#17402f]"><i class="fa-solid fa-user-pen"></i></span>
@@ -116,13 +116,14 @@
                         @error('testimoni') <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
-                    <button type="submit" class="rounded-full bg-[#f1eee6] px-5 py-2.5 text-xs font-extrabold text-[#17402f] transition hover:bg-[#e4e0d4]">
-                        <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Profil, Tracer &amp; Testimoni
+                    <button type="submit"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#17402f] px-5 py-3 text-xs font-extrabold text-white transition hover:bg-[#1d4d3a] sm:w-auto">
+                        <i class="fa-solid fa-floppy-disk"></i> Simpan Profil, Tracer &amp; Testimoni
                     </button>
                 </form>
             </div>
 
-            <div class="space-y-[22px] lg:col-span-2">
+            <div class="space-y-4 sm:space-y-[22px] lg:col-span-2">
                 <div class="{{ $card }}">
                     <div class="mb-4 flex items-center gap-2">
                         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f1eee6] text-[#17402f]"><i class="fa-solid fa-lock"></i></span>
@@ -143,7 +144,7 @@
 
                     <p class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-relaxed text-amber-700">
                         <i class="fa-solid fa-circle-info mr-1"></i>
-                        History nilai, hafalan, presensi, pelanggaran, dan prestasi tidak dapat diubah. Hubungi Admin Jenjang bila ada kekeliruan data.
+                        Riwayat nilai, hafalan, presensi, pelanggaran, dan prestasi tidak dapat diubah. Hubungi Admin Jenjang bila ada kekeliruan data.
                     </p>
                 </div>
 

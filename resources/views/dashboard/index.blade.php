@@ -36,6 +36,14 @@
             --blue-soft: #eef2ff;
             --rose: #e11d48;
             --rose-soft: #fff1f2;
+            --sky: #0284c7;
+            --sky-soft: #e0f2fe;
+            --violet: #7c3aed;
+            --violet-soft: #f3e8ff;
+            --indigo: #4f46e5;
+            --indigo-soft: #e0e7ff;
+            --teal: #0d9488;
+            --teal-soft: #ccfbf1;
             --shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.06);
             --shadow-lg: 0 20px 40px -10px rgba(15, 23, 42, 0.10);
             /* Warna teks di atas aksen; aksen terang saat dark butuh teks gelap. */
@@ -43,6 +51,10 @@
             --on-blue: #ffffff;
             --on-gold: #ffffff;
             --on-rose: #ffffff;
+            --on-sky: #ffffff;
+            --on-violet: #ffffff;
+            --on-indigo: #ffffff;
+            --on-teal: #ffffff;
         }
 
         .dark {
@@ -66,6 +78,18 @@
             --on-blue: #0c1e3f;
             --on-gold: #2a1200;
             --on-rose: #3f0413;
+            --sky: #38bdf8;
+            --sky-soft: #082f49;
+            --violet: #a78bfa;
+            --violet-soft: #2e1065;
+            --indigo: #818cf8;
+            --indigo-soft: #1e1b4b;
+            --teal: #2dd4bf;
+            --teal-soft: #042f2e;
+            --on-sky: #082f49;
+            --on-violet: #2e1065;
+            --on-indigo: #1e1b4b;
+            --on-teal: #042f2e;
         }
 
         * {
@@ -2724,6 +2748,427 @@
                 justify-content: flex-end;
             }
         }
+
+        /* =========================================================
+           HERO ACTIONS, VARIAN STAT, & PANEL DATA TERBARU
+           Ditambahkan paling akhir agar tidak menimpa fungsi lama.
+           ========================================================= */
+        .db-hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+            flex: 1 1 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .db-hero-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 13px;
+            border-radius: 12px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #ecfdf5 !important;
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .22);
+            backdrop-filter: blur(6px);
+            transition: all .2s ease;
+        }
+
+        .db-hero-btn:hover {
+            background: rgba(255, 255, 255, .22);
+            transform: translateY(-1px);
+        }
+
+        .db-hero-btn.primary {
+            background: linear-gradient(135deg, #fde047, #f59e0b);
+            color: #3b2405 !important;
+            border-color: rgba(255, 255, 255, .35);
+        }
+
+        .db-hero-btn.primary:hover {
+            filter: brightness(1.05);
+        }
+
+        .db-stat-sky::before {
+            background: var(--sky);
+        }
+
+        .db-stat-sky .db-stat-ico {
+            background: var(--sky);
+            color: var(--on-sky);
+            box-shadow: 0 4px 12px -2px rgba(2, 132, 199, .35);
+        }
+
+        .db-stat-violet::before {
+            background: var(--violet);
+        }
+
+        .db-stat-violet .db-stat-ico {
+            background: var(--violet);
+            color: var(--on-violet);
+            box-shadow: 0 4px 12px -2px rgba(124, 58, 237, .35);
+        }
+
+        .db-stat-indigo::before {
+            background: var(--indigo);
+        }
+
+        .db-stat-indigo .db-stat-ico {
+            background: var(--indigo);
+            color: var(--on-indigo);
+            box-shadow: 0 4px 12px -2px rgba(79, 70, 229, .35);
+        }
+
+        .db-stat-teal::before {
+            background: var(--teal);
+        }
+
+        .db-stat-teal .db-stat-ico {
+            background: var(--teal);
+            color: var(--on-teal);
+            box-shadow: 0 4px 12px -2px rgba(13, 148, 136, .35);
+        }
+
+        .db-overview-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .db-two-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .db-antrean-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            padding: 16px 18px;
+        }
+
+        .db-antrean-item {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 12px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            transition: all .2s ease;
+            min-width: 0;
+        }
+
+        .db-antrean-item:hover {
+            border-color: var(--accent);
+            background: var(--tint);
+            transform: translateY(-1px);
+        }
+
+        .db-antrean-ico {
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .db-antrean-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .db-antrean-title {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.3;
+        }
+
+        .db-antrean-sub {
+            font-size: 10.5px;
+            color: var(--muted);
+            margin-top: 2px;
+            line-height: 1.35;
+        }
+
+        .db-antrean-count {
+            min-width: 34px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .db-antrean-arrow {
+            color: var(--muted);
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+
+        .db-act-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 16px 18px;
+        }
+
+        .db-act-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            transition: all .2s ease;
+        }
+
+        .db-act-item:hover {
+            border-color: var(--accent);
+            background: var(--tint);
+        }
+
+        .db-act-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--accent-soft);
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .db-act-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .db-act-user {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.3;
+        }
+
+        .db-act-text {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .db-act-time {
+            font-size: 10px;
+            color: var(--muted);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .db-mini-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .db-mini-item {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            transition: all .2s ease;
+            min-width: 0;
+        }
+
+        .db-mini-item:hover {
+            border-color: var(--accent);
+            background: var(--tint);
+            transform: translateY(-1px);
+        }
+
+        .db-mini-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--blue-soft);
+            color: var(--blue);
+            flex-shrink: 0;
+        }
+
+        .db-mini-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .db-mini-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.35;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .db-mini-sub {
+            font-size: 10.5px;
+            color: var(--muted);
+            margin-top: 2px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .db-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 700;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .db-badge-wait {
+            background: var(--gold-soft);
+            color: var(--gold);
+        }
+
+        .db-badge-ok {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .db-badge-bad {
+            background: var(--rose-soft);
+            color: var(--rose);
+        }
+
+        .db-badge-info {
+            background: var(--blue-soft);
+            color: var(--blue);
+        }
+
+        .db-news-item {
+            display: flex;
+            gap: 11px;
+            padding: 9px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            transition: all .2s ease;
+            min-width: 0;
+        }
+
+        .db-news-item:hover {
+            border-color: var(--accent);
+            background: var(--tint);
+            transform: translateY(-1px);
+        }
+
+        .db-news-thumb {
+            width: 66px;
+            height: 54px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--chip);
+        }
+
+        .db-news-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .db-news-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.35;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .db-news-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 10px;
+            margin-top: 5px;
+            font-size: 10px;
+            color: var(--muted);
+        }
+
+        .db-count-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            background: var(--rose-soft);
+            color: var(--rose);
+        }
+
+        @media (max-width: 900px) {
+            .db-overview-grid,
+            .db-two-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .db-antrean-list {
+                grid-template-columns: 1fr;
+                padding: 14px;
+            }
+
+            .db-act-list {
+                padding: 14px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .db-hero-actions {
+                gap: 6px;
+                margin-top: 14px;
+            }
+
+            .db-hero-btn {
+                flex: 1 1 calc(50% - 6px);
+                justify-content: center;
+                padding: 9px 8px;
+                font-size: 11px;
+            }
+        }
     </style>
 
     <div class="db-page">
@@ -2734,349 +3179,6 @@
         @if (session('error'))
             <div class="db-alert bad"><i class="fa-solid fa-circle-exclamation"></i>{{ session('error') }}</div>
         @endif
-
-        {{-- ===================== HEADER ===================== --}}
-        <div class="db-header">
-            <div class="db-greeting">
-                <div class="flex items-center gap-2 mb-1">
-                    {{-- Badge Role Dinamis --}}
-                    @if (auth()->user()->role === 'super_admin')
-                        <span
-                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase tracking-wider">Super
-                            Administrator</span>
-                    @elseif(auth()->user()->role === 'pengurus')
-                        <span
-                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase tracking-wider">Pengurus
-                            Pesantren</span>
-                    @elseif(auth()->user()->role === 'pembina')
-                        <span
-                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-cyan-500 border border-cyan-500/20 uppercase tracking-wider">Pembina
-                            Asrama</span>
-                    @else
-                        <span
-                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-500 border border-blue-500/20 uppercase tracking-wider">Admin
-                            Jenjang: {{ $namaJenjang }}</span>
-                    @endif
-                </div>
-
-                <h1 class="db-title">Assalamu’alaikum, <span>{{ $namaDepan }}</span> <i class="fa-solid fa-hands-praying"
-                        style="font-size:0.75em;color:var(--gold)"></i></h1>
-
-                <p class="db-sub">
-                    @if (auth()->user()->role === 'super_admin')
-                        Selamat datang kembali di Panel Utama Super Admin Pondok Pesantren Babul Hasanah.
-                    @elseif(auth()->user()->role === 'pengurus')
-                        Selamat datang kembali. Berikut rekapitulasi pengawasan menyeluruh aktivitas
-                        pondok hari ini.
-                    @elseif(auth()->user()->role === 'pembina')
-                        Selamat datang di Panel Manajemen Pembina Asrama. Pantau data
-                        santri dan progres unit Anda di sini.
-                    @else
-                        Selamat datang di Panel Kontrol Admin Jenjang <strong>{{ $namaJenjang }}</strong>. Pantau data
-                        santri dan progres unit Anda di sini.
-                    @endif
-                </p>
-            </div>
-
-            <div class="db-meta">
-                <button type="button" class="db-cal-jump"
-                    onclick="document.getElementById('db-kalender')?.scrollIntoView({behavior:'smooth', block:'start'})"
-                    title="Buka kalender" aria-label="Buka kalender">
-                    <i class="fa-solid fa-calendar-days"></i>
-                </button>
-                <span class="db-date">{{ $tanggal }}</span>
-                <div class="db-avatar-wrap" @click="location.href='{{ route('admin.profil') }}'">
-                    @include('partials.avatar', [
-                        'user' => $user,
-                        'class' => 'h-full w-full text-sm',
-                        'ring' => '',
-                    ])
-                </div>
-            </div>
-        </div>
-
-        {{-- ===================== NOTIFIKASI BARU ===================== --}}
-        @php
-            $notifDashboard = \App\Support\NotifikasiAdmin::ringkasan(3);
-            $daftarNotifBaru = collect($notifDashboard['daftar'])->where('baru', true);
-        @endphp
-        @if ($daftarNotifBaru->isNotEmpty())
-            <div
-                class="mb-5 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10 sm:flex-row sm:items-start">
-                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white">
-                    <i class="fa-solid fa-bell"></i>
-                </span>
-                <div class="min-w-0 flex-1">
-                    <p class="text-xs font-black text-emerald-900 dark:text-emerald-200">
-                        {{ $notifDashboard['belumDibaca'] }} notifikasi baru dari berbagai modul
-                    </p>
-                    <div class="mt-1.5 space-y-1">
-                        @foreach ($daftarNotifBaru as $item)
-                            <a href="{{ $item['url'] }}"
-                                class="flex items-center gap-2 text-[11px] font-semibold text-emerald-800 hover:underline dark:text-emerald-300">
-                                <i class="fa-solid {{ $item['ikon'] }} w-3 text-center text-[9px]"></i>
-                                <span class="truncate">{{ $item['judul'] }}</span>
-                                <span class="shrink-0 text-emerald-600/70 dark:text-emerald-400/70">&middot;
-                                    {{ $item['label'] }}</span>
-                            </a>
-                        @endforeach
-                    </div>
-                </div>
-                <form method="POST" action="{{ route('admin.notifikasi.dibaca') }}" class="shrink-0">
-                    @csrf
-                    <button type="submit"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] font-black text-emerald-700 shadow-sm transition hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/70">
-                        <i class="fa-solid fa-check-double text-[10px]"></i> Tandai dibaca
-                    </button>
-                </form>
-            </div>
-        @endif
-
-        {{-- ===================== STAT CARDS ===================== --}}
-        <div class="db-stats">
-            @php
-                $statCards = [
-                    [
-                        'Santri Aktif',
-                        $totalSantri,
-                        'fa-users',
-                        'accent',
-                        $komposisiKelamin,
-                    ],
-                    [
-                        'Pendaftar',
-                        $totalPendaftar,
-                        'fa-file-invoice',
-                        'blue',
-                        $pendaftarMenunggu . ' menunggu verifikasi',
-                    ],
-                    ['Berita', $totalBerita, 'fa-newspaper', 'gold', $beritaBulanIni . ' artikel bulan ini'],
-                    ['Alumni', $totalAlumni, 'fa-user-graduate', 'rose', 'Lulusan tercatat'],
-                ];
-            @endphp
-            @foreach ($statCards as $index => $s)
-                @php
-                    if ($s[3] === 'accent') {
-                        $badgeClass = 'db-stat-accent';
-                        $icoColor = 'var(--accent)';
-                        $icoTextColor = 'var(--on-accent)';
-                    } elseif ($s[3] === 'blue') {
-                        $badgeClass = 'db-stat-blue';
-                        $icoColor = 'var(--blue)';
-                        $icoTextColor = 'var(--on-blue)';
-                    } elseif ($s[3] === 'gold') {
-                        $badgeClass = 'db-stat-gold';
-                        $icoColor = 'var(--gold)';
-                        $icoTextColor = 'var(--on-gold)';
-                    } else {
-                        $badgeClass = 'db-stat-rose';
-                        $icoColor = 'var(--rose)';
-                        $icoTextColor = 'var(--on-rose)';
-                    }
-                @endphp
-                <div class="db-stat {{ $badgeClass }}">
-                    <div class="db-stat-head">
-                        <span class="db-stat-label">{{ $s[0] }}</span>
-                        <span class="db-stat-ico" style="background: {{ $icoColor }}"><i
-                                class="fa-solid {{ $s[2] }}" style="color: {{ $icoTextColor }}"></i></span>
-                    </div>
-                    <div class="db-stat-num"><b>{{ number_format($s[1], 0, ',', '.') }}</b></div>
-                    <small class="db-stat-desc"><i class="fa-solid fa-circle"></i>{{ $s[4] }}</small>
-                </div>
-            @endforeach
-        </div>
-
-        {{-- ===================== MAIN LAYOUT ===================== --}}
-        <div class="db-main">
-
-            {{-- KIRI: CHARTS & INFO ===================== --}}
-            <div class="db-left">
-
-                {{-- Grafik Pendaftar per Jenjang --}}
-                <div class="db-panel">
-                    <div class="db-panel-header">
-                        <div class="db-panel-left">
-                            <span class="db-panel-ico" style="background: #2563eb"><i
-                                    class="fa-solid fa-chart-bar"></i></span>
-                            <div>
-                                <h3 class="db-panel-title">Pendaftar per Jenjang</h3>
-                                <p class="db-panel-sub">Distribusi calon santri berdasarkan jenjang tujuan pendaftaran.</p>
-                            </div>
-                        </div>
-                        <a href="{{ $ada('admin.pendaftaran.index') }}" class="db-panel-link">Lihat semua <i
-                                class="fa-solid fa-arrow-right"></i></a>
-                    </div>
-                    <div class="db-panel-body" style="align-items: flex-start;">
-                        <div class="db-chart-box db-chart-box-sm">
-                            @if (collect($jenjangStats)->sum('pendaftar') > 0)
-                                <canvas id="chartJenjang"></canvas>
-                            @else
-                                <div class="db-chart-empty">
-                                    <i class="fa-solid fa-chart-bar"></i>
-                                    <span>Belum ada data pendaftar.</span>
-                                </div>
-                            @endif
-                        </div>
-                        <p class="db-chart-caption">Jumlah pendaftar yang telah dikumpulkan per jenjang pendidikan.</p>
-                    </div>
-                </div>
-
-                {{-- Grafik Santri & Alumni --}}
-                <div class="db-charts-grid">
-                    <div class="db-panel">
-                        <div class="db-panel-header">
-                            <div class="db-panel-left">
-                                <span class="db-panel-ico" style="background: #12a67a"><i
-                                        class="fa-solid fa-people-group"></i></span>
-                                <div>
-                                    <h3 class="db-panel-title">Data Santri Aktif</h3>
-                                    <p class="db-panel-sub">Komposisi santri berdasarkan jenjang pendidikan.</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="db-panel-body">
-                            <div class="db-chart-box">
-                                @if (count($santriPerJenjang))
-                                    <canvas id="chartSantri"></canvas>
-                                @else
-                                    <div class="db-chart-empty">
-                                        <i class="fa-solid fa-people-group"></i>
-                                        <span>Belum ada data santri.</span>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                    <div class="db-panel">
-                        <div class="db-panel-header">
-                            <div class="db-panel-left">
-                                <span class="db-panel-ico" style="background: #b45309"><i
-                                        class="fa-solid fa-user-graduate"></i></span>
-                                <div>
-                                    <h3 class="db-panel-title">Data Alumni</h3>
-                                    <p class="db-panel-sub">Distribusi alumni berdasarkan jenjang pendidikan.</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="db-panel-body">
-                            <div class="db-chart-box">
-                                @if (count($alumniPerJenjang))
-                                    <canvas id="chartAlumni"></canvas>
-                                @else
-                                    <div class="db-chart-empty">
-                                        <i class="fa-solid fa-user-graduate"></i>
-                                        <span>Belum ada data alumni.</span>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Grafik Data per Jenjang --}}
-                <div class="db-panel">
-                    <div class="db-panel-header">
-                        <div class="db-panel-left">
-                            <span class="db-panel-ico" style="background: #8b5cc6"><i
-                                    class="fa-solid fa-layer-group"></i></span>
-                            <div>
-                                <h3 class="db-panel-title">Data per Jenjang</h3>
-                                <p class="db-panel-sub">Ringkasan santri, pendaftar, dan alumni pada {{ count($jenjangStats) }} jenjang pendidikan.
-                                </p>
-                            </div>
-                        </div>
-                        <a href="{{ $ada('admin.dashboard.jenjang') }}" class="db-panel-link">Dashboard jenjang <i
-                                class="fa-solid fa-arrow-right"></i></a>
-                    </div>
-                    <div class="db-panel-body">
-                        <div class="db-jenjang-strip">
-                            @foreach ($jenjangStats as $j)
-                                <a href="{{ route('admin.dashboard.jenjang', ['jenjang' => $j['slug']]) }}" class="db-jenjang-mini"
-                                    title="{{ $j['nama'] }}">
-                                    <span class="dot" style="background: {{ $j['warna'] }}"></span>
-                                    <span class="kode">{{ $j['kode'] }}</span>
-                                    <b>{{ number_format($j['santri'], 0, ',', '.') }}</b>
-                                    <small>santri</small>
-                                </a>
-                            @endforeach
-                        </div>
-                        <div class="db-chart-box db-chart-box-lg">
-                            @if (collect($jenjangStats)->sum(fn ($j) => $j['santri'] + $j['pendaftar'] + $j['alumni']) > 0)
-                                <canvas id="chartDataJenjang"></canvas>
-                            @else
-                                <div class="db-chart-empty">
-                                    <i class="fa-solid fa-layer-group"></i>
-                                    <span>Belum ada santri, pendaftar, atau alumni pada jenjang mana pun.</span>
-                                </div>
-                            @endif
-                        </div>
-                        <p class="db-chart-caption">Klik salah satu jenjang di atas untuk melihat data lengkapnya.</p>
-                    </div>
-                </div>
-
-                {{-- Info Harian --}}
-                <div class="db-panel">
-                    <div class="db-panel-header">
-                        <div class="db-panel-left">
-                            <span class="db-panel-ico" style="background: #e11d48"><i
-                                    class="fa-solid fa-bullhorn"></i></span>
-                            <div>
-                                <h3 class="db-panel-title">Info Harian</h3>
-                                <p class="db-panel-sub">Pengumuman dan jadwal terbaru dari pesantren.</p>
-                            </div>
-                        </div>
-                        <a href="{{ $ada('admin.info.index') }}" class="db-panel-link">Kelola Info <i
-                                class="fa-solid fa-arrow-right"></i></a>
-                    </div>
-                    <div class="db-panel-body">
-                        <div class="db-info-list">
-                            @if (count($infoHarian))
-                                @foreach ($infoHarian as $info)
-                                    @php
-                                        if ($info->jenis === 'jadwal') {
-                                            $jenjangClass = 'jadwal';
-                                            $icoColor = '#12a67a';
-                                        } elseif ($info->penting) {
-                                            $jenjangClass = 'penting';
-                                            $icoColor = '#e11d48';
-                                        } else {
-                                            $jenjangClass = 'aktif';
-                                            $icoColor = '#12a67a';
-                                        }
-                                        $ikonInfo = $info->ikon ?? 'fa-circle-info';
-                                        $tglLabel = $info->waktu_label ?? '';
-                                        $kategoriLabel = $info->kategori ?? '-';
-                                    @endphp
-                                    <div class="db-info-item">
-                                        <span class="db-info-ico" style="background: {{ $icoColor }}"><i
-                                                class="fa-solid {{ $ikonInfo }}"></i></span>
-                                        <div class="db-info-content">
-                                            <div class="db-info-title">{{ $info->judul }}</div>
-                                            <div class="db-info-meta">
-                                                <span><i class="fa-regular fa-calendar"></i>{{ $tglLabel }}</span>
-                                                <span><i class="fa-solid fa-tag"></i>{{ $kategoriLabel }}</span>
-                                            </div>
-                                        </div>
-                                        <span
-                                            class="db-info-pill {{ $jenjangClass }}">{{ ucfirst($jenjangClass) }}</span>
-                                    </div>
-                                @endforeach
-                            @else
-                                <div class="db-empty">
-                                    <i class="fa-regular fa-bell"></i>
-                                    <div>Belum ada info harian yang aktif.</div>
-                                    @if ($user->role == 'super_admin')
-                                        <div class="mt-3"><a href="{{ $ada('admin.info.create') }}"
-                                                class="db-panel-link">Tambah Info <i class="fa-solid fa-plus"></i></a>
-                                        </div>
-                                    @endif
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-            </div>
 
             {{-- KANAN: KALENDER ===================== --}}
             <div class="db-right" x-data="kalenderApp()" @keydown.escape.window="tutupModal()"
@@ -3312,8 +3414,12 @@
                                                     </span>
                                                     <span><i class="fa-regular fa-clock"></i> <span
                                                             x-text="note.time"></span></span>
-                                                    <span x-show="!note.editable"><i class="fa-solid fa-lock"></i> Info
-                                                        Harian</span>
+                                                    <span x-show="!note.editable"><i class="fa-solid fa-lock"></i> <span
+                                                            x-text="note.sumber || 'Info Harian'"></span></span>
+                                                    <a x-show="note.url" :href="note.url"
+                                                        class="font-bold text-emerald-600 hover:underline dark:text-emerald-400">
+                                                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka
+                                                    </a>
                                                 </div>
                                             </div>
                                             <div class="db-note-actions" x-show="note.editable">
@@ -3386,6 +3492,645 @@
                     </div>
                 </div>
             </div>
+        {{-- ===================== HEADER ===================== --}}
+        <div class="db-header">
+            <div class="db-greeting">
+                <div class="flex items-center gap-2 mb-1">
+                    {{-- Badge Role Dinamis --}}
+                    @if (auth()->user()->role === 'super_admin')
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase tracking-wider">Super
+                            Administrator</span>
+                    @elseif(auth()->user()->role === 'pengurus')
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase tracking-wider">Pengurus
+                            Pesantren</span>
+                    @elseif(auth()->user()->role === 'pembina')
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-cyan-500 border border-cyan-500/20 uppercase tracking-wider">Pembina
+                            Asrama</span>
+                    @else
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-500 border border-blue-500/20 uppercase tracking-wider">Admin
+                            Jenjang: {{ $namaJenjang }}</span>
+                    @endif
+                </div>
+
+                <h1 class="db-title">Assalamu’alaikum, <span>{{ $namaDepan }}</span> <i class="fa-solid fa-hands-praying"
+                        style="font-size:0.75em;color:var(--gold)"></i></h1>
+
+                <p class="db-sub">
+                    @if (auth()->user()->role === 'super_admin')
+                        Selamat datang kembali di Panel Utama Super Admin Pondok Pesantren Babul Hasanah.
+                    @elseif(auth()->user()->role === 'pengurus')
+                        Selamat datang kembali. Berikut rekapitulasi pengawasan menyeluruh aktivitas
+                        pondok hari ini.
+                    @elseif(auth()->user()->role === 'pembina')
+                        Selamat datang di Panel Manajemen Pembina Asrama. Pantau data
+                        santri dan progres unit Anda di sini.
+                    @else
+                        Selamat datang di Panel Kontrol Admin Jenjang <strong>{{ $namaJenjang }}</strong>. Pantau data
+                        santri dan progres unit Anda di sini.
+                    @endif
+                </p>
+            </div>
+
+            <div class="db-meta">
+                <button type="button" class="db-cal-jump"
+                    onclick="document.getElementById('db-kalender')?.scrollIntoView({behavior:'smooth', block:'start'})"
+                    title="Buka kalender" aria-label="Buka kalender">
+                    <i class="fa-solid fa-calendar-days"></i>
+                </button>
+                <span class="db-date">{{ $tanggal }}</span>
+                <div class="db-avatar-wrap" @click="location.href='{{ route('admin.profil') }}'">
+                    @include('partials.avatar', [
+                        'user' => $user,
+                        'class' => 'h-full w-full text-sm',
+                        'ring' => '',
+                    ])
+                </div>
+            </div>
+
+            {{-- Aksi cepat utama --}}
+            @php
+                $aksiCepat = [
+                    ['Tambah Berita', 'fa-plus', $ada('admin.berita.create'), true],
+                    ['Data Santri', 'fa-users', $ada('admin.santri.index'), false],
+                    ['Pendaftaran', 'fa-file-signature', $ada('admin.pendaftaran.index'), false],
+                    ['Dashboard Jenjang', 'fa-layer-group', $ada('admin.dashboard.jenjang'), false],
+                    ['Lihat Website', 'fa-globe', $ada('home'), false],
+                ];
+            @endphp
+            <div class="db-hero-actions">
+                @foreach ($aksiCepat as [$labelAksi, $ikonAksi, $urlAksi, $utama])
+                    @if ($urlAksi)
+                        <a href="{{ $urlAksi }}" class="db-hero-btn {{ $utama ? 'primary' : '' }}">
+                            <i class="fa-solid {{ $ikonAksi }}"></i>{{ $labelAksi }}
+                        </a>
+                    @endif
+                @endforeach
+            </div>
+        </div>
+
+        {{-- ===================== NOTIFIKASI BARU ===================== --}}
+        @php
+            $notifDashboard = \App\Support\NotifikasiAdmin::ringkasan(3);
+            $daftarNotifBaru = collect($notifDashboard['daftar'])->where('baru', true);
+        @endphp
+        @if ($daftarNotifBaru->isNotEmpty())
+            <div
+                class="mb-5 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10 sm:flex-row sm:items-start">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white">
+                    <i class="fa-solid fa-bell"></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-black text-emerald-900 dark:text-emerald-200">
+                        {{ $notifDashboard['belumDibaca'] }} notifikasi baru dari berbagai modul
+                    </p>
+                    <div class="mt-1.5 space-y-1">
+                        @foreach ($daftarNotifBaru as $item)
+                            <a href="{{ $item['url'] }}"
+                                class="flex items-center gap-2 text-[11px] font-semibold text-emerald-800 hover:underline dark:text-emerald-300">
+                                <i class="fa-solid {{ $item['ikon'] }} w-3 text-center text-[9px]"></i>
+                                <span class="truncate">{{ $item['judul'] }}</span>
+                                <span class="shrink-0 text-emerald-600/70 dark:text-emerald-400/70">&middot;
+                                    {{ $item['label'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+                <form method="POST" action="{{ route('admin.notifikasi.dibaca') }}" class="shrink-0">
+                    @csrf
+                    <button type="submit"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] font-black text-emerald-700 shadow-sm transition hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/70">
+                        <i class="fa-solid fa-check-double text-[10px]"></i> Tandai dibaca
+                    </button>
+                </form>
+            </div>
+        @endif
+
+        {{-- ===================== STAT CARDS ===================== --}}
+        <div class="db-stats">
+            @php
+                $statCards = [
+                    [
+                        'label' => 'Santri Aktif',
+                        'value' => $totalSantri,
+                        'icon' => 'fa-users',
+                        'variant' => 'accent',
+                        'desc' => $komposisiKelamin,
+                    ],
+                    [
+                        'label' => 'Pendaftar',
+                        'value' => $totalPendaftar,
+                        'icon' => 'fa-file-signature',
+                        'variant' => 'blue',
+                        'desc' => $pendaftarMenunggu . ' menunggu verifikasi',
+                    ],
+                    [
+                        'label' => 'Guru',
+                        'value' => $totalGuru,
+                        'icon' => 'fa-chalkboard-user',
+                        'variant' => 'sky',
+                        'desc' => $totalGuru > 0
+                            ? $guruAktif . ' aktif dari ' . $totalGuru . ' guru'
+                            : 'Belum ada data guru',
+                    ],
+                    [
+                        'label' => 'Pengguna',
+                        'value' => $totalPengguna,
+                        'icon' => 'fa-user-shield',
+                        'variant' => 'violet',
+                        'desc' => 'Akun terdaftar di sistem',
+                    ],
+                    [
+                        'label' => 'Berita',
+                        'value' => $totalBerita,
+                        'icon' => 'fa-newspaper',
+                        'variant' => 'gold',
+                        'desc' => $beritaBulanIni . ' artikel bulan ini',
+                    ],
+                    [
+                        'label' => 'Prestasi',
+                        'value' => $jmlPrestasi,
+                        'icon' => 'fa-trophy',
+                        'variant' => 'rose',
+                        'desc' => 'Prestasi santri tercatat',
+                    ],
+                    [
+                        'label' => 'Alumni',
+                        'value' => $totalAlumni,
+                        'icon' => 'fa-user-graduate',
+                        'variant' => 'indigo',
+                        'desc' => 'Lulusan tercatat',
+                    ],
+                    [
+                        'label' => 'Galeri',
+                        'value' => $jmlGaleri,
+                        'icon' => 'fa-images',
+                        'variant' => 'teal',
+                        'desc' => $totalPengumuman . ' pengumuman tercatat',
+                    ],
+                ];
+            @endphp
+            @foreach ($statCards as $s)
+                <div class="db-stat db-stat-{{ $s['variant'] }}">
+                    <div class="db-stat-head">
+                        <span class="db-stat-label">{{ $s['label'] }}</span>
+                        <span class="db-stat-ico"
+                            style="background: var(--{{ $s['variant'] }}); color: var(--on-{{ $s['variant'] }})"><i
+                                class="fa-solid {{ $s['icon'] }}"></i></span>
+                    </div>
+                    <div class="db-stat-num"><b>{{ number_format($s['value'], 0, ',', '.') }}</b></div>
+                    <small class="db-stat-desc"><i class="fa-solid fa-circle"></i>{{ $s['desc'] }}</small>
+                </div>
+            @endforeach
+        </div>
+
+        {{-- ===================== ANTREAN & AKTIVITAS ===================== --}}
+        <div class="db-overview-grid">
+            {{-- Antrean Menunggu --}}
+            <div class="db-panel">
+                <div class="db-panel-header">
+                    <div class="db-panel-left">
+                        <span class="db-panel-ico" style="background: var(--rose)"><i
+                                class="fa-solid fa-inbox"></i></span>
+                        <div>
+                            <h3 class="db-panel-title">Antrean Menunggu</h3>
+                            <p class="db-panel-sub">Permohonan yang perlu ditinjau atau diverifikasi.</p>
+                        </div>
+                    </div>
+                    @if ($totalAntrean > 0)
+                        <span class="db-count-pill">{{ number_format($totalAntrean, 0, ',', '.') }} menunggu</span>
+                    @else
+                        <span class="db-badge db-badge-ok"><i class="fa-solid fa-circle-check"></i> Semua Beres</span>
+                    @endif
+                </div>
+
+                @php
+                    $antreanItems = [
+                        [
+                            'label' => 'Pendaftar Baru',
+                            'desc' => 'Menunggu verifikasi pendaftaran',
+                            'count' => $pendaftarMenunggu,
+                            'icon' => 'fa-file-signature',
+                            'tone' => 'blue',
+                            'link' => $ada('admin.pendaftaran.index'),
+                        ],
+                        [
+                            'label' => 'Izin Pulang',
+                            'desc' => 'Menunggu persetujuan',
+                            'count' => $izinMenunggu,
+                            'icon' => 'fa-person-walking-arrow-right',
+                            'tone' => 'accent',
+                            'link' => $ada('admin.izin.index'),
+                        ],
+                        [
+                            'label' => 'Legalisir Alumni',
+                            'desc' => 'Menunggu diproses',
+                            'count' => $legalisirMenunggu,
+                            'icon' => 'fa-stamp',
+                            'tone' => 'gold',
+                            'link' => $ada('admin.legalisir.index'),
+                        ],
+                        [
+                            'label' => 'Pengajuan Perubahan',
+                            'desc' => 'Menunggu ditinjau admin',
+                            'count' => $pengajuanMenunggu,
+                            'icon' => 'fa-pen-to-square',
+                            'tone' => 'rose',
+                            'link' => $ada('admin.pengajuan.index'),
+                        ],
+                        [
+                            'label' => 'Absensi Guru',
+                            'desc' => 'Menunggu verifikasi admin jenjang',
+                            'count' => $absensiGuruMenunggu ?? 0,
+                            'icon' => 'fa-chalkboard-user',
+                            'tone' => 'violet',
+                            'link' => $ada('admin.absensi-guru.index'),
+                        ],
+                    ];
+                @endphp
+
+                @if ($totalAntrean > 0)
+                    <div class="db-antrean-list">
+                        @foreach ($antreanItems as $item)
+                            @php
+                                $tagAntrean = $item['link'] ? 'a' : 'div';
+                                $adaIsi = $item['count'] > 0;
+                            @endphp
+                            <{{ $tagAntrean }} @if ($item['link']) href="{{ $item['link'] }}" @endif
+                                class="db-antrean-item">
+                                <span class="db-antrean-ico"
+                                    style="background: var(--{{ $item['tone'] }}-soft); color: var(--{{ $item['tone'] }})">
+                                    <i class="fa-solid {{ $item['icon'] }}"></i>
+                                </span>
+                                <div class="db-antrean-main">
+                                    <div class="db-antrean-title">{{ $item['label'] }}</div>
+                                    <div class="db-antrean-sub">{{ $item['desc'] }}</div>
+                                </div>
+                                <span class="db-antrean-count"
+                                    style="background: {{ $adaIsi ? 'var(--' . $item['tone'] . '-soft)' : 'var(--chip)' }}; color: {{ $adaIsi ? 'var(--' . $item['tone'] . ')' : 'var(--muted)' }}">
+                                    {{ number_format($item['count'], 0, ',', '.') }}
+                                </span>
+                                @if ($item['link'])
+                                    <i class="fa-solid fa-chevron-right db-antrean-arrow"></i>
+                                @endif
+                                </{{ $tagAntrean }}>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="db-empty" style="padding: 30px 16px;">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <div>Tidak ada antrean yang menunggu tindakan saat ini.</div>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Aktivitas Terbaru --}}
+            <div class="db-panel">
+                <div class="db-panel-header">
+                    <div class="db-panel-left">
+                        <span class="db-panel-ico" style="background: var(--violet)"><i
+                                class="fa-solid fa-clock-rotate-left"></i></span>
+                        <div>
+                            <h3 class="db-panel-title">Aktivitas Terbaru</h3>
+                            <p class="db-panel-sub">Jejak perubahan data terakhir di panel admin.</p>
+                        </div>
+                    </div>
+                    <a href="{{ $ada('admin.log.index') }}" class="db-panel-link">Semua log <i
+                            class="fa-solid fa-arrow-right"></i></a>
+                </div>
+
+                @if ($logTerbaru->isNotEmpty())
+                    <div class="db-act-list">
+                        @foreach ($logTerbaru as $log)
+                            @php
+                                $namaLog = $log->user->name ?? 'Sistem';
+                            @endphp
+                            <div class="db-act-item">
+                                <span class="db-act-avatar">{{ mb_strtoupper(mb_substr($namaLog, 0, 1)) }}</span>
+                                <div class="db-act-main">
+                                    <div class="db-act-user">{{ $namaLog }}</div>
+                                    <div class="db-act-text">{{ $log->aksi }}</div>
+                                </div>
+                                <span class="db-act-time"
+                                    title="{{ $log->created_at?->locale('id')->translatedFormat('d M Y H:i') }}">
+                                    {{ $log->created_at?->locale('id')->diffForHumans() ?? '-' }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="db-empty" style="padding: 30px 16px;">
+                        <i class="fa-regular fa-clock"></i>
+                        <div>Belum ada aktivitas admin yang tercatat.</div>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        {{-- ===================== MAIN LAYOUT ===================== --}}
+        <div class="db-main">
+
+            {{-- KIRI: CHARTS & INFO ===================== --}}
+            <div class="db-left">
+
+                {{-- Pendaftar & Berita Terbaru --}}
+                <div class="db-two-grid">
+                    {{-- Pendaftar Terbaru --}}
+                    <div class="db-panel">
+                        <div class="db-panel-header">
+                            <div class="db-panel-left">
+                                <span class="db-panel-ico" style="background: var(--blue)"><i
+                                        class="fa-solid fa-user-plus"></i></span>
+                                <div>
+                                    <h3 class="db-panel-title">Pendaftar Terbaru</h3>
+                                    <p class="db-panel-sub">Pendaftaran yang baru masuk.</p>
+                                </div>
+                            </div>
+                            <a href="{{ $ada('admin.pendaftaran.index') }}" class="db-panel-link">Lihat semua <i
+                                    class="fa-solid fa-arrow-right"></i></a>
+                        </div>
+                        <div class="db-panel-body" style="padding: 16px 18px;">
+                            @if ($pendaftarTerbaru->isNotEmpty())
+                                @php
+                                    $urlPendaftaran = $ada('admin.pendaftaran.index');
+                                @endphp
+                                <div class="db-mini-list">
+                                    @foreach ($pendaftarTerbaru as $p)
+                                        @php
+                                            $pNama = $p->nama_lengkap ?: 'Pendaftar';
+                                            $pStatus = strtolower((string) ($p->status_pendaftaran ?: 'pending'));
+                                            [$pLabel, $pClass] = match ($pStatus) {
+                                                'diterima' => ['Diterima', 'db-badge-ok'],
+                                                'ditolak' => ['Ditolak', 'db-badge-bad'],
+                                                default => ['Menunggu', 'db-badge-wait'],
+                                            };
+                                            $pJenjang = $p->jenjang_tujuan
+                                                ? (\App\Support\Jenjang::cari($p->jenjang_tujuan)['kode'] ??
+                                                    $p->jenjang_tujuan)
+                                                : '-';
+                                        @endphp
+                                        <a href="{{ $urlPendaftaran }}" class="db-mini-item">
+                                            <span
+                                                class="db-mini-avatar">{{ mb_strtoupper(mb_substr($pNama, 0, 1)) }}</span>
+                                            <div class="db-mini-main">
+                                                <div class="db-mini-title">{{ $pNama }}</div>
+                                                <div class="db-mini-sub">
+                                                    <span>{{ $pJenjang }}</span>
+                                                    <span>&middot;</span>
+                                                    <span>{{ $p->created_at?->locale('id')->translatedFormat('d M Y') ?? '-' }}</span>
+                                                    <span class="db-badge {{ $pClass }}">{{ $pLabel }}</span>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="db-empty" style="padding: 24px 12px;">
+                                    <i class="fa-solid fa-user-plus"></i>
+                                    <div>Belum ada pendaftar yang masuk.</div>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    {{-- Berita Terbaru --}}
+                    <div class="db-panel">
+                        <div class="db-panel-header">
+                            <div class="db-panel-left">
+                                <span class="db-panel-ico" style="background: var(--gold)"><i
+                                        class="fa-solid fa-newspaper"></i></span>
+                                <div>
+                                    <h3 class="db-panel-title">Berita Terbaru</h3>
+                                    <p class="db-panel-sub">{{ $totalBerita }} berita telah tayang.</p>
+                                </div>
+                            </div>
+                            <a href="{{ $ada('admin.berita.index') }}" class="db-panel-link">Kelola <i
+                                    class="fa-solid fa-arrow-right"></i></a>
+                        </div>
+                        <div class="db-panel-body" style="padding: 16px 18px;">
+                            @if ($beritaTerbaru->isNotEmpty())
+                                <div class="db-mini-list">
+                                    @foreach ($beritaTerbaru as $b)
+                                        @php
+                                            $bUrl = $ada('admin.berita.edit', $b) ?? $ada('admin.berita.index');
+                                        @endphp
+                                        <a href="{{ $bUrl }}" class="db-news-item">
+                                            <img src="{{ $b->gambar_url }}" alt="{{ $b->judul }}"
+                                                class="db-news-thumb" loading="lazy">
+                                            <div class="db-news-main">
+                                                <div class="db-news-title">{{ $b->judul }}</div>
+                                                <div class="db-news-meta">
+                                                    <span><i class="fa-solid fa-tag"></i>
+                                                        {{ $b->kategori ?: 'Umum' }}</span>
+                                                    <span><i class="fa-regular fa-calendar"></i>
+                                                        {{ $b->tanggal_terbit?->locale('id')->translatedFormat('d M Y') ?? '-' }}</span>
+                                                    @if ($b->baru)
+                                                        <span class="db-badge db-badge-ok">Baru</span>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="db-empty" style="padding: 24px 12px;">
+                                    <i class="fa-regular fa-newspaper"></i>
+                                    <div>Belum ada berita yang diterbitkan.</div>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Grafik Pendaftar per Jenjang --}}
+                <div class="db-panel">
+                    <div class="db-panel-header">
+                        <div class="db-panel-left">
+                            <span class="db-panel-ico" style="background: #2563eb"><i
+                                    class="fa-solid fa-chart-bar"></i></span>
+                            <div>
+                                <h3 class="db-panel-title">Pendaftar per Jenjang</h3>
+                                <p class="db-panel-sub">Distribusi calon santri berdasarkan jenjang tujuan pendaftaran.</p>
+                            </div>
+                        </div>
+                        <a href="{{ $ada('admin.pendaftaran.index') }}" class="db-panel-link">Lihat semua <i
+                                class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <div class="db-panel-body" style="align-items: flex-start;">
+                        <div class="db-chart-box db-chart-box-sm">
+                            @if (collect($jenjangStats)->sum('pendaftar') > 0)
+                                <canvas id="chartJenjang"></canvas>
+                            @else
+                                <div class="db-chart-empty">
+                                    <i class="fa-solid fa-chart-bar"></i>
+                                    <span>Belum ada data pendaftar.</span>
+                                </div>
+                            @endif
+                        </div>
+                        <p class="db-chart-caption">Jumlah pendaftar yang telah dikumpulkan per jenjang pendidikan.</p>
+                    </div>
+                </div>
+
+                {{-- Grafik Santri & Alumni --}}
+                <div class="db-charts-grid">
+                    <div class="db-panel">
+                        <div class="db-panel-header">
+                            <div class="db-panel-left">
+                                <span class="db-panel-ico" style="background: #12a67a"><i
+                                        class="fa-solid fa-people-group"></i></span>
+                                <div>
+                                    <h3 class="db-panel-title">Data Santri Aktif</h3>
+                                    <p class="db-panel-sub">Komposisi santri berdasarkan jenjang pendidikan.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="db-panel-body">
+                            <div class="db-chart-box">
+                                @if (count($santriPerJenjang))
+                                    <canvas id="chartSantri"></canvas>
+                                @else
+                                    <div class="db-chart-empty">
+                                        <i class="fa-solid fa-people-group"></i>
+                                        <span>Belum ada data santri.</span>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="db-panel">
+                        <div class="db-panel-header">
+                            <div class="db-panel-left">
+                                <span class="db-panel-ico" style="background: #b45309"><i
+                                        class="fa-solid fa-user-graduate"></i></span>
+                                <div>
+                                    <h3 class="db-panel-title">Data Alumni</h3>
+                                    <p class="db-panel-sub">Distribusi alumni berdasarkan jenjang pendidikan.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="db-panel-body">
+                            <div class="db-chart-box">
+                                @if (count($alumniPerJenjang))
+                                    <canvas id="chartAlumni"></canvas>
+                                @else
+                                    <div class="db-chart-empty">
+                                        <i class="fa-solid fa-user-graduate"></i>
+                                        <span>Belum ada data alumni.</span>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Grafik Data per Jenjang --}}
+                <div class="db-panel">
+                    <div class="db-panel-header">
+                        <div class="db-panel-left">
+                            <span class="db-panel-ico" style="background: #8b5cc6"><i
+                                    class="fa-solid fa-layer-group"></i></span>
+                            <div>
+                                <h3 class="db-panel-title">Data per Jenjang</h3>
+                                <p class="db-panel-sub">Ringkasan santri, pendaftar, dan alumni pada {{ count($jenjangStats) }} jenjang pendidikan.
+                                </p>
+                            </div>
+                        </div>
+                        <a href="{{ $ada('admin.dashboard.jenjang') }}" class="db-panel-link">Dashboard jenjang <i
+                                class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <div class="db-panel-body">
+                        <div class="db-jenjang-strip">
+                            @foreach ($jenjangStats as $j)
+                                <a href="{{ route('admin.dashboard.jenjang', ['jenjang' => $j['slug']]) }}" class="db-jenjang-mini"
+                                    title="{{ $j['nama'] }}">
+                                    <span class="dot" style="background: {{ $j['warna'] }}"></span>
+                                    <span class="kode">{{ $j['kode'] }}</span>
+                                    <b>{{ number_format($j['santri'], 0, ',', '.') }}</b>
+                                    <small>santri</small>
+                                </a>
+                            @endforeach
+                        </div>
+                        <div class="db-chart-box db-chart-box-lg">
+                            @if (collect($jenjangStats)->sum(fn ($j) => $j['santri'] + $j['pendaftar'] + $j['alumni']) > 0)
+                                <canvas id="chartDataJenjang"></canvas>
+                            @else
+                                <div class="db-chart-empty">
+                                    <i class="fa-solid fa-layer-group"></i>
+                                    <span>Belum ada santri, pendaftar, atau alumni pada jenjang mana pun.</span>
+                                </div>
+                            @endif
+                        </div>
+                        <p class="db-chart-caption">Klik salah satu jenjang di atas untuk melihat data lengkapnya.</p>
+                    </div>
+                </div>
+
+                {{-- Info Harian --}}
+                <div class="db-panel">
+                    <div class="db-panel-header">
+                        <div class="db-panel-left">
+                            <span class="db-panel-ico" style="background: #e11d48"><i
+                                    class="fa-solid fa-bullhorn"></i></span>
+                            <div>
+                                <h3 class="db-panel-title">Info Harian</h3>
+                                <p class="db-panel-sub">Pengumuman dan jadwal terbaru dari pesantren.</p>
+                            </div>
+                        </div>
+                        <a href="{{ $ada('admin.info.index') }}" class="db-panel-link">Kelola Info <i
+                                class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <div class="db-panel-body">
+                        <div class="db-info-list">
+                            @if (count($infoHarian))
+                                @foreach ($infoHarian as $info)
+                                    @php
+                                        if ($info->jenis === 'jadwal') {
+                                            $jenjangClass = 'jadwal';
+                                            $icoColor = '#12a67a';
+                                        } elseif ($info->penting) {
+                                            $jenjangClass = 'penting';
+                                            $icoColor = '#e11d48';
+                                        } else {
+                                            $jenjangClass = 'aktif';
+                                            $icoColor = '#12a67a';
+                                        }
+                                        $ikonInfo = $info->ikon ?? 'fa-circle-info';
+                                        $tglLabel = $info->waktu_label ?? '';
+                                        $kategoriLabel = $info->kategori ?? '-';
+                                    @endphp
+                                    <div class="db-info-item">
+                                        <span class="db-info-ico" style="background: {{ $icoColor }}"><i
+                                                class="fa-solid {{ $ikonInfo }}"></i></span>
+                                        <div class="db-info-content">
+                                            <div class="db-info-title">{{ $info->judul }}</div>
+                                            <div class="db-info-meta">
+                                                <span><i class="fa-regular fa-calendar"></i>{{ $tglLabel }}</span>
+                                                <span><i class="fa-solid fa-tag"></i>{{ $kategoriLabel }}</span>
+                                            </div>
+                                        </div>
+                                        <span
+                                            class="db-info-pill {{ $jenjangClass }}">{{ ucfirst($jenjangClass) }}</span>
+                                    </div>
+                                @endforeach
+                            @else
+                                <div class="db-empty">
+                                    <i class="fa-regular fa-bell"></i>
+                                    <div>Belum ada info harian yang aktif.</div>
+                                    @if ($user->role == 'super_admin')
+                                        <div class="mt-3"><a href="{{ $ada('admin.info.create') }}"
+                                                class="db-panel-link">Tambah Info <i class="fa-solid fa-plus"></i></a>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
 
         </div>
 
@@ -3462,6 +4207,8 @@
                             category: e.category || 'Jadwal',
                             desc: e.desc || '',
                             color: e.color || this.warnaKategori(e.category || 'Jadwal'),
+                            sumber: e.sumber || 'Info Harian',
+                            url: e.url || null,
                             editable: false,
                         }));
 
