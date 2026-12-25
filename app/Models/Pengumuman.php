@@ -25,9 +25,9 @@ class Pengumuman extends Model
         'guru' => 'Guru',
     ];
 
-    protected $fillable = ['judul', 'isi', 'tanggal', 'target_jenjang', 'target_penerima', 'dibuat_oleh'];
+    protected $fillable = ['judul', 'isi', 'tanggal', 'target_jenjang', 'target_kelas', 'target_penerima', 'aktif', 'dibuat_oleh'];
 
-    protected $casts = ['tanggal' => 'date'];
+    protected $casts = ['tanggal' => 'date', 'aktif' => 'boolean'];
 
     public function pembuat()
     {

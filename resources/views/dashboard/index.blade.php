@@ -344,9 +344,36 @@
         /* ===================== MAIN LAYOUT ===================== */
         .db-main {
             display: grid;
-            grid-template-columns: 1fr 360px;
+            grid-template-columns: minmax(0, 1fr);
             gap: 24px;
             align-items: start;
+        }
+
+        /* ===================== LAYOUT: DATA + PENGUMUMAN/KALENDER ===================== */
+        .db-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+            gap: 24px;
+            align-items: start;
+        }
+
+        .db-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        .db-content > .db-stats,
+        .db-content > .db-overview-grid {
+            margin-bottom: 0;
+        }
+
+        .db-aside {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
         }
 
         .db-left {
@@ -2327,6 +2354,15 @@
                 gap: 18px;
             }
 
+            .db-layout {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 18px;
+            }
+
+            .db-aside {
+                order: -1;
+            }
+
             .db-right {
                 position: static;
             }
@@ -2607,6 +2643,9 @@
 
         .db-stats,
         .db-main,
+        .db-layout,
+        .db-content,
+        .db-aside,
         .db-left,
         .db-right,
         .db-charts-grid,
@@ -3180,318 +3219,6 @@
             <div class="db-alert bad"><i class="fa-solid fa-circle-exclamation"></i>{{ session('error') }}</div>
         @endif
 
-            {{-- KANAN: KALENDER ===================== --}}
-            <div class="db-right" x-data="kalenderApp()" @keydown.escape.window="tutupModal()"
-                x-effect="document.body.style.overflow = modalOpen ? 'hidden' : ''">
-
-                {{-- Pengumuman Terbaru (di atas kalender) --}}
-                <div class="db-panel">
-                    <div class="db-panel-header">
-                        <div class="db-panel-left">
-                            <span class="db-panel-ico" style="background: #b7791f"><i
-                                    class="fa-solid fa-bullhorn"></i></span>
-                            <div>
-                                <h3 class="db-panel-title">Pengumuman</h3>
-                                <p class="db-panel-sub">
-                                    @if ($totalPengumuman > 0)
-                                        {{ number_format($totalPengumuman, 0, ',', '.') }} pengumuman tercatat
-                                    @else
-                                        Belum ada pengumuman
-                                    @endif
-                                </p>
-                            </div>
-                        </div>
-                        <a href="{{ $ada('admin.pengumuman.index') }}" class="db-panel-link">Kelola <i
-                                class="fa-solid fa-arrow-right"></i></a>
-                    </div>
-                    <div class="db-panel-body" style="padding: 16px 18px;">
-                        @if ($pengumumanTerbaru->isNotEmpty())
-                            <div class="db-peng-list">
-                                @foreach ($pengumumanTerbaru as $p)
-                                    <a href="{{ $ada('admin.pengumuman.index') }}" class="db-peng-item">
-                                        <div class="db-peng-top">
-                                            <span class="db-peng-ico"><i class="fa-solid fa-bullhorn"></i></span>
-                                            <span class="db-peng-title">{{ $p->judul }}</span>
-                                        </div>
-                                        <div class="db-peng-meta">
-                                            <span><i
-                                                    class="fa-regular fa-calendar"></i>{{ $p->tanggal?->locale('id')->translatedFormat('d M Y') ?? '-' }}</span>
-                                            <span class="db-peng-target"
-                                                title="{{ $p->labelTarget() }}">{{ $p->labelTarget() }}</span>
-                                        </div>
-                                    </a>
-                                @endforeach
-                            </div>
-                        @else
-                            <div class="db-empty" style="padding: 28px 12px;">
-                                <i class="fa-regular fa-bullhorn"></i>
-                                <div>Belum ada pengumuman yang dipublikasikan.</div>
-                                @if ($user->bisa('pengumuman.ubah'))
-                                    <div class="mt-3"><a href="{{ $ada('admin.pengumuman.index') }}"
-                                            class="db-panel-link">Tulis Pengumuman <i
-                                                class="fa-solid fa-plus"></i></a></div>
-                                @endif
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="db-cal-panel" id="db-kalender">
-                    <div class="db-cal-header">
-                        <div class="db-cal-top">
-                            <div class="db-cal-title"><i class="fa-solid fa-calendar-days"></i> Kalender Kegiatan</div>
-                            <button type="button" class="db-cal-today-btn" @click="keHariIni()">
-                                <i class="fa-solid fa-location-crosshairs"></i> Hari ini
-                            </button>
-                        </div>
-                        <div class="db-cal-nav">
-                            <button type="button" class="db-cal-btn" @click="prevMonth()"
-                                aria-label="Bulan sebelumnya"><i class="fa-solid fa-chevron-left"></i></button>
-                            <span class="db-cal-month">
-                                <span x-text="namaBulan"></span>
-                                <small x-text="tanggal.getFullYear()"></small>
-                            </span>
-                            <button type="button" class="db-cal-btn" @click="nextMonth()"
-                                aria-label="Bulan berikutnya"><i class="fa-solid fa-chevron-right"></i></button>
-                        </div>
-                    </div>
-
-                    {{-- Notifikasi catatan hari ini --}}
-                    <button type="button" class="db-cal-notif" x-show="catatanHariIni.length" x-cloak
-                        @click="bukaTanggal(todayKey)">
-                        <i class="fa-solid fa-bell"></i>
-                        <span><b x-text="catatanHariIni.length"></b> catatan untuk hari ini — ketuk untuk melihat</span>
-                        <i class="fa-solid fa-chevron-right"></i>
-                    </button>
-
-                    <div class="db-cal-body">
-                        <div class="db-cal-week">
-                            <div class="db-cal-day-name weekend">Min</div>
-                            <div class="db-cal-day-name">Sen</div>
-                            <div class="db-cal-day-name">Sel</div>
-                            <div class="db-cal-day-name">Rab</div>
-                            <div class="db-cal-day-name">Kam</div>
-                            <div class="db-cal-day-name">Jum</div>
-                            <div class="db-cal-day-name weekend">Sab</div>
-                        </div>
-                        <div class="db-cal-days">
-                            <template x-for="i in hariSebelum" :key="'p' + i">
-                                <div class="db-cal-day other"></div>
-                            </template>
-                            <template x-for="i in jumlahHari" :key="'d' + i">
-                                <button type="button" class="db-cal-day"
-                                    :class="{
-                                        'today': isToday(i),
-                                        'selected': isSelected(i)
-                                    }"
-                                    @click="pilihHari(i)" :aria-label="labelHari(i)">
-                                    <span class="day-num" x-text="i"></span>
-                                    <span class="day-mark" x-show="jumlahCatatan(i) > 0" aria-hidden="true">
-                                        <i class="fa-solid fa-note-sticky"
-                                            :style="'color:' + warnaTampil(warnaHari(i)[0] || '#12a67a')"></i>
-                                    </span>
-                                    <span class="day-plus" x-show="jumlahCatatan(i) === 0" aria-hidden="true">
-                                        <i class="fa-solid fa-plus"></i>
-                                    </span>
-                                    <span class="day-count" x-show="jumlahCatatan(i) > 1" x-text="jumlahCatatan(i)"></span>
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-
-                    <div class="db-cal-legend">
-                        <span><i :style="'background:' + warnaTampil('#12a67a')"></i> Jadwal</span>
-                        <span><i :style="'background:' + warnaTampil('#b45309')"></i> Agenda</span>
-                        <span><i :style="'background:' + warnaTampil('#2563eb')"></i> Pengumuman</span>
-                        <span><i :style="'background:' + warnaTampil('#e11d48')"></i> Libur</span>
-                    </div>
-
-                    <div class="db-cal-add">
-                        <p class="db-cal-add-hint">Ketuk tanggal untuk melihat<br>atau menambah catatan.</p>
-                        <div class="db-cal-actions">
-                            <button type="button" class="db-cal-action" @click="bukaTanggal(dipilih || todayKey)"
-                                title="Lihat catatan" aria-label="Lihat catatan">
-                                <i class="fa-solid fa-note-sticky"></i>
-                                <span class="db-cal-action-label">Lihat</span>
-                                <span class="db-cal-action-badge"
-                                    x-show="catatanPada(dipilih || todayKey).length > 0"
-                                    x-text="catatanPada(dipilih || todayKey).length"></span>
-                            </button>
-                            <button type="button" class="db-cal-action primary" @click="bukaTambah()"
-                                title="Tambah catatan" aria-label="Tambah catatan">
-                                <i class="fa-solid fa-plus"></i>
-                                <span class="db-cal-action-label">Tambah</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Event List --}}
-                <div class="mt-4">
-                    <div class="db-panel-header" style="border-bottom: none; padding: 0;">
-                        <div class="db-panel-left">
-                            <span class="db-panel-ico" style="background: var(--ink); color: var(--surface)"><i
-                                    class="fa-solid fa-list-check"></i></span>
-                            <div>
-                                <h3 class="db-panel-title">Kegiatan Mendatang</h3>
-                                <p class="db-panel-sub">Jadwal pesantren dan catatan Anda.</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="db-panel-body" style="padding-top: 0;">
-                        <div class="db-event-list">
-                            <template x-if="agendaMendatang.length === 0">
-                                <div class="text-center py-6 text-slate-500 dark:text-slate-400 text-sm">
-                                    <i class="fa-regular fa-calendar-check"></i>
-                                    <p class="mt-2">Belum ada kegiatan mendatang.</p>
-                                </div>
-                            </template>
-                            <template x-for="ev in agendaMendatang" :key="ev.id">
-                                <button type="button" class="db-event-item" @click="bukaTanggal(ev.date)">
-                                    <div class="db-event-ico"
-                                        :style="'background:' + hexSoft(ev.color) + '; color:' + warnaTampil(ev.color)">
-                                        <i class="fa-solid" :class="ev.editable ? 'fa-note-sticky' : 'fa-calendar-day'"></i>
-                                    </div>
-                                    <div class="db-event-content">
-                                        <div class="db-event-title" x-text="ev.title"></div>
-                                        <div class="db-event-meta">
-                                            <span><i class="fa-regular fa-calendar"></i><span
-                                                    x-text="formatTanggal(ev.date)"></span></span>
-                                            <span><i class="fa-regular fa-clock"></i><span x-text="ev.time"></span></span>
-                                            <span><i class="fa-solid fa-tag"></i><span x-text="ev.category"></span></span>
-                                        </div>
-                                    </div>
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Tombol cepat kalender (tampil di mobile) --}}
-                <div class="db-cal-fab">
-                    <button type="button" class="db-cal-fab-btn" @click="bukaTanggal(dipilih || todayKey)"
-                        title="Lihat catatan" aria-label="Lihat catatan">
-                        <i class="fa-solid fa-note-sticky"></i>
-                        <span class="db-cal-fab-badge" x-show="catatanPada(dipilih || todayKey).length > 0" x-cloak
-                            x-text="catatanPada(dipilih || todayKey).length"></span>
-                    </button>
-                    <button type="button" class="db-cal-fab-btn primary" @click="bukaTambah()" title="Tambah catatan"
-                        aria-label="Tambah catatan">
-                        <i class="fa-solid fa-plus"></i>
-                    </button>
-                </div>
-
-                {{-- MODAL: Detail & Form Catatan --}}
-                <div class="db-modal" x-show="modalOpen" x-cloak x-transition.opacity>
-                    <div class="db-modal-backdrop" @click="tutupModal()"></div>
-                    <div class="db-modal-card">
-                        <div class="db-modal-head">
-                            <div class="db-modal-head-row">
-                                <span class="db-modal-ico"><i class="fa-solid fa-calendar-day"></i></span>
-                                <div class="min-w-0">
-                                    <p class="db-modal-date" x-text="judulTanggal"></p>
-                                    <p class="db-modal-sub" x-text="subjudulTanggal"></p>
-                                </div>
-                                <button type="button" class="db-modal-close" @click="tutupModal()"
-                                    aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                        </div>
-
-                        <div class="db-modal-body">
-                            {{-- Daftar catatan --}}
-                            <div x-show="!formMode">
-                                <div class="db-note-list" x-show="catatanTanggal.length">
-                                    <template x-for="note in catatanTanggal" :key="note.id">
-                                        <div class="db-note-card">
-                                            <span class="db-note-bar" :style="'background:' + note.color"></span>
-                                            <div class="db-note-main">
-                                                <p class="db-note-title" x-text="note.title"></p>
-                                                <p class="db-note-desc" x-show="note.desc" x-text="note.desc"></p>
-                                                <div class="db-note-meta">
-                                                    <span class="tag"
-                                                        :style="'background:' + hexSoft(note.color) + '; color:' + warnaTampil(note.color)">
-                                                        <i class="fa-solid fa-tag"></i><span x-text="note.category"></span>
-                                                    </span>
-                                                    <span><i class="fa-regular fa-clock"></i> <span
-                                                            x-text="note.time"></span></span>
-                                                    <span x-show="!note.editable"><i class="fa-solid fa-lock"></i> <span
-                                                            x-text="note.sumber || 'Info Harian'"></span></span>
-                                                    <a x-show="note.url" :href="note.url"
-                                                        class="font-bold text-emerald-600 hover:underline dark:text-emerald-400">
-                                                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka
-                                                    </a>
-                                                </div>
-                                            </div>
-                                            <div class="db-note-actions" x-show="note.editable">
-                                                <button type="button" class="db-note-icon-btn" @click="mulaiEdit(note)"
-                                                    title="Ubah catatan"><i class="fa-solid fa-pen"></i></button>
-                                                <button type="button" class="db-note-icon-btn danger"
-                                                    @click="hapusCatatan(note)" title="Hapus catatan"><i
-                                                        class="fa-solid fa-trash-can"></i></button>
-                                            </div>
-                                        </div>
-                                    </template>
-                                </div>
-
-                                <div class="db-note-empty" x-show="!catatanTanggal.length">
-                                    <i class="fa-regular fa-note-sticky"></i>
-                                    <p>Belum ada catatan pada tanggal ini.</p>
-                                </div>
-
-                                <button type="button" class="db-note-add" @click="mulaiTambah()">
-                                    <i class="fa-solid fa-plus"></i> Tambah catatan di tanggal ini
-                                </button>
-
-                                <p class="mt-3 text-center text-[9px] text-slate-500 dark:text-slate-400">
-                                    <i class="fa-solid fa-lock"></i> Catatan tersimpan di perangkat ini.
-                                </p>
-                            </div>
-
-                            {{-- Form tambah / ubah --}}
-                            <div x-show="formMode" x-cloak>
-                                <div class="db-note-form">
-                                    <div class="db-field">
-                                        <label>Judul Catatan</label>
-                                        <input type="text" x-model="form.judul" maxlength="120"
-                                            placeholder="Contoh: Rapat dewan asatidz">
-                                    </div>
-                                    <div class="db-field-row">
-                                        <div class="db-field">
-                                            <label>Tanggal</label>
-                                            <input type="date" x-model="form.tanggal">
-                                        </div>
-                                        <div class="db-field">
-                                            <label>Waktu</label>
-                                            <input type="time" x-model="form.waktu">
-                                        </div>
-                                    </div>
-                                    <div class="db-field">
-                                        <label>Kategori</label>
-                                        <select x-model="form.kategori">
-                                            <option value="Jadwal">Jadwal</option>
-                                            <option value="Agenda">Agenda</option>
-                                            <option value="Pengumuman">Pengumuman</option>
-                                            <option value="Libur">Libur</option>
-                                        </select>
-                                    </div>
-                                    <div class="db-field">
-                                        <label>Catatan (opsional)</label>
-                                        <textarea x-model="form.catatan" rows="3"
-                                            placeholder="Detail kegiatan, tempat, atau hal penting lainnya..."></textarea>
-                                    </div>
-                                    <div class="db-form-actions">
-                                        <button type="button" class="db-btn-primary" @click="simpanCatatan()">
-                                            <i class="fa-solid fa-floppy-disk"></i>
-                                            <span x-text="formMode === 'edit' ? 'Simpan Perubahan' : 'Simpan Catatan'"></span>
-                                        </button>
-                                        <button type="button" class="db-btn-ghost" @click="batalForm()">Batal</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         {{-- ===================== HEADER ===================== --}}
         <div class="db-header">
             <div class="db-greeting">
@@ -3609,8 +3336,11 @@
             </div>
         @endif
 
-        {{-- ===================== STAT CARDS ===================== --}}
-        <div class="db-stats">
+        {{-- ===================== LAYOUT: DATA + PENGUMUMAN/KALENDER ===================== --}}
+        <div class="db-layout">
+            <div class="db-content">
+                {{-- ===================== STAT CARDS ===================== --}}
+                <div class="db-stats">
             @php
                 $statCards = [
                     [
@@ -4132,6 +3862,322 @@
             </div>
 
 
+        </div>
+
+            </div>
+
+            {{-- KANAN: PENGUMUMAN & KALENDER ===================== --}}
+            <aside class="db-aside" x-data="kalenderApp()" @keydown.escape.window="tutupModal()"
+                x-effect="document.body.style.overflow = modalOpen ? 'hidden' : ''">
+
+                {{-- Pengumuman Terbaru (di atas kalender) --}}
+                <div class="db-panel">
+                    <div class="db-panel-header">
+                        <div class="db-panel-left">
+                            <span class="db-panel-ico" style="background: #b7791f"><i
+                                    class="fa-solid fa-bullhorn"></i></span>
+                            <div>
+                                <h3 class="db-panel-title">Pengumuman</h3>
+                                <p class="db-panel-sub">
+                                    @if ($totalPengumuman > 0)
+                                        {{ number_format($totalPengumuman, 0, ',', '.') }} pengumuman tercatat
+                                    @else
+                                        Belum ada pengumuman
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+                        <a href="{{ $ada('admin.pengumuman.index') }}" class="db-panel-link">Kelola <i
+                                class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                    <div class="db-panel-body" style="padding: 16px 18px;">
+                        @if ($pengumumanTerbaru->isNotEmpty())
+                            <div class="db-peng-list">
+                                @foreach ($pengumumanTerbaru as $p)
+                                    <a href="{{ $ada('admin.pengumuman.index') }}" class="db-peng-item">
+                                        <div class="db-peng-top">
+                                            <span class="db-peng-ico"><i class="fa-solid fa-bullhorn"></i></span>
+                                            <span class="db-peng-title">{{ $p->judul }}</span>
+                                        </div>
+                                        <div class="db-peng-meta">
+                                            <span><i
+                                                    class="fa-regular fa-calendar"></i>{{ $p->tanggal?->locale('id')->translatedFormat('d M Y') ?? '-' }}</span>
+                                            <span class="db-peng-target"
+                                                title="{{ $p->labelTarget() }}">{{ $p->labelTarget() }}</span>
+                                        </div>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="db-empty" style="padding: 28px 12px;">
+                                <i class="fa-regular fa-bullhorn"></i>
+                                <div>Belum ada pengumuman yang dipublikasikan.</div>
+                                @if ($user->bisa('pengumuman.ubah'))
+                                    <div class="mt-3"><a href="{{ $ada('admin.pengumuman.index') }}"
+                                            class="db-panel-link">Tulis Pengumuman <i
+                                                class="fa-solid fa-plus"></i></a></div>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="db-cal-panel" id="db-kalender">
+                    <div class="db-cal-header">
+                        <div class="db-cal-top">
+                            <div class="db-cal-title"><i class="fa-solid fa-calendar-days"></i> Kalender Kegiatan</div>
+                            <button type="button" class="db-cal-today-btn" @click="keHariIni()">
+                                <i class="fa-solid fa-location-crosshairs"></i> Hari ini
+                            </button>
+                        </div>
+                        <div class="db-cal-nav">
+                            <button type="button" class="db-cal-btn" @click="prevMonth()"
+                                aria-label="Bulan sebelumnya"><i class="fa-solid fa-chevron-left"></i></button>
+                            <span class="db-cal-month">
+                                <span x-text="namaBulan"></span>
+                                <small x-text="tanggal.getFullYear()"></small>
+                            </span>
+                            <button type="button" class="db-cal-btn" @click="nextMonth()"
+                                aria-label="Bulan berikutnya"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+
+                    {{-- Notifikasi catatan hari ini --}}
+                    <button type="button" class="db-cal-notif" x-show="catatanHariIni.length" x-cloak
+                        @click="bukaTanggal(todayKey)">
+                        <i class="fa-solid fa-bell"></i>
+                        <span><b x-text="catatanHariIni.length"></b> catatan untuk hari ini — ketuk untuk melihat</span>
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+
+                    <div class="db-cal-body">
+                        <div class="db-cal-week">
+                            <div class="db-cal-day-name weekend">Min</div>
+                            <div class="db-cal-day-name">Sen</div>
+                            <div class="db-cal-day-name">Sel</div>
+                            <div class="db-cal-day-name">Rab</div>
+                            <div class="db-cal-day-name">Kam</div>
+                            <div class="db-cal-day-name">Jum</div>
+                            <div class="db-cal-day-name weekend">Sab</div>
+                        </div>
+                        <div class="db-cal-days">
+                            <template x-for="i in hariSebelum" :key="'p' + i">
+                                <div class="db-cal-day other"></div>
+                            </template>
+                            <template x-for="i in jumlahHari" :key="'d' + i">
+                                <button type="button" class="db-cal-day"
+                                    :class="{
+                                        'today': isToday(i),
+                                        'selected': isSelected(i)
+                                    }"
+                                    @click="pilihHari(i)" :aria-label="labelHari(i)">
+                                    <span class="day-num" x-text="i"></span>
+                                    <span class="day-mark" x-show="jumlahCatatan(i) > 0" aria-hidden="true">
+                                        <i class="fa-solid fa-note-sticky"
+                                            :style="'color:' + warnaTampil(warnaHari(i)[0] || '#12a67a')"></i>
+                                    </span>
+                                    <span class="day-plus" x-show="jumlahCatatan(i) === 0" aria-hidden="true">
+                                        <i class="fa-solid fa-plus"></i>
+                                    </span>
+                                    <span class="day-count" x-show="jumlahCatatan(i) > 1" x-text="jumlahCatatan(i)"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="db-cal-legend">
+                        <span><i :style="'background:' + warnaTampil('#12a67a')"></i> Jadwal</span>
+                        <span><i :style="'background:' + warnaTampil('#b45309')"></i> Agenda</span>
+                        <span><i :style="'background:' + warnaTampil('#2563eb')"></i> Pengumuman</span>
+                        <span><i :style="'background:' + warnaTampil('#e11d48')"></i> Libur</span>
+                    </div>
+
+                    <div class="db-cal-add">
+                        <p class="db-cal-add-hint">Ketuk tanggal untuk melihat<br>atau menambah catatan.</p>
+                        <div class="db-cal-actions">
+                            <button type="button" class="db-cal-action" @click="bukaTanggal(dipilih || todayKey)"
+                                title="Lihat catatan" aria-label="Lihat catatan">
+                                <i class="fa-solid fa-note-sticky"></i>
+                                <span class="db-cal-action-label">Lihat</span>
+                                <span class="db-cal-action-badge"
+                                    x-show="catatanPada(dipilih || todayKey).length > 0"
+                                    x-text="catatanPada(dipilih || todayKey).length"></span>
+                            </button>
+                            <button type="button" class="db-cal-action primary" @click="bukaTambah()"
+                                title="Tambah catatan" aria-label="Tambah catatan">
+                                <i class="fa-solid fa-plus"></i>
+                                <span class="db-cal-action-label">Tambah</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Event List --}}
+                <div class="mt-4">
+                    <div class="db-panel-header" style="border-bottom: none; padding: 0;">
+                        <div class="db-panel-left">
+                            <span class="db-panel-ico" style="background: var(--ink); color: var(--surface)"><i
+                                    class="fa-solid fa-list-check"></i></span>
+                            <div>
+                                <h3 class="db-panel-title">Kegiatan Mendatang</h3>
+                                <p class="db-panel-sub">Jadwal pesantren dan catatan Anda.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="db-panel-body" style="padding-top: 0;">
+                        <div class="db-event-list">
+                            <template x-if="agendaMendatang.length === 0">
+                                <div class="text-center py-6 text-slate-500 dark:text-slate-400 text-sm">
+                                    <i class="fa-regular fa-calendar-check"></i>
+                                    <p class="mt-2">Belum ada kegiatan mendatang.</p>
+                                </div>
+                            </template>
+                            <template x-for="ev in agendaMendatang" :key="ev.id">
+                                <button type="button" class="db-event-item" @click="bukaTanggal(ev.date)">
+                                    <div class="db-event-ico"
+                                        :style="'background:' + hexSoft(ev.color) + '; color:' + warnaTampil(ev.color)">
+                                        <i class="fa-solid" :class="ev.editable ? 'fa-note-sticky' : 'fa-calendar-day'"></i>
+                                    </div>
+                                    <div class="db-event-content">
+                                        <div class="db-event-title" x-text="ev.title"></div>
+                                        <div class="db-event-meta">
+                                            <span><i class="fa-regular fa-calendar"></i><span
+                                                    x-text="formatTanggal(ev.date)"></span></span>
+                                            <span><i class="fa-regular fa-clock"></i><span x-text="ev.time"></span></span>
+                                            <span><i class="fa-solid fa-tag"></i><span x-text="ev.category"></span></span>
+                                        </div>
+                                    </div>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Tombol cepat kalender (tampil di mobile) --}}
+                <div class="db-cal-fab">
+                    <button type="button" class="db-cal-fab-btn" @click="bukaTanggal(dipilih || todayKey)"
+                        title="Lihat catatan" aria-label="Lihat catatan">
+                        <i class="fa-solid fa-note-sticky"></i>
+                        <span class="db-cal-fab-badge" x-show="catatanPada(dipilih || todayKey).length > 0" x-cloak
+                            x-text="catatanPada(dipilih || todayKey).length"></span>
+                    </button>
+                    <button type="button" class="db-cal-fab-btn primary" @click="bukaTambah()" title="Tambah catatan"
+                        aria-label="Tambah catatan">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+
+                {{-- MODAL: Detail & Form Catatan --}}
+                <div class="db-modal" x-show="modalOpen" x-cloak x-transition.opacity>
+                    <div class="db-modal-backdrop" @click="tutupModal()"></div>
+                    <div class="db-modal-card">
+                        <div class="db-modal-head">
+                            <div class="db-modal-head-row">
+                                <span class="db-modal-ico"><i class="fa-solid fa-calendar-day"></i></span>
+                                <div class="min-w-0">
+                                    <p class="db-modal-date" x-text="judulTanggal"></p>
+                                    <p class="db-modal-sub" x-text="subjudulTanggal"></p>
+                                </div>
+                                <button type="button" class="db-modal-close" @click="tutupModal()"
+                                    aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="db-modal-body">
+                            {{-- Daftar catatan --}}
+                            <div x-show="!formMode">
+                                <div class="db-note-list" x-show="catatanTanggal.length">
+                                    <template x-for="note in catatanTanggal" :key="note.id">
+                                        <div class="db-note-card">
+                                            <span class="db-note-bar" :style="'background:' + note.color"></span>
+                                            <div class="db-note-main">
+                                                <p class="db-note-title" x-text="note.title"></p>
+                                                <p class="db-note-desc" x-show="note.desc" x-text="note.desc"></p>
+                                                <div class="db-note-meta">
+                                                    <span class="tag"
+                                                        :style="'background:' + hexSoft(note.color) + '; color:' + warnaTampil(note.color)">
+                                                        <i class="fa-solid fa-tag"></i><span x-text="note.category"></span>
+                                                    </span>
+                                                    <span><i class="fa-regular fa-clock"></i> <span
+                                                            x-text="note.time"></span></span>
+                                                    <span x-show="!note.editable"><i class="fa-solid fa-lock"></i> <span
+                                                            x-text="note.sumber || 'Info Harian'"></span></span>
+                                                    <a x-show="note.url" :href="note.url"
+                                                        class="font-bold text-emerald-600 hover:underline dark:text-emerald-400">
+                                                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="db-note-actions" x-show="note.editable">
+                                                <button type="button" class="db-note-icon-btn" @click="mulaiEdit(note)"
+                                                    title="Ubah catatan"><i class="fa-solid fa-pen"></i></button>
+                                                <button type="button" class="db-note-icon-btn danger"
+                                                    @click="hapusCatatan(note)" title="Hapus catatan"><i
+                                                        class="fa-solid fa-trash-can"></i></button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div class="db-note-empty" x-show="!catatanTanggal.length">
+                                    <i class="fa-regular fa-note-sticky"></i>
+                                    <p>Belum ada catatan pada tanggal ini.</p>
+                                </div>
+
+                                <button type="button" class="db-note-add" @click="mulaiTambah()">
+                                    <i class="fa-solid fa-plus"></i> Tambah catatan di tanggal ini
+                                </button>
+
+                                <p class="mt-3 text-center text-[9px] text-slate-500 dark:text-slate-400">
+                                    <i class="fa-solid fa-lock"></i> Catatan tersimpan di perangkat ini.
+                                </p>
+                            </div>
+
+                            {{-- Form tambah / ubah --}}
+                            <div x-show="formMode" x-cloak>
+                                <div class="db-note-form">
+                                    <div class="db-field">
+                                        <label>Judul Catatan</label>
+                                        <input type="text" x-model="form.judul" maxlength="120"
+                                            placeholder="Contoh: Rapat dewan asatidz">
+                                    </div>
+                                    <div class="db-field-row">
+                                        <div class="db-field">
+                                            <label>Tanggal</label>
+                                            <input type="date" x-model="form.tanggal">
+                                        </div>
+                                        <div class="db-field">
+                                            <label>Waktu</label>
+                                            <input type="time" x-model="form.waktu">
+                                        </div>
+                                    </div>
+                                    <div class="db-field">
+                                        <label>Kategori</label>
+                                        <select x-model="form.kategori">
+                                            <option value="Jadwal">Jadwal</option>
+                                            <option value="Agenda">Agenda</option>
+                                            <option value="Pengumuman">Pengumuman</option>
+                                            <option value="Libur">Libur</option>
+                                        </select>
+                                    </div>
+                                    <div class="db-field">
+                                        <label>Catatan (opsional)</label>
+                                        <textarea x-model="form.catatan" rows="3"
+                                            placeholder="Detail kegiatan, tempat, atau hal penting lainnya..."></textarea>
+                                    </div>
+                                    <div class="db-form-actions">
+                                        <button type="button" class="db-btn-primary" @click="simpanCatatan()">
+                                            <i class="fa-solid fa-floppy-disk"></i>
+                                            <span x-text="formMode === 'edit' ? 'Simpan Perubahan' : 'Simpan Catatan'"></span>
+                                        </button>
+                                        <button type="button" class="db-btn-ghost" @click="batalForm()">Batal</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
         </div>
 
         {{-- Panel Dashboard Jenjang: Super Admin bisa kelola seluruh jenjang --}}

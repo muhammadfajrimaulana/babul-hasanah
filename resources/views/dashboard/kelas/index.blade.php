@@ -9,6 +9,8 @@
         $cardCls = 'rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900';
     @endphp
 
+    @include('dashboard._grafik-admin')
+
     <script>
         window.kelasPageData = {
             kelas: {{ \Illuminate\Support\Js::from($kelasData) }},
@@ -59,7 +61,14 @@
                 },
 
                 mulai() {
-                    setTimeout(() => { this.memuat = false; }, 320);
+                    setTimeout(() => {
+                        this.memuat = false;
+                        this.$nextTick(() => this.perbaruiGrafik());
+                    }, 320);
+
+                    ['jenjangDipilih', 'waliDipilih', 'cari', 'statusDipilih'].forEach((k) => {
+                        this.$watch(k, () => this.$nextTick(() => this.perbaruiGrafik()));
+                    });
 
                     const old = sumber.old || {};
                     if (old._form === 'kelas-edit') {
@@ -167,6 +176,102 @@
                     });
                 },
 
+                perbaruiGrafik() {
+                    if (this.memuat || !window.GrafikAdmin) return;
+
+                    const jenjang = this.ringkasanJenjang
+                        .filter((j) => !this.jenjangDipilih || j.slug === this.jenjangDipilih)
+                        .map((j) => ({
+                            label: j.kode,
+                            nama: j.nama,
+                            santri: Number(j.jumlah_santri || 0),
+                            kelas: Number(j.jumlah_kelas || 0),
+                            warna: j.warna || '#12a67a',
+                        }));
+
+                    const data = this.terfilter;
+                    const status = [
+                        data.filter((k) => k.aktif && !k.penuh).length,
+                        data.filter((k) => k.aktif && k.penuh).length,
+                        data.filter((k) => !k.aktif).length,
+                    ];
+
+                    GrafikAdmin.gambar('kelasJenjang', document.getElementById('chartKelasJenjang'), (t) => ({
+                        type: 'bar',
+                        data: {
+                            labels: jenjang.map((j) => j.label),
+                            datasets: [{
+                                label: 'Santri',
+                                data: jenjang.map((j) => j.santri),
+                                backgroundColor: jenjang.map((j) => GrafikAdmin.warna(j.warna, t.gelap)),
+                                borderRadius: 5,
+                                maxBarThickness: 22,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            indexAxis: 'y',
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: GrafikAdmin.tooltip({
+                                    displayColors: false,
+                                    callbacks: {
+                                        title: (items) => {
+                                            const j = jenjang[items[0].dataIndex];
+                                            return j.nama && j.nama !== j.label ? j.label + ' — ' + j.nama : j.label;
+                                        },
+                                        label: (ctx) => ctx.parsed.x + ' santri',
+                                        afterLabel: (ctx) => jenjang[ctx.dataIndex].kelas + ' kelas',
+                                    },
+                                }),
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    ticks: { precision: 0, font: { size: 10 }, color: t.tick },
+                                    grid: { color: t.grid },
+                                },
+                                y: {
+                                    ticks: { font: { size: 9.5 }, color: t.tick, autoSkip: false },
+                                    grid: { display: false },
+                                },
+                            },
+                        },
+                    }));
+
+                    GrafikAdmin.gambar('kelasStatus', document.getElementById('chartKelasStatus'), (t) => ({
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Tersedia', 'Penuh', 'Diarsipkan'],
+                            datasets: [{
+                                data: status,
+                                backgroundColor: [
+                                    GrafikAdmin.warna('#12a67a', t.gelap),
+                                    GrafikAdmin.warna('#e11d48', t.gelap),
+                                    GrafikAdmin.warna('#94a3b8', t.gelap),
+                                ],
+                                borderWidth: 0,
+                                hoverOffset: 14,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '68%',
+                            plugins: {
+                                legend: GrafikAdmin.legend(t),
+                                tooltip: GrafikAdmin.tooltip({
+                                    displayColors: false,
+                                    callbacks: {
+                                        label: (ctx) => ctx.label + ': ' + ctx.parsed + ' kelas',
+                                    },
+                                }),
+                            },
+                        },
+                    }));
+                },
+
                 pilihJenjang(slug) {
                     this.jenjangDipilih = this.jenjangDipilih === slug ? '' : slug;
                     this.batasTampil = 9;
@@ -256,7 +361,7 @@
         }
     </script>
 
-    <div class="space-y-5 pb-8" x-data="kelolaKelas(window.kelasPageData)" x-init="mulai()">
+    <div class="space-y-6 pb-8" x-data="kelolaKelas(window.kelasPageData)" x-init="mulai()">
 
         {{-- NOTIFIKASI --}}
         @if (session('success'))
@@ -283,48 +388,92 @@
         @endif
 
         {{-- HEADER HALAMAN --}}
-        <section class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div class="min-w-0">
-                <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                    <span>{{ $peranLabel }}</span>
-                    <i class="fa-solid fa-chevron-right text-[8px]" aria-hidden="true"></i>
-                    <span class="text-emerald-700 dark:text-emerald-400">Kelola Kelas</span>
-                </nav>
-                <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-                    Kelola Kelas
-                </h1>
-                <p class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Kelola semua kelas di {{ count($daftarJenjang) }} jenjang
-                </p>
+        <section
+            class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6">
+            <div class="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/5 blur-2xl"></div>
+            <div class="pointer-events-none absolute -bottom-28 left-24 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-10 bottom-4 text-[150px] leading-none text-white/5">
+                <i class="fa-solid fa-chalkboard"></i>
             </div>
 
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                {{-- Pilihan Tahun Ajaran (mengikuti session global) --}}
-                <form method="POST" action="{{ route('admin.tahun-ajaran') }}" class="relative w-full sm:w-auto">
-                    @csrf
-                    <label for="tahun-ajaran-kelas" class="sr-only">Tahun Ajaran</label>
-                    <i class="fa-regular fa-calendar pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[11px] text-emerald-600 dark:text-emerald-400"></i>
-                    <select id="tahun-ajaran-kelas" name="tahun_ajaran"
-                        onchange="try { localStorage.setItem('tahunAjaran', this.value); } catch (e) {} this.form.submit();"
-                        class="h-11 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white pl-9 pr-9 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:min-w-44">
-                        @foreach ($tahunPilihan as $tahun)
-                            <option value="{{ $tahun }}" @selected($tahun === $tahunAjaran)>TA {{ $tahun }}</option>
-                        @endforeach
-                    </select>
-                    <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-400"></i>
-                </form>
+            <div class="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div class="flex items-start gap-4">
+                    <span
+                        class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-lg ring-1 ring-white/20 backdrop-blur">
+                        <i class="fa-solid fa-chalkboard"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-100">
+                                Akademik
+                            </span>
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
+                                {{ $peranLabel }}
+                            </span>
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
+                                TA {{ $tahunAjaran }}
+                            </span>
+                        </div>
+                        <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+                            Kelola Kelas
+                        </h1>
+                        <p class="mt-2 max-w-2xl text-xs leading-relaxed text-emerald-50/80">
+                            Kelola semua kelas di {{ count($daftarJenjang) }} jenjang. Atur wali kelas, tingkat, dan
+                            kapasitas rombongan belajar untuk tahun ajaran aktif.
+                        </p>
+                    </div>
+                </div>
 
-                @if ($bolehUbah)
-                    <button type="button" @click="bukaTambah()"
-                        class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-black text-white shadow-lg shadow-emerald-950/15 transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 active:scale-[0.98]">
-                        <i class="fa-solid fa-plus"></i> Tambah Kelas
-                    </button>
-                @endif
+                <div class="flex flex-wrap items-center gap-2">
+                    <span
+                        class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur">
+                        <i class="fa-solid fa-door-open"></i> {{ count($kelasData) }} kelas
+                    </span>
+                    <span
+                        class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur">
+                        <i class="fa-solid fa-layer-group"></i> {{ count($daftarJenjang) }} jenjang
+                    </span>
+
+                    {{-- Pilihan Tahun Ajaran (mengikuti session global) --}}
+                    <form method="POST" action="{{ route('admin.tahun-ajaran') }}" class="relative w-full sm:w-auto">
+                        @csrf
+                        <label for="tahun-ajaran-kelas" class="sr-only">Tahun Ajaran</label>
+                        <i class="fa-regular fa-calendar pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[11px] text-emerald-100"></i>
+                        <select id="tahun-ajaran-kelas" name="tahun_ajaran"
+                            onchange="try { localStorage.setItem('tahunAjaran', this.value); } catch (e) {} this.form.submit();"
+                            class="h-11 w-full cursor-pointer appearance-none rounded-xl border border-white/20 bg-white/10 pl-9 pr-9 text-xs font-black text-white backdrop-blur transition hover:bg-white/20 focus:border-white/40 focus:outline-none focus:ring-4 focus:ring-white/10 sm:min-w-44">
+                            @foreach ($tahunPilihan as $tahun)
+                                <option value="{{ $tahun }}" class="text-slate-900" @selected($tahun === $tahunAjaran)>TA {{ $tahun }}</option>
+                            @endforeach
+                        </select>
+                        <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[9px] text-emerald-100"></i>
+                    </form>
+
+                    @if ($bolehUbah)
+                        <button type="button" @click="bukaTambah()"
+                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-white/50">
+                            <i class="fa-solid fa-plus"></i> Tambah Kelas
+                        </button>
+                    @else
+                        <span
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[11px] font-bold text-white/90 backdrop-blur">
+                            <i class="fa-solid fa-eye"></i> Mode monitoring — hanya baca
+                        </span>
+                    @endif
+                </div>
             </div>
         </section>
 
         {{-- SKELETON LOADING --}}
-        <div x-show="memuat" class="space-y-4" aria-hidden="true">
+        <div x-show="memuat" class="space-y-6" aria-hidden="true">
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                @for ($i = 0; $i < 2; $i++)
+                    <div class="h-80 animate-pulse rounded-2xl border border-emerald-200/60 bg-emerald-50/50 dark:border-emerald-500/20 dark:bg-emerald-500/10"></div>
+                @endfor
+            </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 @for ($i = 0; $i < 4; $i++)
                     <div class="flex animate-pulse items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -366,7 +515,50 @@
         </div>
 
         {{-- KONTEN UTAMA --}}
-        <div x-show="!memuat && !galatMuat" x-cloak class="space-y-5">
+        <div x-show="!memuat && !galatMuat" x-cloak class="space-y-6">
+
+            {{-- BARIS 1: GRAFIK RINGKASAN (KOTAK HIJAU) --}}
+            <section aria-label="Grafik data kelas" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div class="overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50/70 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4 dark:border-emerald-500/20">
+                        <div>
+                            <h3 class="text-sm font-black text-emerald-950 dark:text-emerald-50">Santri per Jenjang</h3>
+                            <p class="mt-0.5 text-[11px] text-emerald-700/70 dark:text-emerald-200/70">Jumlah santri pada kelas yang sesuai filter aktif.</p>
+                        </div>
+                        <span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950"
+                            x-text="statistik.totalSantri + ' santri'"></span>
+                    </div>
+                    <div class="p-4 sm:p-5">
+                        <div x-show="terfilter.length > 0" class="h-72 w-full">
+                            <canvas id="chartKelasJenjang"></canvas>
+                        </div>
+                        <div x-show="terfilter.length === 0" x-cloak
+                            class="grid h-72 place-items-center rounded-2xl border border-dashed border-emerald-300/70 bg-white/60 text-center text-xs font-semibold text-emerald-700/70 dark:border-emerald-500/30 dark:bg-slate-900/40 dark:text-emerald-200/70">
+                            Belum ada data kelas untuk filter ini.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50/70 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4 dark:border-emerald-500/20">
+                        <div>
+                            <h3 class="text-sm font-black text-emerald-950 dark:text-emerald-50">Status Kelas</h3>
+                            <p class="mt-0.5 text-[11px] text-emerald-700/70 dark:text-emerald-200/70">Sebaran kelas tersedia, penuh, dan diarsipkan.</p>
+                        </div>
+                        <span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950"
+                            x-text="statistik.totalKelas + ' kelas'"></span>
+                    </div>
+                    <div class="p-4 sm:p-5">
+                        <div x-show="terfilter.length > 0" class="h-72 w-full">
+                            <canvas id="chartKelasStatus"></canvas>
+                        </div>
+                        <div x-show="terfilter.length === 0" x-cloak
+                            class="grid h-72 place-items-center rounded-2xl border border-dashed border-emerald-300/70 bg-white/60 text-center text-xs font-semibold text-emerald-700/70 dark:border-emerald-500/30 dark:bg-slate-900/40 dark:text-emerald-200/70">
+                            Belum ada data status kelas untuk filter ini.
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             {{-- BARIS 1: 4 KARTU STATISTIK --}}
             <section aria-label="Statistik kelas" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

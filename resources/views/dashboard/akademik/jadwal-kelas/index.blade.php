@@ -9,6 +9,8 @@
         $cardCls = 'rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900';
     @endphp
 
+    @include('dashboard._grafik-admin')
+
     <script>
         window.jadwalKelasPageData = {
             jadwal: @js($jadwalData),
@@ -72,7 +74,10 @@
                 },
 
                 mulai() {
-                    setTimeout(() => { this.memuat = false; }, 280);
+                    setTimeout(() => {
+                        this.memuat = false;
+                        this.$nextTick(() => this.perbaruiGrafik());
+                    }, 280);
                     this.resetFormUpload();
 
                     const old = this.sumber.old || {};
@@ -96,6 +101,9 @@
                     });
                     ['filterKelas', 'filterTahun', 'filterSemester', 'cari'].forEach((k) => {
                         this.$watch(k, () => { this.page = 1; });
+                    });
+                    ['filterJenjang', 'filterKelas', 'filterTahun', 'filterSemester', 'cari'].forEach((k) => {
+                        this.$watch(k, () => this.$nextTick(() => this.perbaruiGrafik()));
                     });
                 },
 
@@ -225,6 +233,97 @@
                             terpilih: this.filterJenjang === j.slug
                         };
                     });
+                },
+
+                perbaruiGrafik() {
+                    if (this.memuat || !window.GrafikAdmin) return;
+
+                    const baris = this.jenjangList.map((j) => {
+                        const data = this.tersaring.filter((k) => k.jenjang === j.slug);
+                        return {
+                            label: j.kode,
+                            jumlah: data.length,
+                            unduhan: data.reduce((n, k) => n + Number(k.jumlah_unduh || 0), 0),
+                            lihatan: data.reduce((n, k) => n + Number(k.jumlah_lihat || 0), 0),
+                        };
+                    }).filter((j) => j.jumlah > 0);
+
+                    const interaksi = [this.stats.unduhan, this.stats.lihatan];
+
+                    GrafikAdmin.gambar('jadwalJenjang', document.getElementById('chartJadwalJenjang'), (t) => ({
+                        type: 'bar',
+                        data: {
+                            labels: baris.map((j) => j.label),
+                            datasets: [
+                                {
+                                    label: 'Diunduh',
+                                    data: baris.map((j) => j.unduhan),
+                                    backgroundColor: GrafikAdmin.warna('#12a67a', t.gelap),
+                                    borderRadius: 5,
+                                    maxBarThickness: 20,
+                                },
+                                {
+                                    label: 'Dilihat',
+                                    data: baris.map((j) => j.lihatan),
+                                    backgroundColor: GrafikAdmin.warna('#2563eb', t.gelap),
+                                    borderRadius: 5,
+                                    maxBarThickness: 20,
+                                },
+                            ],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            indexAxis: 'y',
+                            plugins: {
+                                legend: GrafikAdmin.legend(t, {
+                                    labels: { boxWidth: 8, padding: 10, font: { size: 9 }, color: t.legend },
+                                }),
+                                tooltip: GrafikAdmin.tooltip(),
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    ticks: { precision: 0, font: { size: 10 }, color: t.tick },
+                                    grid: { color: t.grid },
+                                },
+                                y: {
+                                    ticks: { font: { size: 9.5 }, color: t.tick, autoSkip: false },
+                                    grid: { display: false },
+                                },
+                            },
+                        },
+                    }));
+
+                    GrafikAdmin.gambar('jadwalInteraksi', document.getElementById('chartJadwalInteraksi'), (t) => ({
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Diunduh', 'Dilihat'],
+                            datasets: [{
+                                data: interaksi,
+                                backgroundColor: [
+                                    GrafikAdmin.warna('#12a67a', t.gelap),
+                                    GrafikAdmin.warna('#2563eb', t.gelap),
+                                ],
+                                borderWidth: 0,
+                                hoverOffset: 14,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '68%',
+                            plugins: {
+                                legend: GrafikAdmin.legend(t),
+                                tooltip: GrafikAdmin.tooltip({
+                                    displayColors: false,
+                                    callbacks: {
+                                        label: (ctx) => ctx.label + ': ' + new Intl.NumberFormat('id-ID').format(ctx.parsed) + ' kali',
+                                    },
+                                }),
+                            },
+                        },
+                    }));
                 },
 
                 get adaFilter() {
@@ -476,7 +575,7 @@
         }
     </script>
 
-    <div class="space-y-5 pb-8" x-data="jadwalKelasPage(window.jadwalKelasPageData)" x-init="mulai()">
+    <div class="space-y-6 pb-8" x-data="jadwalKelasPage(window.jadwalKelasPageData)" x-init="mulai()">
 
         {{-- FLASH & VALIDASI --}}
         @if (session('success'))
@@ -509,32 +608,74 @@
         @endif
 
         {{-- HEADER --}}
-        <section class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div class="min-w-0">
-                <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                    <span>{{ $peranLabel }}</span>
-                    <i class="fa-solid fa-chevron-right text-[8px]" aria-hidden="true"></i>
-                    <span class="text-emerald-700 dark:text-emerald-400">Jadwal Kelas</span>
-                </nav>
-                <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">Jadwal Kelas</h1>
-                <p class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Arsip jadwal pelajaran per jenjang dan kelas dalam format PDF.</p>
+        <section
+            class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6">
+            <div class="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/5 blur-2xl"></div>
+            <div class="pointer-events-none absolute -bottom-28 left-24 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-10 bottom-4 text-[150px] leading-none text-white/5">
+                <i class="fa-solid fa-calendar-days"></i>
             </div>
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                @if ($bolehUbah)
-                    <button type="button" @click="bukaUpload()"
-                        class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-black text-white shadow-lg shadow-emerald-950/15 transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 active:scale-[0.98]">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> Unggah Jadwal
-                    </button>
-                @else
-                    <span class="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-black text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                        <i class="fa-solid fa-lock text-[11px]"></i> Hanya Lihat
+
+            <div class="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div class="flex items-start gap-4">
+                    <span
+                        class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-lg ring-1 ring-white/20 backdrop-blur">
+                        <i class="fa-solid fa-calendar-days"></i>
                     </span>
-                @endif
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-100">
+                                Akademik
+                            </span>
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
+                                {{ $peranLabel }}
+                            </span>
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
+                                TA {{ $tahunAjaran }}
+                            </span>
+                        </div>
+                        <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Jadwal Kelas</h1>
+                        <p class="mt-2 max-w-2xl text-xs leading-relaxed text-emerald-50/80">
+                            Arsip jadwal pelajaran per jenjang dan kelas dalam format PDF. Pantau aktivitas unduhan
+                            dan lihatan arsip pada setiap jenjang.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span
+                        class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur">
+                        <i class="fa-solid fa-file-pdf"></i> {{ count($jadwalData) }} jadwal
+                    </span>
+                    <span
+                        class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur">
+                        <i class="fa-solid fa-layer-group"></i> {{ count($daftarJenjang) }} jenjang
+                    </span>
+                    @if ($bolehUbah)
+                        <button type="button" @click="bukaUpload()"
+                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-white/50">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Unggah Jadwal
+                        </button>
+                    @else
+                        <span
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[11px] font-bold text-white/90 backdrop-blur">
+                            <i class="fa-solid fa-lock text-[11px]"></i> Hanya Lihat
+                        </span>
+                    @endif
+                </div>
             </div>
         </section>
 
         {{-- SKELETON --}}
-        <div x-show="memuat" class="space-y-4" aria-hidden="true">
+        <div x-show="memuat" class="space-y-6" aria-hidden="true">
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                @for ($i = 0; $i < 2; $i++)
+                    <div class="h-80 animate-pulse rounded-2xl border border-emerald-200/60 bg-emerald-50/50 dark:border-emerald-500/20 dark:bg-emerald-500/10"></div>
+                @endfor
+            </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 @for ($i = 0; $i < 4; $i++)
                     <div class="flex animate-pulse items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -561,7 +702,50 @@
         </div>
 
         {{-- KONTEN UTAMA --}}
-        <div x-show="!memuat && !galatMuat" x-cloak class="space-y-5">
+        <div x-show="!memuat && !galatMuat" x-cloak class="space-y-6">
+
+            {{-- GRAFIK RINGKASAN (KOTAK HIJAU) --}}
+            <section aria-label="Grafik jadwal kelas" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div class="overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50/70 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4 dark:border-emerald-500/20">
+                        <div>
+                            <h3 class="text-sm font-black text-emerald-950 dark:text-emerald-50">Aktivitas per Jenjang</h3>
+                            <p class="mt-0.5 text-[11px] text-emerald-700/70 dark:text-emerald-200/70">Jumlah unduhan dan lihatan arsip jadwal pada filter aktif.</p>
+                        </div>
+                        <span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950"
+                            x-text="formatAngka(stats.total) + ' jadwal'"></span>
+                    </div>
+                    <div class="p-4 sm:p-5">
+                        <div x-show="tersaring.length > 0" class="h-72 w-full">
+                            <canvas id="chartJadwalJenjang"></canvas>
+                        </div>
+                        <div x-show="tersaring.length === 0" x-cloak
+                            class="grid h-72 place-items-center rounded-2xl border border-dashed border-emerald-300/70 bg-white/60 text-center text-xs font-semibold text-emerald-700/70 dark:border-emerald-500/30 dark:bg-slate-900/40 dark:text-emerald-200/70">
+                            Belum ada jadwal untuk filter ini.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50/70 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4 dark:border-emerald-500/20">
+                        <div>
+                            <h3 class="text-sm font-black text-emerald-950 dark:text-emerald-50">Interaksi Berkas</h3>
+                            <p class="mt-0.5 text-[11px] text-emerald-700/70 dark:text-emerald-200/70">Perbandingan total unduhan dan lihatan pada jadwal terfilter.</p>
+                        </div>
+                        <span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950"
+                            x-text="formatAngka(stats.unduhan + stats.lihatan) + ' interaksi'"></span>
+                    </div>
+                    <div class="p-4 sm:p-5">
+                        <div x-show="stats.unduhan + stats.lihatan > 0" class="h-72 w-full">
+                            <canvas id="chartJadwalInteraksi"></canvas>
+                        </div>
+                        <div x-show="stats.unduhan + stats.lihatan === 0" x-cloak
+                            class="grid h-72 place-items-center rounded-2xl border border-dashed border-emerald-300/70 bg-white/60 text-center text-xs font-semibold text-emerald-700/70 dark:border-emerald-500/30 dark:bg-slate-900/40 dark:text-emerald-200/70">
+                            Belum ada interaksi lihat atau unduh pada filter ini.
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             {{-- STATISTIK --}}
             <section aria-label="Statistik jadwal kelas" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

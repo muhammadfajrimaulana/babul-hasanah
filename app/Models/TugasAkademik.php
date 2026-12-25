@@ -15,7 +15,12 @@ class TugasAkademik extends Model
         'nama',
         'tahun_ajaran',
         'semester',
+        'tenggat',
         'created_by',
+    ];
+
+    protected $casts = [
+        'tenggat' => 'datetime',
     ];
 
     public static function siap(): bool

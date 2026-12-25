@@ -1,0 +1,22 @@
+nama_lengkap;jenis_kelamin;nomor_induk;jenjang_pendidikan;kelas;nama_wali;alamat;email_wali;email_santri;no_hp_wali
+Ahmad Zaky Al-Fatih;L;MDTA-001;Madrasah Diniyah Takmiliyah;1;Budi Santoso;Jl. Melati No. 1;wali.mdta1@contoh.test;;081200000001
+Siti Aisyah Nur;P;MDTA-002;Madrasah Diniyah Takmiliyah;1;Siti Aminah;Jl. Melati No. 2;wali.mdta2@contoh.test;;081200000002
+Muhammad Rizky Pratama;L;MDTA-003;Madrasah Diniyah Takmiliyah;2;Agus Setiawan;Jl. Melati No. 3;wali.mdta3@contoh.test;;081200000003
+Abdul Hakim;L;PPS-001;PPS Wustha;1;Abdul Rohman;Jl. Kenanga No. 4;wali.pps1@contoh.test;;081200000004
+Nurul Hidayah;P;PPS-002;PPS Wustha;1;Fatimah;Jl. Kenanga No. 5;wali.pps2@contoh.test;;081200000005
+Fikri Maulana;L;PPS-003;PPS Wustha;2;Yusuf Hidayat;Jl. Kenanga No. 6;wali.pps3@contoh.test;;081200000006
+Bagas Dwi Nugroho;L;MTS-001;MTs;7;Slamet Riyadi;Jl. Anggrek No. 7;wali.mts1@contoh.test;;081200000007
+Zahra Aulia Putri;P;MTS-002;MTs;7;Nur Aisyah;Jl. Anggrek No. 8;wali.mts2@contoh.test;;081200000008
+Raka Aditya Pratama;L;MTS-003;MTs;8;Wahyudi;Jl. Anggrek No. 9;wali.mts3@contoh.test;;081200000009
+Dimas Fajar Saputra;L;MA-001;MA;10;Suryadi;Jl. Dahlia No. 10;wali.ma1@contoh.test;;081200000010
+Anisa Rahma Dewi;P;MA-002;MA;10;Siti Rahmah;Jl. Dahlia No. 11;wali.ma2@contoh.test;;081200000011
+Fauzan Akbar;L;MA-003;MA;11;Ahmad Junaedi;Jl. Dahlia No. 12;wali.ma3@contoh.test;;081200000012
+Iqbal Ramadhan;L;PDFW-001;Diniyah Formal Wustha;1;M. Sholeh;Jl. Mawar No. 13;wali.pdfw1@contoh.test;;081200000013
+Laila Khusnul Khotimah;P;PDFW-002;Diniyah Formal Wustha;1;Umi Kulsum;Jl. Mawar No. 14;wali.pdfw2@contoh.test;;081200000014
+Hafiz Alfarizi;L;PDFW-003;Diniyah Formal Wustha;2;Imam Nawawi;Jl. Mawar No. 15;wali.pdfw3@contoh.test;;081200000015
+Naufal Hidayatullah;L;PDFU-001;Diniyah Formal Ulya;1;Abdurrahman;Jl. Cempaka No. 16;wali.pdfu1@contoh.test;;081200000016
+Salsabila Putri;P;PDFU-002;Diniyah Formal Ulya;1;Maimunah;Jl. Cempaka No. 17;wali.pdfu2@contoh.test;;081200000017
+M. Ilham Firdaus;L;PDFU-003;Diniyah Formal Ulya;2;Zainuddin;Jl. Cempaka No. 18;wali.pdfu3@contoh.test;;081200000018
+Umar Faruq;L;MAHAD-001;Ma'had 'Aly;1;Mustofa;Jl. Flamboyan No. 19;wali.mahad1@contoh.test;;081200000019
+Aisyah Az-Zahra;P;MAHAD-002;Ma'had 'Aly;1;Salmah;Jl. Flamboyan No. 20;wali.mahad2@contoh.test;;081200000020
+Zidan Abdurrahman;L;MAHAD-003;Ma'had 'Aly;2;Syamsul Arifin;Jl. Flamboyan No. 21;wali.mahad3@contoh.test;;081200000021

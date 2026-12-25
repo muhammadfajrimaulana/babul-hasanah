@@ -25,35 +25,113 @@
         ])->values();
     @endphp
 
-    <div class="space-y-5" x-data="nilaiSantriPage(@js($allRowsJson), @js($detailJson), @js($filter), @js($kelasOptions), @js($mapelOptions), @js($bobotTugas), @js($bobotUts), @js($stats))" @nilai-tugas-diperbarui.window="muatUlangData()">
+    @include('dashboard._grafik-admin')
+
+    <div class="space-y-6 pb-8" x-data="nilaiSantriPage(@js($allRowsJson), @js($detailJson), @js($filter), @js($kelasOptions), @js($mapelOptions), @js($bobotTugas), @js($bobotUts), @js($stats))" @nilai-tugas-diperbarui.window="muatUlangData()">
 
         {{-- HEADER --}}
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">Akademik</p>
-                <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Nilai Tugas</h1>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Input dan kelola nilai tugas/UTS santri per kelas dan mata pelajaran.</p>
-                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    <span class="inline-flex items-center gap-1.5"><i class="fa-regular fa-calendar text-emerald-600"></i>{{ $filter['tahun'] }}</span>
-                    <span class="hidden text-slate-300 dark:text-slate-600 sm:inline">•</span>
-                    <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-layer-group text-emerald-600"></i>Semester {{ Akademik::labelSemester($filter['semester']) }}</span>
-                    <span class="hidden text-slate-300 dark:text-slate-600 sm:inline">•</span>
-                    <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-emerald-600"></i>{{ $user->namaJenjang() }}</span>
+        <section
+            class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 p-5 text-white shadow-sm sm:p-6">
+            <div class="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/5 blur-2xl"></div>
+            <div class="pointer-events-none absolute -bottom-28 left-24 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-10 bottom-4 text-[150px] leading-none text-white/5">
+                <i class="fa-solid fa-clipboard-list"></i>
+            </div>
+
+            <div class="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div class="flex items-start gap-4">
+                    <span
+                        class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-lg ring-1 ring-white/20 backdrop-blur">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-100">
+                                Akademik
+                            </span>
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
+                                <i class="fa-regular fa-calendar mr-1"></i>{{ $filter['tahun'] }}
+                            </span>
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
+                                Semester {{ Akademik::labelSemester($filter['semester']) }}
+                            </span>
+                            <span
+                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/90">
+                                <i class="fa-solid fa-building-columns mr-1"></i>{{ $user->namaJenjang() }}
+                            </span>
+                        </div>
+                        <h1 class="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Nilai Tugas</h1>
+                        <p class="mt-2 max-w-2xl text-xs leading-relaxed text-emerald-50/80">
+                            Input dan kelola nilai tugas/UTS santri per kelas dan mata pelajaran. Pantau sebaran
+                            predikat dan rata-rata nilai pada filter aktif.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span
+                        class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur">
+                        <i class="fa-solid fa-list-check"></i> {{ number_format(count($allRows), 0, ',', '.') }} baris
+                    </span>
+                    @if ($bisaUbah)
+                        <a href="{{ route('admin.akademik.nilai-tugas.upload', array_filter(['tahun_ajaran' => $filter['tahun'], 'semester' => $filter['semester'], 'jenjang' => $filter['jenjang'] ?? '', 'kelas' => $filter['kelas'] ?? '', 'mata_pelajaran_id' => $filter['mapel_id'] ?? ''], fn ($v) => $v !== '' && $v !== null)) }}"
+                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-900 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-white/50">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Upload Nilai Tugas
+                        </a>
+                    @endif
+                    <a :href="exportUrl()"
+                        class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/30">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel
+                    </a>
                 </div>
             </div>
-            <div class="flex shrink-0 flex-wrap items-center gap-2">
-                @if ($bisaUbah)
-                    <a href="{{ route('admin.akademik.nilai-tugas.upload', array_filter(['tahun_ajaran' => $filter['tahun'], 'semester' => $filter['semester'], 'jenjang' => $filter['jenjang'] ?? '', 'kelas' => $filter['kelas'] ?? '', 'mata_pelajaran_id' => $filter['mapel_id'] ?? ''], fn ($v) => $v !== '' && $v !== null)) }}"
-                        class="inline-flex items-center gap-2 rounded-xl bg-[#0F5C43] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-800">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Nilai Tugas
-                    </a>
-                @endif
-                <a :href="exportUrl()"
-                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
-                    <i class="fa-solid fa-file-excel text-emerald-600"></i> Export Excel
-                </a>
+        </section>
+
+        {{-- GRAFIK RINGKASAN (KOTAK HIJAU) --}}
+        <section aria-label="Grafik nilai" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50/70 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4 dark:border-emerald-500/20">
+                    <div>
+                        <h3 class="text-sm font-black text-emerald-950 dark:text-emerald-50">Sebaran Predikat</h3>
+                        <p class="mt-0.5 text-[11px] text-emerald-700/70 dark:text-emerald-200/70">Komposisi predikat nilai pada data yang sedang ditampilkan.</p>
+                    </div>
+                    <span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950"
+                        x-text="formatRibu(filteredRows.length) + ' baris'"></span>
+                </div>
+                <div class="p-4 sm:p-5">
+                    <div x-show="grafikPredikat.length > 0" class="h-72 w-full">
+                        <canvas id="chartNilaiPredikat"></canvas>
+                    </div>
+                    <div x-show="grafikPredikat.length === 0" x-cloak
+                        class="grid h-72 place-items-center rounded-2xl border border-dashed border-emerald-300/70 bg-white/60 text-center text-xs font-semibold text-emerald-700/70 dark:border-emerald-500/30 dark:bg-slate-900/40 dark:text-emerald-200/70">
+                        Belum ada data nilai untuk filter ini.
+                    </div>
+                </div>
             </div>
-        </div>
+
+            <div class="overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50/70 shadow-sm dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4 dark:border-emerald-500/20">
+                    <div>
+                        <h3 class="text-sm font-black text-emerald-950 dark:text-emerald-50">Rata-rata Nilai per Mapel</h3>
+                        <p class="mt-0.5 text-[11px] text-emerald-700/70 dark:text-emerald-200/70">Nilai akhir rata-rata tiap mata pelajaran (maksimal 8 mapel tertinggi).</p>
+                    </div>
+                    <span class="rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950"
+                        x-text="grafikMapel.length + ' mapel'"></span>
+                </div>
+                <div class="p-4 sm:p-5">
+                    <div x-show="grafikMapel.length > 0" class="h-72 w-full">
+                        <canvas id="chartNilaiMapel"></canvas>
+                    </div>
+                    <div x-show="grafikMapel.length === 0" x-cloak
+                        class="grid h-72 place-items-center rounded-2xl border border-dashed border-emerald-300/70 bg-white/60 text-center text-xs font-semibold text-emerald-700/70 dark:border-emerald-500/30 dark:bg-slate-900/40 dark:text-emerald-200/70">
+                        Belum ada nilai akhir untuk dihitung.
+                    </div>
+                </div>
+            </div>
+        </section>
 
         {{-- PANDUAN SINGKAT --}}
         <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -774,9 +852,117 @@
                         this.selectedRow = first;
                         this.syncEditFromRow(first);
                     }
-                    this.$watch('q', () => { this.page = 1; });
-                    this.$watch('statusFilter', () => { this.page = 1; });
-                    this.$watch('predikatFilter', () => { this.page = 1; });
+                    this.$watch('q', () => { this.page = 1; this.$nextTick(() => this.perbaruiGrafik()); });
+                    this.$watch('statusFilter', () => { this.page = 1; this.$nextTick(() => this.perbaruiGrafik()); });
+                    this.$watch('predikatFilter', () => { this.page = 1; this.$nextTick(() => this.perbaruiGrafik()); });
+                    this.$nextTick(() => this.perbaruiGrafik());
+                },
+                get grafikPredikat() {
+                    const hitung = { 'A+': 0, 'A': 0, 'B': 0, 'C': 0, 'D': 0, '-': 0 };
+                    this.filteredRows.forEach((r) => {
+                        const p = Object.prototype.hasOwnProperty.call(hitung, r.predikat) ? r.predikat : '-';
+                        hitung[p] += 1;
+                    });
+                    const label = { 'A+': 'A+', 'A': 'A', 'B': 'B', 'C': 'C', 'D': 'D', '-': 'Belum dinilai' };
+                    const warna = { 'A+': '#047857', 'A': '#12a67a', 'B': '#2563eb', 'C': '#b45309', 'D': '#e11d48', '-': '#94a3b8' };
+                    return ['A+', 'A', 'B', 'C', 'D', '-']
+                        .filter((k) => hitung[k] > 0)
+                        .map((k) => ({ label: label[k], jumlah: hitung[k], warna: warna[k] }));
+                },
+                get grafikMapel() {
+                    const peta = {};
+                    this.filteredRows.forEach((r) => {
+                        const akhir = r.akhir;
+                        if (akhir === null || akhir === undefined || akhir === '' || isNaN(Number(akhir))) return;
+                        const nama = r.mapel || 'Mata pelajaran';
+                        if (!peta[nama]) peta[nama] = { total: 0, jumlah: 0 };
+                        peta[nama].total += Number(akhir);
+                        peta[nama].jumlah += 1;
+                    });
+                    return Object.keys(peta)
+                        .map((nama) => ({
+                            nama,
+                            rata: Math.round((peta[nama].total / peta[nama].jumlah) * 10) / 10,
+                            jumlah: peta[nama].jumlah,
+                        }))
+                        .sort((a, b) => b.rata - a.rata)
+                        .slice(0, 8);
+                },
+                perbaruiGrafik() {
+                    if (!window.GrafikAdmin) return;
+
+                    const predikat = this.grafikPredikat;
+                    const mapel = this.grafikMapel;
+                    const pendek = (teks) => (teks.length > 24 ? teks.slice(0, 23).trimEnd() + '…' : teks);
+
+                    GrafikAdmin.gambar('nilaiPredikat', document.getElementById('chartNilaiPredikat'), (t) => ({
+                        type: 'doughnut',
+                        data: {
+                            labels: predikat.map((p) => p.label),
+                            datasets: [{
+                                data: predikat.map((p) => p.jumlah),
+                                backgroundColor: predikat.map((p) => GrafikAdmin.warna(p.warna, t.gelap)),
+                                borderWidth: 0,
+                                hoverOffset: 14,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '68%',
+                            plugins: {
+                                legend: GrafikAdmin.legend(t),
+                                tooltip: GrafikAdmin.tooltip({
+                                    displayColors: false,
+                                    callbacks: {
+                                        label: (ctx) => ctx.label + ': ' + ctx.parsed + ' baris',
+                                    },
+                                }),
+                            },
+                        },
+                    }));
+
+                    GrafikAdmin.gambar('nilaiMapel', document.getElementById('chartNilaiMapel'), (t) => ({
+                        type: 'bar',
+                        data: {
+                            labels: mapel.map((m) => pendek(m.nama)),
+                            datasets: [{
+                                label: 'Rata-rata',
+                                data: mapel.map((m) => m.rata),
+                                backgroundColor: GrafikAdmin.warna('#12a67a', t.gelap),
+                                borderRadius: 5,
+                                maxBarThickness: 22,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            indexAxis: 'y',
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: GrafikAdmin.tooltip({
+                                    displayColors: false,
+                                    callbacks: {
+                                        title: (items) => mapel[items[0].dataIndex].nama,
+                                        label: (ctx) => Number(ctx.parsed.x).toLocaleString('id-ID') + ' rata-rata',
+                                        afterLabel: (ctx) => mapel[ctx.dataIndex].jumlah + ' baris',
+                                    },
+                                }),
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    max: 100,
+                                    ticks: { stepSize: 20, font: { size: 10 }, color: t.tick },
+                                    grid: { color: t.grid },
+                                },
+                                y: {
+                                    ticks: { font: { size: 9.5 }, color: t.tick, autoSkip: false },
+                                    grid: { display: false },
+                                },
+                            },
+                        },
+                    }));
                 },
                 get filteredRows() {
                     let rows = [...this.allRows];
@@ -967,6 +1153,7 @@
                             this.selectedRow = null;
                         }
                         if (this.page > this.totalPages()) this.page = this.totalPages();
+                        this.$nextTick(() => this.perbaruiGrafik());
                     } catch (e) { /* abaikan; tabel tetap memakai data sebelumnya */ }
                 },
             }

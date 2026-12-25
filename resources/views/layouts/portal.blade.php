@@ -4,6 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#064e3b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>@yield('title', 'Portal Wali Santri - Pondok Pesantren Babul Hasanah')</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/img/logo/logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -12,6 +16,11 @@
     <style>
         [x-cloak] {
             display: none !important;
+        }
+
+        html {
+            -webkit-tap-highlight-color: transparent;
+            scroll-behavior: smooth;
         }
 
         .portal-scroll {
@@ -27,6 +36,27 @@
         .portal-scroll::-webkit-scrollbar-thumb {
             background: rgba(52, 211, 153, .3);
             border-radius: 999px;
+        }
+
+        .portal-app-bg {
+            background:
+                radial-gradient(1200px 480px at 100% -10%, rgba(16, 185, 129, .16), transparent 60%),
+                radial-gradient(900px 420px at -10% 10%, rgba(20, 184, 166, .12), transparent 55%),
+                #f8fafc;
+        }
+
+        .portal-dock {
+            box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .35);
+        }
+
+        .portal-tap {
+            touch-action: manipulation;
+        }
+
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            .portal-safe-bottom {
+                padding-bottom: env(safe-area-inset-bottom);
+            }
         }
     </style>
 </head>
@@ -75,7 +105,9 @@
     ];
 @endphp
 
-<body class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased" :class="{ 'overflow-hidden': drawer }">
+<body
+    class="portal-app-bg min-h-screen font-sans text-slate-900 antialiased"
+    :class="{ 'overflow-hidden': drawer }">
 
     {{-- ================= SIDEBAR DESKTOP ================= --}}
     <aside
@@ -144,52 +176,50 @@
         </div>
     </aside>
 
-    {{-- ================= DRAWER MOBILE ================= --}}
-    <div x-show="drawer" x-cloak class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+    {{-- ================= DRAWER MOBILE (IKON SAJA) ================= --}}
+    <div x-show="drawer" x-cloak class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true"
+        aria-label="Menu Portal Wali Santri">
         <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" @click="drawer = false"></div>
-        <aside class="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col bg-gradient-to-b from-emerald-950 via-emerald-900 to-slate-950 text-white shadow-2xl"
+        <aside class="portal-safe-bottom absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col overflow-hidden rounded-r-[2rem] bg-gradient-to-b from-emerald-950 via-emerald-900 to-slate-950 text-white shadow-2xl"
             x-transition:enter="transition ease-out duration-200"
             x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
             x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full">
-            <div class="flex items-center justify-between gap-3 px-5 py-4">
-                <div class="flex items-center gap-3">
-                    <span class="grid h-10 w-10 place-items-center rounded-2xl bg-white/10 text-base ring-1 ring-white/20">
+            <div class="flex items-center justify-between gap-3 px-5 pb-4 pt-5">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-base ring-1 ring-white/20">
                         <i class="fa-solid fa-house-user"></i>
                     </span>
-                    <div>
-                        <p class="text-sm font-black">Portal Wali Santri</p>
-                        <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-200/70">
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-black">Menu Portal</p>
+                        <p class="truncate text-[10px] font-semibold uppercase tracking-wider text-emerald-200/70">
                             {{ $namaWali }}
                         </p>
                     </div>
                 </div>
                 <button type="button" @click="drawer = false" aria-label="Tutup menu"
-                    class="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-white">
+                    class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/10 text-white transition active:scale-95">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <nav class="portal-scroll flex-1 space-y-4 overflow-y-auto px-4 pb-5">
+            <nav class="portal-scroll flex-1 space-y-5 overflow-y-auto px-4 pb-5">
                 @foreach ($menuWali as $grup)
                     <div>
-                        <p class="mb-1.5 px-2 text-[9px] font-black uppercase tracking-[0.18em] text-emerald-200/45">
+                        <p class="mb-2 px-1 text-[9px] font-black uppercase tracking-[0.2em] text-emerald-200/45">
                             {{ $grup['grup'] }}
                         </p>
-                        <div class="space-y-1">
+                        <div class="grid grid-cols-4 gap-2.5">
                             @foreach ($grup['items'] as $item)
                                 @php $aktif = request()->routeIs($item['aktif']); @endphp
-                                <a href="{{ route($item['route']) }}"
-                                    class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold transition {{ $aktif ? 'bg-white text-emerald-900' : 'text-emerald-50/80 hover:bg-white/10' }}">
-                                    <span
-                                        class="grid h-8 w-8 shrink-0 place-items-center rounded-lg {{ $aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-white/5 text-emerald-200' }}">
-                                        <i class="fa-solid {{ $item['ikon'] }}"></i>
-                                    </span>
-                                    <span class="min-w-0">
-                                        <span class="block truncate">{{ $item['label'] }}</span>
-                                        <span
-                                            class="mt-0.5 block truncate text-[9px] font-medium {{ $aktif ? 'text-emerald-700/70' : 'text-emerald-100/40' }}">{{ $item['desc'] }}</span>
-                                    </span>
+                                <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}"
+                                    aria-label="{{ $item['label'] }}"
+                                    class="portal-tap relative grid aspect-square place-items-center rounded-2xl border transition active:scale-95 {{ $aktif ? 'border-emerald-300/60 bg-white text-emerald-900 shadow-lg shadow-black/25' : 'border-white/10 bg-white/5 text-emerald-100 hover:bg-white/10' }}">
+                                    <i class="fa-solid {{ $item['ikon'] }} text-[17px]"></i>
+                                    <span class="sr-only">{{ $item['label'] }}</span>
+                                    @if ($aktif)
+                                        <span class="absolute bottom-2 h-1 w-1 rounded-full bg-emerald-600"></span>
+                                    @endif
                                 </a>
                             @endforeach
                         </div>
@@ -197,12 +227,12 @@
                 @endforeach
             </nav>
 
-            <div class="border-t border-white/10 p-4">
+            <div class="border-t border-white/10 px-4 pb-4 pt-3">
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
                     <button type="submit"
-                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500/20 px-4 py-2.5 text-[11px] font-black text-rose-100 transition hover:bg-rose-500 hover:text-white">
-                        <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                        class="flex w-full items-center justify-center gap-2 rounded-2xl bg-rose-500/20 px-4 py-3 text-[11px] font-black text-rose-100 transition hover:bg-rose-500 hover:text-white active:scale-[.98]">
+                        <i class="fa-solid fa-right-from-bracket"></i> Keluar dari Portal
                     </button>
                 </form>
             </div>
@@ -212,38 +242,48 @@
     {{-- ================= KONTEN UTAMA ================= --}}
     <div class="flex min-h-screen flex-col lg:pl-72">
         <header
-            class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur sm:px-6">
-            <div class="flex min-w-0 items-center gap-3">
-                <button type="button" @click="drawer = true" aria-label="Buka menu"
-                    class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 lg:hidden">
-                    <i class="fa-solid fa-bars-staggered"></i>
-                </button>
-                <div class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 lg:grid">
-                    <i class="fa-solid fa-house-user"></i>
-                </div>
-                <div class="min-w-0">
-                    <p class="truncate text-sm font-black text-slate-900">Portal Wali Santri</p>
-                    <p class="truncate text-[10px] font-semibold uppercase tracking-wider text-emerald-600">
-                        Pondok Pesantren Babul Hasanah
-                    </p>
-                </div>
-            </div>
-
-            <div class="flex shrink-0 items-center gap-2">
-                <span class="hidden text-[11px] font-bold text-slate-500 sm:inline">
-                    Halo, {{ $namaWali }}
-                </span>
-                <form action="{{ route('logout') }}" method="POST" class="hidden sm:block">
-                    @csrf
-                    <button type="submit"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-600 transition hover:bg-rose-600 hover:text-white">
-                        <i class="fa-solid fa-right-from-bracket"></i> Keluar
+            class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75">
+            <div class="flex h-14 items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
+                <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                    <button type="button" @click="drawer = true" aria-label="Buka menu" title="Menu"
+                        class="portal-tap grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-sm shadow-emerald-900/20 transition active:scale-95 lg:hidden">
+                        <i class="fa-solid fa-bars-staggered text-sm"></i>
                     </button>
-                </form>
+                    <span
+                        class="hidden h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-sm lg:grid">
+                        <i class="fa-solid fa-house-user"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="truncate text-[13px] font-black tracking-tight text-slate-900 sm:text-sm">Portal Wali Santri</p>
+                        <p class="truncate text-[9px] font-bold uppercase tracking-[0.14em] text-emerald-600 sm:text-[10px]">
+                            Pondok Pesantren Babul Hasanah
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                    <span
+                        class="hidden h-9 w-9 place-items-center rounded-2xl bg-emerald-50 text-xs font-black text-emerald-700 ring-1 ring-emerald-200/70 sm:grid"
+                        title="{{ $namaWali }}">
+                        {{ $inisialWali ?: 'W' }}
+                    </span>
+                    <span class="hidden text-[11px] font-bold text-slate-500 md:inline">
+                        Halo, {{ $namaWali }}
+                    </span>
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" aria-label="Keluar dari Portal" title="Keluar"
+                            class="portal-tap inline-flex h-10 items-center justify-center gap-1.5 rounded-2xl bg-rose-50 px-3 text-[11px] font-bold text-rose-600 transition hover:bg-rose-600 hover:text-white active:scale-95 sm:px-3.5">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span class="hidden md:inline">Keluar</span>
+                        </button>
+                    </form>
+                </div>
             </div>
         </header>
 
-        <main class="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
+        <main
+            class="mx-auto w-full max-w-7xl flex-1 px-3 pb-32 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
             @if (session('success'))
                 <div
                     class="mb-5 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-700">
@@ -274,27 +314,24 @@
         </main>
     </div>
 
-    {{-- ================= BOTTOM NAV MOBILE ================= --}}
-    <nav
-        class="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden"
-        style="padding-bottom: env(safe-area-inset-bottom);">
-        @foreach ($bawahWali as $item)
-            @php $aktif = request()->routeIs($item['aktif']); @endphp
-            <a href="{{ route($item['route']) }}"
-                class="flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-center transition {{ $aktif ? 'text-emerald-700' : 'text-slate-400' }}">
-                <span class="grid h-8 w-8 place-items-center rounded-xl {{ $aktif ? 'bg-emerald-100' : '' }}">
-                    <i class="fa-solid {{ $item['ikon'] }} text-sm"></i>
-                </span>
-                <span class="max-w-full truncate text-[10px] font-black">{{ $item['label'] }}</span>
-            </a>
-        @endforeach
-        <button type="button" @click="drawer = true"
-            class="flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-center text-slate-400 transition">
-            <span class="grid h-8 w-8 place-items-center rounded-xl">
-                <i class="fa-solid fa-bars text-sm"></i>
-            </span>
-            <span class="max-w-full truncate text-[10px] font-black">Menu</span>
-        </button>
+    {{-- ================= BOTTOM NAV MOBILE (IKON SAJA) ================= --}}
+    <nav class="portal-safe-bottom fixed inset-x-3 bottom-3 z-40 lg:hidden" aria-label="Navigasi utama Portal Wali">
+        <div
+            class="portal-dock mx-auto grid max-w-md grid-cols-5 items-center gap-1 rounded-[1.6rem] border border-slate-200/80 bg-white/95 p-1.5 backdrop-blur-xl">
+            @foreach ($bawahWali as $item)
+                @php $aktif = request()->routeIs($item['aktif']); @endphp
+                <a href="{{ route($item['route']) }}" aria-label="{{ $item['label'] }}" title="{{ $item['label'] }}"
+                    class="portal-tap relative grid h-12 place-items-center rounded-2xl transition active:scale-95 {{ $aktif ? 'bg-gradient-to-br from-emerald-700 to-teal-700 text-white shadow-lg shadow-emerald-900/25' : 'text-slate-500 hover:bg-slate-100 hover:text-emerald-700' }}">
+                    <i class="fa-solid {{ $item['ikon'] }} text-[17px]"></i>
+                    <span class="sr-only">{{ $item['label'] }}</span>
+                </a>
+            @endforeach
+            <button type="button" @click="drawer = true" aria-label="Buka semua menu" title="Menu"
+                class="portal-tap grid h-12 place-items-center rounded-2xl text-slate-500 transition hover:bg-slate-100 hover:text-emerald-700 active:scale-95">
+                <i class="fa-solid fa-grip text-[17px]"></i>
+                <span class="sr-only">Menu</span>
+            </button>
+        </div>
     </nav>
 
 </body>

@@ -66,6 +66,18 @@ use App\Http\Controllers\Portal\PortalPengajuanController;
 use App\Http\Controllers\Portal\PortalPengumumanController;
 use App\Http\Controllers\Portal\PortalPrestasiController;
 use App\Http\Controllers\Portal\PortalSantriController;
+use App\Http\Controllers\Wali\AnakController as WaliAnakController;
+use App\Http\Controllers\Wali\BerandaController as WaliBerandaController;
+use App\Http\Controllers\Wali\CatatanController as WaliCatatanController;
+use App\Http\Controllers\Wali\HalamanController as WaliHalamanController;
+use App\Http\Controllers\Wali\JadwalController as WaliJadwalController;
+use App\Http\Controllers\Wali\NilaiController as WaliNilaiController;
+use App\Http\Controllers\Wali\NotifikasiController as WaliNotifikasiController;
+use App\Http\Controllers\Wali\PengumumanController as WaliPengumumanController;
+use App\Http\Controllers\Wali\PrestasiController as WaliPrestasiController;
+use App\Http\Controllers\Wali\ProfilController as WaliProfilController;
+use App\Http\Controllers\Wali\TranskripController as WaliTranskripController;
+use App\Http\Controllers\Wali\TugasController as WaliTugasController;
 use App\Http\Controllers\Public\AlumniController as PublicAlumniController;
 use App\Http\Controllers\Public\BeritaController as PublicBeritaController;
 use App\Http\Controllers\Public\GaleriController as PublicGaleriController;
@@ -823,6 +835,44 @@ Route::middleware(['auth', 'role:wali_santri'])->prefix('portal')->name('portal.
     // Dokumen kelulusan anak (ijazah, SKL, transkrip, sertifikat).
     Route::get('/dokumen', [PortalDokumenController::class, 'index'])->name('dokumen.index');
     Route::get('/dokumen/{dokumen}/unduh', [PortalDokumenController::class, 'unduh'])->name('dokumen.unduh');
+});
+
+// ==========================================
+// 6a. PORTAL WALI SANTRI BARU (MOBILE-FIRST)
+// ==========================================
+Route::middleware(['auth', 'role:wali'])->prefix('wali')->name('wali.')->group(function () {
+    Route::get('/', fn () => redirect()->route('wali.beranda'))->name('index');
+    Route::get('/beranda', WaliBerandaController::class)->name('beranda');
+
+    Route::get('/anak', [WaliAnakController::class, 'index'])->name('anak.index');
+    Route::get('/anak/{santri}', [WaliAnakController::class, 'show'])->name('anak.show');
+
+    Route::get('/catatan', [WaliCatatanController::class, 'index'])->name('catatan.index');
+    Route::get('/tugas', [WaliTugasController::class, 'index'])->name('tugas.index');
+    Route::get('/nilai', [WaliNilaiController::class, 'index'])->name('nilai.index');
+    Route::get('/prestasi', [WaliPrestasiController::class, 'index'])->name('prestasi.index');
+
+    Route::get('/transkrip', [WaliTranskripController::class, 'index'])->name('transkrip.index');
+    Route::get('/transkrip/{dokumen}/lihat', [WaliTranskripController::class, 'lihat'])->name('transkrip.lihat');
+    Route::get('/transkrip/{dokumen}/unduh', [WaliTranskripController::class, 'unduh'])->name('transkrip.unduh');
+
+    Route::get('/jadwal', [WaliJadwalController::class, 'index'])->name('jadwal.index');
+    Route::get('/jadwal/{jadwalKelas}/lihat', [WaliJadwalController::class, 'lihat'])->name('jadwal.lihat');
+    Route::get('/jadwal/{jadwalKelas}/unduh', [WaliJadwalController::class, 'unduh'])->name('jadwal.unduh');
+
+    Route::get('/pengumuman', [WaliPengumumanController::class, 'index'])->name('pengumuman.index');
+    Route::get('/pengumuman/{pengumuman}', [WaliPengumumanController::class, 'show'])->name('pengumuman.show');
+
+    Route::get('/notifikasi', [WaliNotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::post('/notifikasi/baca-semua', [WaliNotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
+    Route::get('/notifikasi/buka/{token}', [WaliNotifikasiController::class, 'buka'])->name('notifikasi.buka');
+
+    Route::get('/profil', [WaliProfilController::class, 'index'])->name('profil.index');
+    Route::get('/profil/kata-sandi', [WaliProfilController::class, 'ubahSandi'])->name('profil.kata-sandi');
+    Route::put('/profil/kata-sandi', [WaliProfilController::class, 'updateSandi'])->name('profil.kata-sandi.update');
+
+    Route::get('/bantuan', [WaliHalamanController::class, 'bantuan'])->name('bantuan');
+    Route::get('/tentang', [WaliHalamanController::class, 'tentang'])->name('tentang');
 });
 
 // ==========================================

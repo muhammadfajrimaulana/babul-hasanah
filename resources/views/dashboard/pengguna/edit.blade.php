@@ -8,7 +8,7 @@
 @section('title', ($bolehSemua ? 'Ubah Pengguna' : 'Ubah Wali Santri').' - Pondok Pesantren Babul Hasanah')
 
 @section('content')
-    <div class="mx-auto max-w-3xl space-y-6 pb-8">
+    <div class="space-y-6 pb-8">
 
         {{-- HEADER --}}
         <section
